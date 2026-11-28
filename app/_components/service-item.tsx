@@ -193,7 +193,7 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
 
             {/* PREÇO E BOTÃO */}
             <div className="mt-auto flex items-center justify-between gap-2">
-              <p className="text-sm font-bold text-violet-500">
+              <p className="text-primary text-sm font-bold">
                 {Intl.NumberFormat("pt-BR", {
                   style: "currency",
                   currency: "BRL",
@@ -238,7 +238,7 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
                               variant={
                                 selectedTime == time ? "default" : "outline"
                               }
-                              className="mb-3 shrink-0 rounded-full bg-violet-500 whitespace-nowrap text-white"
+                              className="mb-3 shrink-0 rounded-full whitespace-nowrap"
                               onClick={() => handleTimeSelect(time)}
                             >
                               {time}
@@ -265,7 +265,6 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
                     <SheetFooter className="mb-2 px-5">
                       <SheetClose asChild>
                         <Button
-                          className="bg-violet-500 text-white"
                           onClick={handleCreateBooking}
                           disabled={!selectedDay || !selectedTime}
                         >

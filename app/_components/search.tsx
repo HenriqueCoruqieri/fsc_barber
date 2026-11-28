@@ -45,7 +45,7 @@ const Search = () => {
           )}
         />
 
-        <Button type="submit" className="bg-violet-500 text-white">
+        <Button type="submit">
           <SearchIcon />
         </Button>
       </form>

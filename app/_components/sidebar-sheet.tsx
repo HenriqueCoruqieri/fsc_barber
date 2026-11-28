@@ -48,11 +48,7 @@ const SidebarSheet = () => {
           ) : (
             <>
               <h2 className="text-lg font-bold">Olá Faça seu login</h2>
-              <Button
-                size="icon"
-                className="bg-violet-500 text-white"
-                onClick={handleLoginClick}
-              >
+              <Button size="icon" onClick={handleLoginClick}>
                 <LogInIcon />
               </Button>
             </>

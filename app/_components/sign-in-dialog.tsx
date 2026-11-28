@@ -72,8 +72,7 @@ const SignInDialog = ({ onSuccess }: SignInDialogProps) => {
 
       <Button
         onClick={handleLoginWithGoogleClick}
-        variant="secondary"
-        className="h-10 w-full bg-violet-500 font-bold text-white"
+        className="h-10 w-full font-bold"
       >
         <Image alt="" src="/google.svg" width={18} height={18} />
         Continuar com Google

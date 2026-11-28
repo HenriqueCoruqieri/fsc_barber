@@ -14,7 +14,7 @@ Este arquivo é mantido pelo agente `docs`. Ao adotar uma nova biblioteca, padr�
 |---|---|---|
 | Framework | Next.js 16 (App Router) | Tem breaking changes em relação a versões anteriores. Consulte `node_modules/next/dist/docs/` antes de usar APIs do framework. `dev` roda com `--webpack`. |
 | UI | React 19 | Server Components por padrão; `"use client"` só quando necessário. |
-| Estilo | Tailwind CSS v4 + `tw-animate-css` | Tokens/tema em `app/globals.css`. Não usar cores fora do tema. |
+| Estilo | Tailwind CSS v4 + `tw-animate-css` | Tokens/tema em `app/globals.css`. Não usar cores fora do tema. Cor de ação/destaque = token `primary` (violeta, ADR 0010): `bg-primary`, `text-primary`, `fill-primary` ou a variante `default` do Button/Badge; não usar `violet-*` nem cores literais nos componentes. |
 | Componentes | shadcn/ui (style `radix-nova`, `radix-ui`) | Ficam em `app/_components/ui/`. Adicionar com `npx shadcn add <nome>`. |
 | Ícones | lucide-react | |
 | Formulários | react-hook-form + zod + `@hookform/resolvers` | |
