@@ -1,24 +1,75 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { db } from "../_lib/prisma"
 import { getServerSession } from "next-auth"
+import { z } from "zod"
+import { db } from "../_lib/prisma"
 import { authOptions } from "../_lib/auth"
-import { User } from "@prisma/client"
+import { isWithinBookingSchedule } from "../_lib/booking-schedule"
+import {
+  isServiceNotFoundError,
+  isSlotTakenError,
+} from "../_lib/booking-errors"
+import {
+  BOOKING_ERROR_CODES,
+  BOOKING_MESSAGES,
+  BookingErrorCode,
+} from "../_constants/booking"
 
-interface CreateBookingParams {
-  serviceId: string
-  date: Date
-}
+const createBookingSchema = z.object({
+  serviceId: z.uuid(),
+  date: z.date(),
+})
 
-export const createBooking = async (params: CreateBookingParams) => {
-  const user = await getServerSession(authOptions)
-  if (!user) {
-    throw new Error("Usuário não autenticado")
+type CreateBookingResult =
+  | { error: string; code: BookingErrorCode }
+  | { success: true }
+
+const fail = (code: BookingErrorCode): CreateBookingResult => ({
+  error: BOOKING_MESSAGES[code],
+  code,
+})
+
+export const createBooking = async (
+  input: unknown,
+): Promise<CreateBookingResult> => {
+  const session = await getServerSession(authOptions)
+  const userId = (session?.user as { id?: string } | undefined)?.id
+  if (!userId) {
+    return fail(BOOKING_ERROR_CODES.UNAUTHENTICATED)
   }
-  await db.booking.create({
-    data: { ...params, userId: (user.user as User).id },
-  })
-  revalidatePath("/barbershops[id]")
+
+  const parsed = createBookingSchema.safeParse(input)
+  if (!parsed.success) {
+    return fail(BOOKING_ERROR_CODES.INVALID_INPUT)
+  }
+  const { serviceId, date } = parsed.data
+
+  if (date.getTime() <= Date.now()) {
+    return fail(BOOKING_ERROR_CODES.PAST_DATE)
+  }
+
+  if (!isWithinBookingSchedule(date)) {
+    return fail(BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE)
+  }
+
+  try {
+    await db.booking.create({
+      data: { serviceId, date, userId },
+      select: { id: true },
+    })
+  } catch (error) {
+    if (isSlotTakenError(error)) {
+      return fail(BOOKING_ERROR_CODES.SLOT_TAKEN)
+    }
+    if (isServiceNotFoundError(error)) {
+      return fail(BOOKING_ERROR_CODES.SERVICE_NOT_FOUND)
+    }
+    console.error("createBooking failed", error)
+    return fail(BOOKING_ERROR_CODES.UNKNOWN)
+  }
+
+  revalidatePath("/")
   revalidatePath("/bookings")
+  return { success: true }
 }

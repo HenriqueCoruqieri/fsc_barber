@@ -13,7 +13,10 @@ Duas pessoas podiam reservar o mesmo serviço no mesmo horário: a checagem de d
 - A unicidade é por serviço, igual à disponibilidade atual (RN-DI-04 e RN-DI-06).
 - Migration `20261130120000_add_booking_service_date_unique`: apaga as duplicadas antes de criar o índice `Booking_serviceId_date_key`, mantendo a de `createdAt` mais antiga de cada grupo (desempate por `id`). Foram apagadas 4 linhas (2 grupos, todos de um usuário de desenvolvimento; total de 36 para 32).
 - Reservas canceladas não conflitam: o cancelamento é `deleteMany` físico (RN-CA-06), então a linha deixa de ocupar o índice.
-- Esta etapa muda só o schema; o tratamento de `P2002` e o novo contrato do `createBooking` são tratados nas etapas seguintes do plano e complementarão este ADR.
+- Contrato do `createBooking`: `{ error; code } | { success: true }`, sem lançar erro (em produção o Next oculta a mensagem de erros lançados por server actions). O conflito retorna `code: "SLOT_TAKEN"` e a UI decide o comportamento só pelo `code`, então trocar o índice no futuro não muda o contrato.
+- Ponto central de detecção: `isSlotTakenError` em `app/_lib/booking-errors.ts` (`P2002`, conferindo `meta.target`); o `P2003` da FK de `serviceId` vira `SERVICE_NOT_FOUND` em `isServiceNotFoundError`. Ficam fora do arquivo `"use server"`.
+- A grade (08:00-18:00, a cada 30 min) e o fuso `America/Sao_Paulo` ficam em constantes (`app/_constants/booking.ts`) e são aplicados pelo servidor via `Intl` (`app/_lib/booking-schedule.ts`, sem lib nova). Segundos e milissegundos zerados são exigidos, senão `14:00:00.001` escaparia do índice.
+- Pontos de encaixe para o futuro painel da barbearia: a grade e o fuso, hoje globais, viram configuração por barbearia (as constantes e `isWithinBookingSchedule` são o lugar a trocar), e a detecção de conflito (`booking-errors.ts` e o índice) é trocada pela checagem de sobreposição de intervalos.
 
 ## Alternativas consideradas
 
@@ -27,4 +30,4 @@ Duas pessoas podiam reservar o mesmo serviço no mesmo horário: a checagem de d
 - Migrations já aplicadas não podem ser editadas (o checksum fica em `_prisma_migrations` e o `migrate dev` propõe reset); correções vão em nova migration.
 - `prisma migrate dev --create-only` aborta em ambiente não interativo ao avisar do novo índice único. O arquivo foi escrito à mão a partir de `prisma migrate diff`.
 - Aplicar migrations no banco real é passo do usuário no terminal (o classificador do modo auto bloqueia `migrate deploy`).
-- Sem a tratativa de `P2002` na action, uma reserva duplicada aparece na UI como "Erro ao criar reserva" até a etapa seguinte.
+- Até a etapa 3 do plano, o sheet ainda fecha no conflito (só o toast avisa) e a lista de horários não é recarregada.

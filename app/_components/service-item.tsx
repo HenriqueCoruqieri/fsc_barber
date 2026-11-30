@@ -147,10 +147,14 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
     try {
       if (!selectedDate) return
 
-      await createBooking({
+      const result = await createBooking({
         serviceId: service.id,
         date: selectedDate,
       })
+      if ("error" in result) {
+        toast.error(result.error)
+        return
+      }
       handleBookingSheetOpenChange()
       toast.success("Reserva concluída!", {
         action: {

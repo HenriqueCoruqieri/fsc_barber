@@ -34,6 +34,12 @@ Observações:
 ## Fluxo de reserva
 `app/barbershops/[id]/page.tsx` (Server Component) → `ServiceItem` (cliente) → `getBookings` (server action de leitura chamada do cliente) → `createBooking` → `revalidatePath`. As regras estão em [`business-rules/booking.md`](business-rules/booking.md) e [`business-rules/availability.md`](business-rules/availability.md).
 
+`createBooking(input: unknown)` (`app/_actions/create-booking.ts`) não lança erro e devolve `{ error: string; code: BookingErrorCode } | { success: true }`, no padrão do `createUser`. Ordem: sessão → zod (`serviceId` uuid, `date` data) → data passada → grade (`isWithinBookingSchedule`) → `db.booking.create`; no `catch`, `P2002` do índice vira `SLOT_TAKEN`, `P2003` da FK de `serviceId` vira `SERVICE_NOT_FOUND` e o resto `UNKNOWN`. No sucesso, `revalidatePath("/")` e `revalidatePath("/bookings")`.
+- Códigos, mensagens e a grade (abertura, fechamento, intervalo, `BARBERSHOP_TIMEZONE`) ficam em `app/_constants/booking.ts`.
+- `app/_lib/booking-schedule.ts` (sem imports de servidor, utilizável pela UI): `getBookingTimeList()` e `isWithinBookingSchedule(date)`, que lê hora e minuto no fuso de Brasília via `Intl.DateTimeFormat` e exige segundos e milissegundos zerados.
+- `app/_lib/booking-errors.ts`: `isSlotTakenError` (`P2002` com `meta.target` contendo `serviceId` e `date` ou o nome `Booking_serviceId_date_key`) e `isServiceNotFoundError` (`P2003` com `meta.constraint` ou `meta.field_name` contendo `serviceId`). Fica fora do arquivo `"use server"`, que só exporta funções async. É o ponto único a trocar quando o índice mudar (ADR 0011).
+- A tela ainda não usa `getBookingTimeList()` nem recarrega a lista no conflito (etapa 3 do plano `booking-conflict`).
+
 ## Fluxo de cancelamento
 `/bookings` (Server Component, dados de `app/_data/`) → `BookingItem` (cliente) → `deleteBooking`. Regras em [`business-rules/cancellation.md`](business-rules/cancellation.md).
 
@@ -41,4 +47,4 @@ Observações:
 - `app/_actions/`: server actions chamadas do cliente (escritas **e** leituras que o cliente precisa, como `getBookings`).
 - `app/_data/`: leituras usadas por Server Components.
 - `app/_components/`: UI de domínio; `app/_components/ui/` é o shadcn.
-- `app/_lib/`: `auth` (`authOptions`), `auth-schemas` (schemas zod compartilhados, sem imports de servidor), `prisma` (`db`, com `omit` de `User.password`) e `utils` (`cn`). `app/_constants/auth.ts` guarda códigos e mensagens de autenticação.
+- `app/_lib/`: `auth` (`authOptions`), `auth-schemas` (schemas zod compartilhados, sem imports de servidor), `prisma` (`db`, com `omit` de `User.password`) e `utils` (`cn`), além de `booking-schedule` (grade e fuso, sem imports de servidor) e `booking-errors` (detecção de erros do Prisma na reserva, importa `@prisma/client`). `app/_constants/auth.ts` guarda códigos e mensagens de autenticação e `app/_constants/booking.ts`, a grade, o fuso, os códigos e as mensagens da reserva.
