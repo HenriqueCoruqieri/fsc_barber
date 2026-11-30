@@ -208,6 +208,7 @@ Gatilhos por tipo de mudança:
 Não há runner de testes nem specs salvos. O agente `qa` valida cada etapa em três camadas: checks estáticos (`npx tsc --noEmit`, `npm run lint`, `npm run build`), E2E exploratório no navegador via MCP do Playwright e runtime/banco (erros do dev server pelo next-devtools e conferência no Neon só com `SELECT`).
 
 - `npm run -s qa:session` é a **única** escrita no banco do fluxo de QA; os tokens de sessão e senhas nunca vão para relatórios nem para arquivos. Ferramenta ou comando negado leva o QA a `BLOCKED`, sem contornar (detalhes em docs/testing.md).
+- Exceção restrita: o QA pode ler (`Read`) só os arquivos de `.mail-outbox/` com destinatário terminado em `@fsc-barber.test` (nome terminado em `@fsc-barber.test.json`) para abrir links de verificação e redefinição; link e token nunca vão para relatório nem outra ferramenta (seção "E-mails em dev (outbox)" em [docs/testing.md](docs/testing.md)).
 - Estratégia completa, usuários QA e `qa:session`, dev server/build, checklist de regressão e evoluções: [docs/testing.md](docs/testing.md).
 - Regras de segurança do Neon MCP: seção 3 ("Uso do MCP do Neon").
 

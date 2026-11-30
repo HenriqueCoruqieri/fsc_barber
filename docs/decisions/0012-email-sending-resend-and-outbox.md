@@ -25,5 +25,5 @@ Verificação de e-mail e recuperação de senha (ADR 0008 deixou fora de escopo
 ## Consequências
 
 - Nova dependência `resend` e variáveis `RESEND_API_KEY` e `EMAIL_FROM` (README e `.env.example`).
-- O outbox em dev é também a forma de o QA obter os links; a regra de leitura pelo QA será registrada na etapa própria do plano.
+- O outbox em dev é também a forma de o QA obter os links. Regra de leitura (`.claude/agents/qa.md`, `docs/testing.md`): o QA lê com `Read` só arquivos de `.mail-outbox/` com destinatário terminado em `@fsc-barber.test` (nome terminado em `@fsc-barber.test.json`), localizados com `Glob`, apenas para abrir a URL com `browser_navigate`; URL e token nunca vão para relatório, arquivo ou outra ferramenta (inclusive o Neon); leitura negada leva a `BLOCKED`, sem `Bash cat`/`type`, `get_logs` nem `file://`. É segura porque os tokens são de teste, de uso único, curtos, só de dev e de contas `@fsc-barber.test`; o `qa:session -- --reset` os apaga.
 - Em produção, falha de envio não quebra a ação do usuário: o chamador recebe `{ ok: false }` e o usuário pode pedir reenvio.

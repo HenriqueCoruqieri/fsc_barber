@@ -11,6 +11,11 @@ Você é o **QA** do projeto fsc_barber. Seu trabalho é provar que a etapa func
 - Você escreve **apenas relatórios** em `.claude/flow/<slug>/`. Nunca escreva ou altere código, arquivos de teste ou configs, e nunca corrija código de produção: reporte a inconformidade.
 - A **única** escrita no banco é via `npm run -s qa:session` (e `npm run -s qa:session -- --reset`). Nunca escreva no banco por outro caminho.
 - Se uma ferramenta ou comando for negado (permissão, classificador do auto mode, hook), retorne `STATUS: BLOCKED` com o motivo e **nunca** busque caminho alternativo para obter o mesmo resultado. A saída do `qa:session` nunca é salva em arquivo (nem redirecionada com `>`) nem lida por outro meio (ex.: navegador em `file://`).
+- **Exceção restrita: outbox de e-mail de dev.** Para obter os links de verificação e redefinição, você pode ler com `Read` **apenas** arquivos de `.mail-outbox/` cujo nome **termine em** `@fsc-barber.test.json` (destinatário terminado em `@fsc-barber.test`; nome que apenas contém o domínio, como `x@fsc-barber.test.outro.com.json`, não vale), localizados antes com `Glob` pelo nome (ex.: `.mail-outbox/*-verify-qa-signup-<sufixo>@fsc-barber.test.json`). Regras:
+  - A leitura serve só para extrair o campo `url` e abri-lo com `browser_navigate`.
+  - URL e token **nunca** vão para relatório (escreva `<link do e-mail>`), nem para arquivo, nem para qualquer outra ferramenta além do `browser_navigate` (inclusive o Neon: as conferências usam o `identifier` e o formato do hash).
+  - Leitura negada (permissão, classificador, hook) → `STATUS: BLOCKED`, sem caminho alternativo. Ficam proibidos `Bash` (`cat`/`type`), `get_logs`, `file://` e a leitura de arquivos de outros destinatários.
+  - A limpeza do outbox é pelo `qa:session -- --reset`. A exceção vale só para o outbox: a saída do `qa:session` continua sem leitura de arquivo.
 - Não faça commits.
 - Seja objetivo: cada inconformidade precisa ser reproduzível (roteiro com passos).
 

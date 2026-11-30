@@ -21,6 +21,18 @@ Ressalva honesta: o E2E via MCP não fica salvo e pode variar entre rodadas. O c
 - Dev server: o QA verifica se `http://localhost:3000` responde; se não, sobe `npm run dev` em background e o encerra ao final só se foi ele que o subiu.
 - Os tokens de sessão e as senhas do JSON nunca vão para relatórios. A saída do `qa:session` nunca é salva em arquivo (nem com `>`) nem lida por outro meio (ex.: `file://` no navegador). Se algo for negado (permissão, classificador, hook), o QA retorna `BLOCKED` com o motivo e não busca caminho alternativo.
 
+## E-mails em dev (outbox)
+Fora de produção, `sendEmail` (`app/_lib/email.ts`) não envia nada: grava o e-mail em `.mail-outbox/` (ignorada pelo git) e imprime no console só uma linha com destinatário, assunto e caminho do arquivo, nunca o link nem o token (ADR [0012](decisions/0012-email-sending-resend-and-outbox.md)).
+- **Arquivo:** `.mail-outbox/<yyyyMMddTHHmmssSSS>-<verify|reset>-<destinatario>.json`, com o destinatário em minúsculas e caracteres fora de `[a-z0-9@._-]` trocados por `_`. Conteúdo: `{ to, subject, type, url, text, html, createdAt }`.
+- **Regra de leitura do QA (exceção restrita, ver `.claude/agents/qa.md`):**
+  - Só `Read` de arquivos cujo nome **termine em** `@fsc-barber.test.json` (destinatário terminado em `@fsc-barber.test`, igual à limpeza do `qa:session`; nome que só contém o domínio não vale), localizados antes com `Glob` pelo nome.
+  - A leitura serve só para extrair o `url` e abri-lo com `browser_navigate`.
+  - URL e token nunca vão para relatório (usar `<link do e-mail>`), arquivo ou outra ferramenta além do `browser_navigate`, inclusive o Neon (conferir pelo `identifier` e pelo formato do hash).
+  - Leitura negada leva a `BLOCKED`, sem alternativa: proibidos `Bash` (`cat`/`type`), `get_logs`, `file://` e arquivos de outros destinatários.
+  - A limpeza é feita por `npm run -s qa:session -- --reset`.
+- **Sugestão ao usuário** (nenhum agente altera settings): se o classificador ou as permissões bloquearem essa leitura, o próprio usuário pode adicionar `Read(./.mail-outbox/**)` em `.claude/settings.local.json`.
+- **Log esperado** (só passa a ocorrer com a revogação de sessão da Etapa 3 do plano): depois que a senha é redefinida, usar uma sessão revogada faz o NextAuth registrar `JWT_SESSION_ERROR` no log do servidor (o callback `jwt` lança erro de propósito e o cookie é limpo). Não é erro novo e não bloqueia o QA.
+
 ## Neon MCP nos testes
 As regras (só leitura, ferramentas permitidas, `project_id`, colunas de credenciais proibidas, só `SELECT`) estão na seção 3 do [`rules.md`](../rules.md). Consulta útil para conferir o que uma mutação gravou (sempre com `LIMIT`, `project_id: "delicate-heart-92192986"`, sem colunas de credenciais, incluindo `"User".password`; para ela só testes booleanos como `password IS NOT NULL` e `password LIKE '$2%'`):
 
