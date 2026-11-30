@@ -38,7 +38,7 @@ Observações:
 - Códigos, mensagens e a grade (abertura, fechamento, intervalo, `BARBERSHOP_TIMEZONE`) ficam em `app/_constants/booking.ts`.
 - `app/_lib/booking-schedule.ts` (sem imports de servidor, utilizável pela UI): `getBookingTimeList()` e `isWithinBookingSchedule(date)`, que lê hora e minuto no fuso de Brasília via `Intl.DateTimeFormat` e exige segundos e milissegundos zerados.
 - `app/_lib/booking-errors.ts`: `isSlotTakenError` (`P2002` com `meta.target` contendo `serviceId` e `date` ou o nome `Booking_serviceId_date_key`) e `isServiceNotFoundError` (`P2003` com `meta.constraint` ou `meta.field_name` contendo `serviceId`). Fica fora do arquivo `"use server"`, que só exporta funções async. É o ponto único a trocar quando o índice mudar (ADR 0011).
-- A tela ainda não usa `getBookingTimeList()` nem recarrega a lista no conflito (etapa 3 do plano `booking-conflict`).
+- `ServiceItem` gera a lista com `getBookingTimeList()` e decide o comportamento só pelo `code`: o sheet só fecha no sucesso; em `SLOT_TAKEN`, `PAST_DATE` e `OUTSIDE_SCHEDULE` mantém o dia, limpa o horário e recarrega a lista do dia (RN-AG-05).
 
 ## Fluxo de cancelamento
 `/bookings` (Server Component, dados de `app/_data/`) → `BookingItem` (cliente) → `deleteBooking`. Regras em [`business-rules/cancellation.md`](business-rules/cancellation.md).

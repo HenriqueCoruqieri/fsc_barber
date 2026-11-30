@@ -3,17 +3,12 @@
 import Image from "next/image"
 import { Button } from "./ui/button"
 import { Card, CardContent } from "./ui/card"
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetFooter,
-  SheetHeader,
-} from "./ui/sheet"
+import { Sheet, SheetContent, SheetFooter, SheetHeader } from "./ui/sheet"
 import { Calendar } from "./ui/calendar"
 import { ptBR } from "date-fns/locale"
-import { useEffect, useMemo, useState } from "react"
-import { addDays, isPast, isToday, set } from "date-fns"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { addDays, isPast, isSameDay, isToday, set } from "date-fns"
+import { Loader2Icon } from "lucide-react"
 import { Barbershop, Booking } from "@prisma/client"
 import { createBooking } from "../_actions/create-booking"
 import { useSession } from "next-auth/react"
@@ -23,6 +18,12 @@ import { Dialog, DialogContent } from "./ui/dialog"
 import SignInDialog from "./sign-in-dialog"
 import BookingSummary from "./booking-summary"
 import { useRouter } from "next/navigation"
+import { getBookingTimeList } from "../_lib/booking-schedule"
+import {
+  BOOKING_ERROR_CODES,
+  BOOKING_MESSAGES,
+  BookingErrorCode,
+} from "../_constants/booking"
 
 export type ServiceItemService = {
   id: string
@@ -43,28 +44,12 @@ interface GetTimeListProps {
   selectedDay: Date
 }
 
-const TIME_LIST = [
-  "08:00",
-  "08:30",
-  "09:00",
-  "09:30",
-  "10:00",
-  "10:30",
-  "11:00",
-  "11:30",
-  "12:00",
-  "12:30",
-  "13:00",
-  "13:30",
-  "14:00",
-  "14:30",
-  "15:00",
-  "15:30",
-  "16:00",
-  "16:30",
-  "17:00",
-  "17:30",
-  "18:00",
+const TIME_LIST = getBookingTimeList()
+
+const RELOAD_TIMES_CODES: BookingErrorCode[] = [
+  BOOKING_ERROR_CODES.SLOT_TAKEN,
+  BOOKING_ERROR_CODES.PAST_DATE,
+  BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE,
 ]
 
 const getTimeList = ({ bookings, selectedDay }: GetTimeListProps) => {
@@ -100,6 +85,10 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
 
   const [dayBookings, setDayBookings] = useState<Pick<Booking, "date">[]>([])
   const [bookingSheetIsOpen, setBookingSheetIsOpen] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [statusMessage, setStatusMessage] = useState("")
+  const timeListRef = useRef<HTMLDivElement>(null)
+  const selectedDayRef = useRef<Date | undefined>(undefined)
 
   useEffect(() => {
     const fetch = async () => {
@@ -129,13 +118,22 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
   }
 
   const handleBookingSheetOpenChange = () => {
+    selectedDayRef.current = undefined
     setSelectedDay(undefined)
     setSelectedTime(undefined)
     setDayBookings([])
+    setStatusMessage("")
     setBookingSheetIsOpen(false)
   }
 
+  const handleSheetOpenChange = () => {
+    if (isSubmitting) return
+    handleBookingSheetOpenChange()
+  }
+
   const handleDateSelect = (date: Date | undefined) => {
+    selectedDayRef.current = date
+    setStatusMessage("")
     setSelectedDay(date)
   }
 
@@ -143,16 +141,47 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
     setSelectedTime(time)
   }
 
-  const handleCreateBooking = async () => {
+  const reloadTimes = async (day: Date) => {
     try {
-      if (!selectedDate) return
+      const bookings = await getBookings({ date: day, serviceId: service.id })
+      const current = selectedDayRef.current
+      if (!current || !isSameDay(current, day)) return
+      setDayBookings(bookings)
+      const available = getTimeList({ bookings, selectedDay: day }).length
+      if (available === 0) {
+        setStatusMessage(
+          "Horários atualizados. Não há horários disponíveis para este dia.",
+        )
+        return
+      }
+      setStatusMessage(
+        available === 1
+          ? "Horários atualizados. 1 horário disponível."
+          : `Horários atualizados. ${available} horários disponíveis.`,
+      )
+    } catch {
+      return
+    }
+  }
 
+  const handleCreateBooking = async () => {
+    if (!selectedDate || !selectedDay || isSubmitting) return
+    const daySnapshot = selectedDay
+    setStatusMessage("")
+    setIsSubmitting(true)
+    try {
       const result = await createBooking({
         serviceId: service.id,
         date: selectedDate,
       })
       if ("error" in result) {
         toast.error(result.error)
+        if (!RELOAD_TIMES_CODES.includes(result.code)) return
+        const current = selectedDayRef.current
+        if (!current || !isSameDay(current, daySnapshot)) return
+        setSelectedTime(undefined)
+        timeListRef.current?.focus()
+        void reloadTimes(daySnapshot)
         return
       }
       handleBookingSheetOpenChange()
@@ -164,7 +193,9 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
       })
     } catch (error) {
       console.error(error)
-      toast.error("Erro ao criar reserva")
+      toast.error(BOOKING_MESSAGES.UNKNOWN)
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -206,7 +237,7 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
 
               <Sheet
                 open={bookingSheetIsOpen}
-                onOpenChange={handleBookingSheetOpenChange}
+                onOpenChange={handleSheetOpenChange}
               >
                 <Button
                   variant="secondary"
@@ -234,7 +265,13 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
                     </div>
 
                     {selectedDay && (
-                      <div className="mt-3 flex flex-nowrap gap-3 overflow-x-auto border-b border-solid p-2 [&::-webkit-scrollbar]:hidden">
+                      <div
+                        ref={timeListRef}
+                        tabIndex={-1}
+                        role="group"
+                        aria-label="Horários disponíveis"
+                        className="focus-visible:ring-ring mt-3 flex flex-nowrap gap-3 overflow-x-auto border-b border-solid p-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset [&::-webkit-scrollbar]:hidden"
+                      >
                         {timeList.length > 0 ? (
                           timeList.map((time) => (
                             <Button
@@ -242,6 +279,8 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
                               variant={
                                 selectedTime == time ? "default" : "outline"
                               }
+                              aria-pressed={selectedTime == time}
+                              disabled={isSubmitting}
                               className="mb-3 shrink-0 rounded-full whitespace-nowrap"
                               onClick={() => handleTimeSelect(time)}
                             >
@@ -266,15 +305,27 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
                       </div>
                     )}
 
+                    <p role="status" aria-live="polite" className="sr-only">
+                      {statusMessage}
+                    </p>
+
                     <SheetFooter className="mb-2 px-5">
-                      <SheetClose asChild>
-                        <Button
-                          onClick={handleCreateBooking}
-                          disabled={!selectedDay || !selectedTime}
-                        >
-                          Confirmar
-                        </Button>
-                      </SheetClose>
+                      <Button
+                        onClick={handleCreateBooking}
+                        disabled={!selectedDay || !selectedTime}
+                        aria-busy={isSubmitting}
+                        aria-disabled={isSubmitting}
+                        className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                      >
+                        {isSubmitting ? (
+                          <>
+                            <Loader2Icon className="animate-spin" aria-hidden />
+                            Confirmando...
+                          </>
+                        ) : (
+                          "Confirmar"
+                        )}
+                      </Button>
                     </SheetFooter>
                   </div>
                 </SheetContent>

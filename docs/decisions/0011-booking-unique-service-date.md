@@ -30,4 +30,4 @@ Duas pessoas podiam reservar o mesmo serviço no mesmo horário: a checagem de d
 - Migrations já aplicadas não podem ser editadas (o checksum fica em `_prisma_migrations` e o `migrate dev` propõe reset); correções vão em nova migration.
 - `prisma migrate dev --create-only` aborta em ambiente não interativo ao avisar do novo índice único. O arquivo foi escrito à mão a partir de `prisma migrate diff`.
 - Aplicar migrations no banco real é passo do usuário no terminal (o classificador do modo auto bloqueia `migrate deploy`).
-- Até a etapa 3 do plano, o sheet ainda fecha no conflito (só o toast avisa) e a lista de horários não é recarregada.
+- Na tela, o conflito mantém o sheet aberto, limpa o horário e recarrega a lista do dia (RN-AG-05).

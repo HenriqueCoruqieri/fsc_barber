@@ -48,6 +48,9 @@ As tabelas de domínio (`"User"`, `"Booking"`, `"BarbershopService"`, `"Barbersh
 - `/bookings` lista o agendamento.
 - Cancelar remove o agendamento da lista e o banco confirma.
 - O qa2 não vê nem cancela o agendamento do qa1.
+- Conflito de horário entre qa1 e qa2 (contextos de navegador separados, mesmo serviço, dia e horário, sheets abertos): qa1 confirma; qa2 confirma e vê o toast de conflito, o sheet continua aberto com o dia mantido, nenhum horário selecionado, o horário do qa1 some da lista, o foco fica no grupo "Horários disponíveis" e o Neon mostra 1 reserva (do qa1) para o `serviceId` e `date`. O qa2 escolhe outro horário e a reserva conclui. Se o conflito esvaziar a lista, aparece "Não há horários disponíveis para este dia".
+- Clique duplo em "Confirmar": o botão mostra "Confirmando..." e fica `aria-disabled`, e o Neon tem 1 linha. Fechar o sheet (X, Esc, fora) durante o envio não fecha; fora do envio limpa dia e horário.
+- Playwright: abrir o contexto com `timezoneId: "America/Sao_Paulo"`, pois a tela monta datas no fuso do navegador (a grade do servidor é em Brasília; alinhamento na [#2](https://github.com/HenriqueCoruqieri/fsc_barber/issues/2)). Sem isso, horários e conflitos podem divergir.
 
 **Login por senha**
 - `/api/auth/signin` com qa1 e a senha do `qa:session` entra; senha errada e e-mail inexistente não entram; `qa-google` com qualquer senha dá `error=GOOGLE_ACCOUNT`.
