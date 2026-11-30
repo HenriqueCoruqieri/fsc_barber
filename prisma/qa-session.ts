@@ -154,6 +154,7 @@ async function main() {
           name: user.name,
           email: user.email,
           picture: null,
+          authTime: Date.now(),
         },
         secret,
         maxAge: SESSION_MAX_AGE_SECONDS,

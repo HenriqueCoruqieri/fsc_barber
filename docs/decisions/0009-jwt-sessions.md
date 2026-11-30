@@ -1,6 +1,6 @@
 # 0009 — Sessão JWT no lugar da sessão de banco
 
-- Status: aceita
+- Status: aceita (complementado por 0014)
 - Data: 2026-11-26
 
 ## Contexto
@@ -23,5 +23,5 @@ O Credentials provider do NextAuth v4 só funciona com `session.strategy: "jwt"`
 
 - Todos os usuários saíram da conta uma vez na troca.
 - A tabela `sessions` continua no schema e no adapter, mas não recebe linhas; as antigas ficam órfãs.
-- Não há revogação de sessão no servidor; o JWT dura 30 dias (padrão do NextAuth).
+- O JWT dura 30 dias (padrão do NextAuth). A revogação após redefinir a senha foi adicionada depois (complementado por [0014](0014-session-revocation-after-password-reset.md)).
 - `NEXTAUTH_SECRET` passa a ser obrigatória para o app e para o `qa:session`.

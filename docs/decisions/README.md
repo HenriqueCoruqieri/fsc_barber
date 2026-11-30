@@ -42,3 +42,4 @@ Registro das decisões técnicas relevantes do projeto, uma por arquivo (`NNNN-<
 | [0011](0011-booking-unique-service-date.md) | Unicidade de reserva por serviço e horário via índice único (provisória) | aceita | 2026-11-30 |
 | [0012](0012-email-sending-resend-and-outbox.md) | Envio de e-mail com Resend e caixa de saída local (`.mail-outbox/`) em dev | aceita | 2026-11-30 |
 | [0013](0013-auth-tokens-in-verification-token.md) | Tokens de verificação e redefinição na `VerificationToken` (hash SHA-256, uso único, rate limit no banco) | aceita | 2026-11-30 |
+| [0014](0014-session-revocation-after-password-reset.md) | Revogação de sessões JWT após redefinir a senha (`authTime` × `passwordChangedAt`, fail-open) | aceita | 2026-11-30 |

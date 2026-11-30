@@ -20,6 +20,23 @@ export const passwordSchema = z
     PASSWORD_MAX_LENGTH_MESSAGE,
   )
 
+const passwordsMatch = (data: { password: string; confirmPassword: string }) =>
+  data.password === data.confirmPassword
+
+const passwordsMatchOptions = {
+  message: "As senhas não coincidem",
+  path: ["confirmPassword"],
+  when: ({ value }: { value: unknown }) => {
+    if (typeof value !== "object" || value === null) return false
+    const data = value as { password?: unknown; confirmPassword?: unknown }
+    return (
+      typeof data.password === "string" &&
+      typeof data.confirmPassword === "string" &&
+      data.confirmPassword.length > 0
+    )
+  },
+}
+
 export const signInSchema = z.object(
   {
     email: emailSchema,
@@ -47,18 +64,30 @@ export const signUpSchema = z
     },
     invalidData,
   )
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "As senhas não coincidem",
-    path: ["confirmPassword"],
-    when: ({ value }) => {
-      if (typeof value !== "object" || value === null) return false
-      const data = value as { password?: unknown; confirmPassword?: unknown }
-      return (
-        typeof data.password === "string" &&
-        typeof data.confirmPassword === "string" &&
-        data.confirmPassword.length > 0
-      )
-    },
-  })
+  .refine(passwordsMatch, passwordsMatchOptions)
 
 export type SignUpInput = z.input<typeof signUpSchema>
+
+export const forgotPasswordSchema = z.object(
+  { email: emailSchema },
+  invalidData,
+)
+
+export const tokenSchema = z
+  .string(invalidData)
+  .min(1, AUTH_MESSAGES.INVALID_TOKEN)
+  .max(200, AUTH_MESSAGES.INVALID_TOKEN)
+
+export const resetPasswordSchema = z
+  .object(
+    {
+      token: tokenSchema,
+      password: passwordSchema,
+      confirmPassword: z.string(invalidData).min(1, "Confirme sua senha"),
+    },
+    invalidData,
+  )
+  .refine(passwordsMatch, passwordsMatchOptions)
+
+export type ForgotPasswordInput = z.input<typeof forgotPasswordSchema>
+export type ResetPasswordInput = z.input<typeof resetPasswordSchema>

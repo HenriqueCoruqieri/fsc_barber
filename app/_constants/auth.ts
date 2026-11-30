@@ -17,6 +17,7 @@ export const AUTH_MESSAGES = {
     "Conta criada! Enviamos um link de confirmação para seu e-mail.",
   RESET_REQUESTED:
     "Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha.",
+  ACTION_FAILED: "Não foi possível concluir. Tente novamente.",
   INVALID_TOKEN: "Link inválido ou expirado.",
   EMAIL_RATE_LIMITED: "Aguarde alguns instantes antes de pedir outro e-mail.",
   EMAIL_ALREADY_VERIFIED: "Seu e-mail já está confirmado.",

@@ -117,11 +117,13 @@ export const consumeAuthToken = async (
   return record.identifier.slice(prefix.length)
 }
 
-export const buildAuthLink = (path: string, token: string) => {
+export const getAuthBaseUrl = () => {
   const configured = process.env.NEXTAUTH_URL
   if (!configured && process.env.NODE_ENV === "production") {
     throw new Error("NEXTAUTH_URL ausente: não é possível montar o link.")
   }
-  const base = (configured || "http://localhost:3000").replace(/\/+$/, "")
-  return `${base}${path}?token=${encodeURIComponent(token)}`
+  return (configured || "http://localhost:3000").replace(/\/+$/, "")
 }
+
+export const buildAuthLink = (path: string, token: string) =>
+  `${getAuthBaseUrl()}${path}?token=${encodeURIComponent(token)}`

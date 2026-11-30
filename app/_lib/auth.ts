@@ -9,6 +9,12 @@ import { PrismaClient, User } from "@prisma/client"
 import { signInSchema } from "./auth-schemas"
 import { AUTH_ERROR_CODES } from "../_constants/auth"
 
+declare module "next-auth/jwt" {
+  interface JWT {
+    authTime?: number
+  }
+}
+
 const TIMING_DUMMY_HASH =
   "$2b$10$su6mDOgwWD7mVqjw8ITj7uBLO6gkEIISVGw0SU56GHe81dZWMp3Pa"
 
@@ -85,6 +91,32 @@ export const authOptions: AuthOptions = {
       }
 
       return true
+    },
+    async jwt({ token, user }) {
+      if (user) token.authTime = Date.now()
+
+      if (token.sub) {
+        let record: { passwordChangedAt: Date | null } | null
+        try {
+          record = await db.user.findUnique({
+            where: { id: token.sub },
+            select: { passwordChangedAt: true },
+          })
+        } catch {
+          console.error("[auth] Falha ao verificar a revogação da sessão.")
+          return token
+        }
+        if (
+          !record ||
+          (record.passwordChangedAt &&
+            (!token.authTime ||
+              token.authTime < record.passwordChangedAt.getTime()))
+        ) {
+          throw new Error("SESSION_REVOKED")
+        }
+      }
+
+      return token
     },
     async session({ session, token }) {
       session.user = {

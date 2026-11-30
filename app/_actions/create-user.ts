@@ -1,6 +1,8 @@
 "use server"
 
 import { Prisma } from "@prisma/client"
+import { after } from "next/server"
+import { sendVerificationEmail } from "../_lib/auth-emails"
 import bcrypt from "bcryptjs"
 import { db } from "../_lib/prisma"
 import { signUpSchema } from "../_lib/auth-schemas"
@@ -41,6 +43,19 @@ export const createUser = async (input: unknown): Promise<CreateUserResult> => {
       data: { name, email, password: hash },
       select: { id: true },
     })
+
+    try {
+      after(async () => {
+        const result = await sendVerificationEmail(email)
+        if (result !== "sent") {
+          console.error(
+            "[auth-email] E-mail de verificação não enviado no cadastro.",
+          )
+        }
+      })
+    } catch {
+      console.error("[auth-email] Falha ao agendar e-mail de verificação.")
+    }
 
     return { success: true }
   } catch (error) {
