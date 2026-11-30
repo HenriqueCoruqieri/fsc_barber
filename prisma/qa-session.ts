@@ -1,6 +1,8 @@
 import { PrismaClient } from "@prisma/client";
 import { hash } from "bcryptjs";
 import { randomBytes } from "node:crypto";
+import { readdir, unlink } from "node:fs/promises";
+import path from "node:path";
 import { encode } from "next-auth/jwt";
 
 try {
@@ -32,6 +34,24 @@ const EMAIL_DOMAIN = "@fsc-barber.test";
 const SESSION_MAX_AGE_SECONDS = 24 * 60 * 60;
 const BCRYPT_COST = 10;
 
+async function clearMailOutbox() {
+  const dir = path.join(process.cwd(), ".mail-outbox");
+  let files: string[];
+  try {
+    files = await readdir(dir);
+  } catch {
+    return 0;
+  }
+  let removed = 0;
+  for (const file of files) {
+    if (file.endsWith(`${EMAIL_DOMAIN}.json`)) {
+      await unlink(path.join(dir, file));
+      removed++;
+    }
+  }
+  return removed;
+}
+
 async function main() {
   if (process.env.NODE_ENV === "production") {
     console.error(
@@ -56,8 +76,17 @@ async function main() {
       const passwordHash = await hash(password, BCRYPT_COST);
       const user = await prisma.user.upsert({
         where: { email: qa.email },
-        update: { name: qa.name, password: passwordHash },
-        create: { email: qa.email, name: qa.name, password: passwordHash },
+        update: {
+          name: qa.name,
+          password: passwordHash,
+          emailVerified: new Date(),
+        },
+        create: {
+          email: qa.email,
+          name: qa.name,
+          password: passwordHash,
+          emailVerified: new Date(),
+        },
       });
       users.push({ id: user.id, email: qa.email, name: qa.name, password });
     }
@@ -103,6 +132,15 @@ async function main() {
         where: { id: { in: signupIds } },
       });
       console.error(`Usuários qa-signup removidos: ${removedUsers}`);
+
+      const { count: removedTokens } =
+        await prisma.verificationToken.deleteMany({
+          where: { identifier: { endsWith: EMAIL_DOMAIN } },
+        });
+      console.error(`Tokens de e-mail de teste removidos: ${removedTokens}`);
+
+      const removedMails = await clearMailOutbox();
+      console.error(`E-mails de teste removidos do outbox: ${removedMails}`);
     }
 
     await prisma.session.deleteMany({ where: { userId: { in: qaUserIds } } });

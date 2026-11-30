@@ -1,0 +1,29 @@
+# 0012 — Envio de e-mail com Resend e caixa de saída local em dev
+
+- Status: aceita
+- Data: 2026-11-30
+
+## Contexto
+
+Verificação de e-mail e recuperação de senha (ADR 0008 deixou fora de escopo) exigem enviar links por e-mail. Em desenvolvimento e nos testes de QA não se deve depender de um provedor externo nem de endereços reais.
+
+## Decisão
+
+- Biblioteca `resend` (SDK oficial, tipado). `sendEmail` (`app/_lib/email.ts`) recebe `{ to, subject, html, text, type, url }`, devolve `{ ok: boolean }` e nunca lança.
+- Fora de produção (`NODE_ENV !== "production"`): grava o e-mail em `.mail-outbox/<yyyyMMddTHHmmssSSS>-<verify|reset>-<destinatario>.json` (ignorada pelo git, `.gitignore`) e imprime **uma linha** no console com destinatário, assunto e nome do arquivo (`app/_lib/email.ts:62-64`). `RESEND_API_KEY` é opcional e ignorada.
+- Em produção com `RESEND_API_KEY` e `EMAIL_FROM`: envia pelo Resend.
+- Em produção sem `RESEND_API_KEY` ou `EMAIL_FROM`: não envia **nem grava em disco**; só `console.error` genérico, sem link, e devolve `{ ok: false }` (`app/_lib/email.ts:68-75`). Em serverless o sistema de arquivos é somente leitura, e um arquivo com o link seria vazamento de credencial.
+- O console nunca imprime link nem token, para não aparecerem em `get_logs` do next-devtools. Erros do Resend vão para `console.error` só com nome e mensagem.
+- Sem domínio verificado, o remetente de teste `onboarding@resend.dev` só entrega ao e-mail do dono da conta Resend; outros destinatários exigem domínio verificado (configuração fora do escopo).
+
+## Alternativas consideradas
+
+- `fetch` direto em `https://api.resend.com/emails` (uns 15 linhas, sem dependência): descartada em favor do SDK tipado e mantido pelo provedor.
+- Nodemailer + SMTP: exige servidor SMTP e mais configuração; sem ganho para o projeto.
+- Gravar no outbox também em produção sem chave: descartada pelo risco descrito acima.
+
+## Consequências
+
+- Nova dependência `resend` e variáveis `RESEND_API_KEY` e `EMAIL_FROM` (README e `.env.example`).
+- O outbox em dev é também a forma de o QA obter os links; a regra de leitura pelo QA será registrada na etapa própria do plano.
+- Em produção, falha de envio não quebra a ação do usuário: o chamador recebe `{ ok: false }` e o usuário pode pedir reenvio.

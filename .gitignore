@@ -48,3 +48,6 @@ next-env.d.ts
 
 # playwright mcp (saída do navegador: screenshots, snapshots, logs)
 .playwright-mcp/
+
+# caixa de saída de e-mails (dev)
+/.mail-outbox/
