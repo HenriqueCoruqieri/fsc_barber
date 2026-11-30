@@ -6,7 +6,7 @@ import { db } from "../_lib/prisma"
 import { signUpSchema } from "../_lib/auth-schemas"
 import { AUTH_MESSAGES } from "../_constants/auth"
 
-type CreateUserResult = { error: string } | { success: true }
+type CreateUserResult = { error: string; field?: "email" } | { success: true }
 
 export const createUser = async (input: unknown): Promise<CreateUserResult> => {
   const parsed = signUpSchema.safeParse(input)
@@ -32,6 +32,7 @@ export const createUser = async (input: unknown): Promise<CreateUserResult> => {
         error: hasGoogle
           ? AUTH_MESSAGES.EMAIL_LINKED_TO_GOOGLE
           : AUTH_MESSAGES.EMAIL_ALREADY_REGISTERED,
+        field: "email",
       }
     }
 
@@ -47,7 +48,7 @@ export const createUser = async (input: unknown): Promise<CreateUserResult> => {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      return { error: AUTH_MESSAGES.EMAIL_ALREADY_REGISTERED }
+      return { error: AUTH_MESSAGES.EMAIL_ALREADY_REGISTERED, field: "email" }
     }
     return { error: AUTH_MESSAGES.SIGN_UP_FAILED }
   }

@@ -49,10 +49,7 @@ const SignUpForm = ({ onSuccess, onGoToSignIn }: SignUpFormProps) => {
       const result = await createUser(values)
 
       if ("error" in result) {
-        if (
-          result.error === AUTH_MESSAGES.EMAIL_ALREADY_REGISTERED ||
-          result.error === AUTH_MESSAGES.EMAIL_LINKED_TO_GOOGLE
-        ) {
+        if (result.field === "email") {
           form.setError("email", { message: result.error })
         } else {
           setFormError(result.error)
