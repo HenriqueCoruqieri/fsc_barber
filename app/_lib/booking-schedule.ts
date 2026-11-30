@@ -37,6 +37,109 @@ const barbershopTimeFormatter = new Intl.DateTimeFormat("en-US", {
   hourCycle: "h23",
 })
 
+const barbershopDateTimeFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: BARBERSHOP_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+})
+
+const DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
+const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/
+
+const toValidDate = (instant: Date | string): Date => {
+  const date = new Date(instant)
+  if (Number.isNaN(date.getTime())) {
+    throw new Error("Data inválida")
+  }
+  return date
+}
+
+const getBarbershopParts = (instant: Date | string) => {
+  const parts = barbershopDateTimeFormatter.formatToParts(toValidDate(instant))
+  const read = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value)
+  return {
+    year: read("year"),
+    month: read("month"),
+    day: read("day"),
+    hour: read("hour"),
+    minute: read("minute"),
+    second: read("second"),
+  }
+}
+
+const pad = (value: number, size = 2) => String(value).padStart(size, "0")
+
+const getBarbershopOffsetMs = (instant: Date) => {
+  const p = getBarbershopParts(instant)
+  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second)
+  const truncated = instant.getTime() - (instant.getTime() % 1000)
+  return asUtc - truncated
+}
+
+export const isValidBarbershopDay = (day: string): boolean => {
+  const match = DAY_PATTERN.exec(day)
+  if (!match) return false
+  const [year, month, dayOfMonth] = match.slice(1).map(Number)
+  const date = new Date(Date.UTC(year, month - 1, dayOfMonth))
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === dayOfMonth
+  )
+}
+
+export const barbershopDateTimeToDate = (day: string, time: string): Date => {
+  const dayMatch = DAY_PATTERN.exec(day)
+  const timeMatch = TIME_PATTERN.exec(time)
+  if (!dayMatch || !timeMatch || !isValidBarbershopDay(day)) {
+    return new Date(Number.NaN)
+  }
+  const [year, month, dayOfMonth] = dayMatch.slice(1).map(Number)
+  const [hours, minutes] = timeMatch.slice(1).map(Number)
+  const wall = Date.UTC(year, month - 1, dayOfMonth, hours, minutes)
+  let result = wall - getBarbershopOffsetMs(new Date(wall))
+  result = wall - getBarbershopOffsetMs(new Date(result))
+  return new Date(result)
+}
+
+export const getBarbershopDay = (instant: Date | string): string => {
+  const p = getBarbershopParts(instant)
+  return `${pad(p.year, 4)}-${pad(p.month)}-${pad(p.day)}`
+}
+
+export const getBarbershopTime = (instant: Date | string): string => {
+  const p = getBarbershopParts(instant)
+  return `${pad(p.hour)}:${pad(p.minute)}`
+}
+
+export const getBarbershopDayRange = (day: string) => {
+  if (!isValidBarbershopDay(day)) {
+    throw new Error("Dia inválido para o fuso da barbearia")
+  }
+  const start = barbershopDateTimeToDate(day, "00:00")
+  const [year, month, dayOfMonth] = day.split("-").map(Number)
+  const nextDay = new Date(Date.UTC(year, month - 1, dayOfMonth + 1))
+  const nextDayString = `${pad(nextDay.getUTCFullYear(), 4)}-${pad(nextDay.getUTCMonth() + 1)}-${pad(nextDay.getUTCDate())}`
+  const end = barbershopDateTimeToDate(nextDayString, "00:00")
+  return { start, end }
+}
+
+export const barbershopDayToLocalDate = (day: string): Date => {
+  const [year, month, dayOfMonth] = day.split("-").map(Number)
+  return new Date(year, month - 1, dayOfMonth)
+}
+
+export const getBarbershopNow = (now: Date = new Date()) => ({
+  day: getBarbershopDay(now),
+  time: getBarbershopTime(now),
+})
+
 export const isWithinBookingSchedule = (date: Date): boolean => {
   if (Number.isNaN(date.getTime())) return false
   if (date.getUTCSeconds() !== 0 || date.getUTCMilliseconds() !== 0) {

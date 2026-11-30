@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetFooter, SheetHeader } from "./ui/sheet"
 import { Calendar } from "./ui/calendar"
 import { ptBR } from "date-fns/locale"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { addDays, isPast, isSameDay, isToday, set } from "date-fns"
+import { addDays, format, isSameDay } from "date-fns"
 import { Loader2Icon } from "lucide-react"
 import { Barbershop, Booking } from "@prisma/client"
 import { createBooking } from "../_actions/create-booking"
@@ -18,7 +18,13 @@ import { Dialog, DialogContent } from "./ui/dialog"
 import SignInDialog from "./sign-in-dialog"
 import BookingSummary from "./booking-summary"
 import { useRouter } from "next/navigation"
-import { getBookingTimeList } from "../_lib/booking-schedule"
+import {
+  barbershopDateTimeToDate,
+  barbershopDayToLocalDate,
+  getBarbershopNow,
+  getBarbershopTime,
+  getBookingTimeList,
+} from "../_lib/booking-schedule"
 import {
   BOOKING_ERROR_CODES,
   BOOKING_MESSAGES,
@@ -53,24 +59,15 @@ const RELOAD_TIMES_CODES: BookingErrorCode[] = [
 ]
 
 const getTimeList = ({ bookings, selectedDay }: GetTimeListProps) => {
+  const now = getBarbershopNow()
+  const isTodayInBarbershop = format(selectedDay, "yyyy-MM-dd") === now.day
+
   return TIME_LIST.filter((time) => {
-    const hour = Number(time.split(":")[0])
-    const minutes = Number(time.split(":")[1])
-
-    const timeIsOnThePast = isPast(set(new Date(), { hours: hour, minutes }))
-    if (timeIsOnThePast && isToday(selectedDay)) {
+    if (isTodayInBarbershop && time <= now.time) {
       return false
     }
 
-    const hasBookingOnCurrentTime = bookings.some(
-      (booking) =>
-        booking.date.getHours() == hour && booking.date.getMinutes() == minutes,
-    )
-
-    if (hasBookingOnCurrentTime) {
-      return false
-    }
-    return true
+    return !bookings.some((booking) => getBarbershopTime(booking.date) === time)
   })
 }
 
@@ -94,7 +91,7 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
     const fetch = async () => {
       if (!selectedDay) return
       const bookings = await getBookings({
-        date: selectedDay,
+        day: format(selectedDay, "yyyy-MM-dd"),
         serviceId: service.id,
       })
       setDayBookings(bookings)
@@ -104,10 +101,10 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
 
   const selectedDate = useMemo(() => {
     if (!selectedDay || !selectedTime) return
-    return set(selectedDay, {
-      hours: Number(selectedTime.split(":")[0]),
-      minutes: Number(selectedTime.split(":")[1]),
-    })
+    return barbershopDateTimeToDate(
+      format(selectedDay, "yyyy-MM-dd"),
+      selectedTime,
+    )
   }, [selectedDay, selectedTime])
 
   const handleBookingClick = () => {
@@ -143,7 +140,10 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
 
   const reloadTimes = async (day: Date) => {
     try {
-      const bookings = await getBookings({ date: day, serviceId: service.id })
+      const bookings = await getBookings({
+        day: format(day, "yyyy-MM-dd"),
+        serviceId: service.id,
+      })
       const current = selectedDayRef.current
       if (!current || !isSameDay(current, day)) return
       setDayBookings(bookings)
@@ -198,6 +198,8 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
       setIsSubmitting(false)
     }
   }
+
+  const barbershopToday = barbershopDayToLocalDate(getBarbershopNow().day)
 
   const timeList = useMemo(() => {
     if (!selectedDay) return []
@@ -260,9 +262,17 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
                         locale={ptBR}
                         selected={selectedDay}
                         onSelect={handleDateSelect}
-                        fromDate={addDays(new Date(), 1)}
+                        today={barbershopToday}
+                        disabled={{ before: barbershopToday }}
+                        fromDate={addDays(barbershopToday, 1)}
                       />
                     </div>
+
+                    {selectedDay && (
+                      <p className="text-muted-foreground mt-3 px-2 text-xs">
+                        Horários no fuso de Brasília
+                      </p>
+                    )}
 
                     {selectedDay && (
                       <div
@@ -270,7 +280,7 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
                         tabIndex={-1}
                         role="group"
                         aria-label="Horários disponíveis"
-                        className="focus-visible:ring-ring mt-3 flex flex-nowrap gap-3 overflow-x-auto border-b border-solid p-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset [&::-webkit-scrollbar]:hidden"
+                        className="focus-visible:ring-ring mt-1 flex flex-nowrap gap-3 overflow-x-auto border-b border-solid p-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset [&::-webkit-scrollbar]:hidden"
                       >
                         {timeList.length > 0 ? (
                           timeList.map((time) => (

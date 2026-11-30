@@ -7,6 +7,11 @@ import { Card, CardContent } from "./ui/card"
 import { format, isFuture } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import {
+  barbershopDayToLocalDate,
+  getBarbershopDay,
+  getBarbershopTime,
+} from "../_lib/booking-schedule"
+import {
   Sheet,
   SheetClose,
   SheetContent,
@@ -52,6 +57,7 @@ const BookingItem = ({ booking }: BookingItemProps) => {
   const {
     service: { barbershop },
   } = booking
+  const barbershopDay = barbershopDayToLocalDate(getBarbershopDay(booking.date))
   const isConfirmed = isFuture(booking.date)
   const handleCancelBooking = async () => {
     try {
@@ -94,16 +100,13 @@ const BookingItem = ({ booking }: BookingItemProps) => {
             {/* DIREITA */}
             <div className="item-center flex flex-col justify-center border-l-3 border-solid px-7">
               <p className="text-sm capitalize">
-                {format(booking.date, "MMMM", { locale: ptBR })}
+                {format(barbershopDay, "MMMM", { locale: ptBR })}
               </p>
               <p className="text-2xl">
                 {" "}
-                {format(booking.date, "dd", { locale: ptBR })}
+                {format(barbershopDay, "dd", { locale: ptBR })}
               </p>
-              <p className="text-sm">
-                {" "}
-                {format(booking.date, "HH:mm", { locale: ptBR })}
-              </p>
+              <p className="text-sm"> {getBarbershopTime(booking.date)}</p>
             </div>
           </CardContent>
         </Card>

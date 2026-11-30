@@ -4,6 +4,11 @@ import { format } from "date-fns"
 import { Card, CardContent } from "./ui/card"
 import { Barbershop } from "@prisma/client"
 import { ptBR } from "date-fns/locale"
+import {
+  barbershopDayToLocalDate,
+  getBarbershopDay,
+  getBarbershopTime,
+} from "../_lib/booking-schedule"
 
 interface BookingSummaryProps {
   service: {
@@ -19,6 +24,8 @@ const BookingSummary = ({
   barbershop,
   selectedDate,
 }: BookingSummaryProps) => {
+  const barbershopDay = barbershopDayToLocalDate(getBarbershopDay(selectedDate))
+
   return (
     <Card>
       <CardContent className="space-y-3">
@@ -35,7 +42,7 @@ const BookingSummary = ({
         <div className="flex items-center justify-between">
           <h2 className="text-sm text-gray-400">Data</h2>
           <p className="text-sm">
-            {format(selectedDate, "d 'de' MMMM", {
+            {format(barbershopDay, "d 'de' MMMM", {
               locale: ptBR,
             })}
           </p>
@@ -43,7 +50,7 @@ const BookingSummary = ({
 
         <div className="flex items-center justify-between">
           <h2 className="text-sm text-gray-400">Horário</h2>
-          <p className="text-sm">{format(selectedDate, "HH:mm")}</p>
+          <p className="text-sm">{getBarbershopTime(selectedDate)}</p>
         </div>
 
         <div className="flex items-center justify-between">

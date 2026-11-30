@@ -1,19 +1,22 @@
 "use server"
 
-import { endOfDay, startOfDay } from "date-fns"
 import { getServerSession } from "next-auth"
 import { z } from "zod"
 import { authOptions } from "../_lib/auth"
+import {
+  getBarbershopDayRange,
+  isValidBarbershopDay,
+} from "../_lib/booking-schedule"
 import { db } from "../_lib/prisma"
 
 const getBookingsSchema = z.object({
   serviceId: z.uuid("Serviço inválido"),
-  date: z.date("Data inválida"),
+  day: z.string().refine(isValidBarbershopDay, "Data inválida"),
 })
 
 interface GetBookingsProps {
   serviceId: string
-  date: Date
+  day: string
 }
 
 export const getBookings = async (input: GetBookingsProps) => {
@@ -27,13 +30,14 @@ export const getBookings = async (input: GetBookingsProps) => {
   if (!parsed.success) {
     throw new Error("Dados inválidos")
   }
-  const { date, serviceId } = parsed.data
+  const { day, serviceId } = parsed.data
+  const { start, end } = getBarbershopDayRange(day)
 
   return db.booking.findMany({
     where: {
       date: {
-        lte: endOfDay(date),
-        gte: startOfDay(date),
+        gte: start,
+        lt: end,
       },
       serviceId,
     },
