@@ -39,3 +39,4 @@ Registro das decisões técnicas relevantes do projeto, uma por arquivo (`NNNN-<
 | [0008](0008-credentials-login-with-bcryptjs.md) | Login por credenciais (Credentials provider) com bcryptjs | aceita | 2026-11-26 |
 | [0009](0009-jwt-sessions.md) | Sessão JWT no lugar da sessão de banco | aceita | 2026-11-26 |
 | [0010](0010-violet-as-primary-token.md) | Violeta como `--primary` do tema | aceita | 2026-11-27 |
+| [0011](0011-booking-unique-service-date.md) | Unicidade de reserva por serviço e horário via índice único (provisória) | aceita | 2026-11-30 |

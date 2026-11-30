@@ -7,7 +7,7 @@
 | RN-DI-03 | No dia de hoje, horários já passados não aparecem. A comparação usa o relógio do cliente. | `app/_components/service-item.tsx:75-78` |
 | RN-DI-04 | Horário ocupado = existe reserva do **mesmo serviço** no mesmo dia com a mesma hora e minuto. O horário ocupado não aparece na lista. | `app/_actions/get-bookings.ts:32-41`; `app/_components/service-item.tsx:80-87` |
 | RN-DI-05 | A ocupação vale para **todos os usuários**: `getBookings` não filtra por usuário. | `app/_actions/get-bookings.ts:32-39` |
-| RN-DI-06 | A ocupação é **por serviço, não por barbearia**: dois serviços diferentes da mesma barbearia podem ser reservados no mesmo horário. Se isso é intencional: **Não definido**. | `app/_actions/get-bookings.ts:38` (`serviceId` no `where`) |
+| RN-DI-06 | A ocupação é **por serviço, não por barbearia**: dois serviços diferentes da mesma barbearia podem ser reservados no mesmo horário. Se isso é intencional: **Não definido**. O banco garante um horário por serviço pelo índice único `(serviceId, date)`, solução provisória ([ADR 0011](../decisions/0011-booking-unique-service-date.md)). | `app/_actions/get-bookings.ts:38` (`serviceId` no `where`); `prisma/schema.prisma:96` |
 | RN-DI-07 | Só usuário logado vê horários ocupados: `getBookings` retorna `[]` sem sessão (e o sheet de reserva só abre logado, ver RN-AG-01). | `app/_actions/get-bookings.ts:20-24` |
 | RN-DI-08 | `getBookings` devolve apenas `date` (nenhum dado de outros usuários) e valida a entrada com zod (`serviceId` uuid e `date` data), lançando "Dados inválidos" se inválida. | `app/_actions/get-bookings.ts:9-12,26-29,40` |
 | RN-DI-09 | Dia sem horários livres mostra "Não há horários disponíveis para este dia". | `app/_components/service-item.tsx:247-251` |

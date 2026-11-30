@@ -63,6 +63,12 @@ As tabelas de domínio (`"User"`, `"Booking"`, `"BarbershopService"`, `"Barbersh
 **Sempre**
 - `get_errors` do next-devtools sem erros novos.
 
+## Migrations no banco real
+Aplicar migration é passo do **usuário**, no terminal (`npx prisma migrate deploy` ou `migrate dev`); o QA e os agentes não aplicam. Migration já aplicada não se edita (checksum). Para conferir depois de aplicada:
+- `npx prisma migrate status`: deve dizer "Database schema is up to date".
+- `npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma`: "No difference detected" (sem drift).
+- Neon (SELECT): `pg_indexes` filtrado por `tablename` para índices e contagens para conferir limpezas de dados.
+
 ## Comportamento esperado
 O que cada fluxo deve fazer está em [`business-rules/`](business-rules/README.md). Divergência entre o código e a regra documentada é inconformidade (se a etapa mexe naquilo) ou issue no GitHub (https://github.com/HenriqueCoruqieri/fsc_barber/issues).
 

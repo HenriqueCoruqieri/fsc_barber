@@ -11,6 +11,7 @@ Fonte: `prisma/schema.prisma` (7 entidades).
 - `Account`, `Session` e `VerificationToken` são as tabelas do NextAuth; `Account` e `Session` pertencem a `User` com `onDelete: Cascade`.
 
 Observações:
+- `Booking` tem índice único `(serviceId, date)` (`Booking_serviceId_date_key`, `prisma/schema.prisma:96`): um serviço não tem duas reservas no mesmo horário; provisório, ver [ADR 0011](decisions/0011-booking-unique-service-date.md).
 - Ids `cuid` nas tabelas do NextAuth e em `User`; `uuid` em `Barbershop`, `BarbershopService` e `Booking`.
 - `BarbershopService.price` é `Decimal(10,2)` e é convertido para `number` antes de ir ao cliente (componentes cliente não recebem `Decimal`).
 - `Account`, `Session` e `VerificationToken` são mapeadas para nomes minúsculos (`accounts`, `sessions`, `verification_tokens`); as de domínio e `User` não (`"Booking"` e `"User"` entre aspas no SQL).
