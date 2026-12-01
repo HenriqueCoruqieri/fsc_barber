@@ -47,9 +47,13 @@ cp .env.example .env
 | `GOOGLE_CLIENT_SECRET` | Chave secreta do cliente OAuth do Google |
 | `NEXTAUTH_URL` | URL base da aplicação (`http://localhost:3000` em desenvolvimento) |
 | `NEXTAUTH_SECRET` | Segredo aleatório usado pelo NextAuth para assinar os tokens de sessão (JWT). **Obrigatória**: também é lida pelo `qa:session` |
-| `RESEND_API_KEY` | Chave de API do Resend. Opcional em desenvolvimento; obrigatória em produção para enviar e-mails |
-| `EMAIL_FROM` | Remetente dos e-mails, ex.: `FSC Barber <onboarding@resend.dev>`. Obrigatória em produção |
-| `EMAIL_DELIVERY` | Opcional. Com o valor `resend` (e `RESEND_API_KEY` e `EMAIL_FROM` definidas), envia de verdade pelo Resend também em desenvolvimento, sem deixar de gravar em `.mail-outbox/` |
+| `EMAIL_PROVIDER` | Opcional. Provedor de e-mail: `outbox`, `resend` ou `smtp`. Vazio = `outbox` em desenvolvimento e `resend` em produção |
+| `RESEND_API_KEY` | Chave de API do Resend. Necessária com `EMAIL_PROVIDER=resend` (e em produção sem `EMAIL_PROVIDER`) |
+| `EMAIL_FROM` | Remetente dos e-mails, ex.: `FSC Barber <onboarding@resend.dev>`. Obrigatória com Resend; opcional com SMTP |
+| `SMTP_HOST` | Opcional. Servidor SMTP (padrão `smtp.gmail.com`) |
+| `SMTP_PORT` | Opcional. Porta SMTP (padrão `465`, TLS direto; as demais usam STARTTLS obrigatório) |
+| `SMTP_USER` | Usuário SMTP (o e-mail da conta). Obrigatória com `EMAIL_PROVIDER=smtp` |
+| `SMTP_PASS` | Senha SMTP (senha de app do Google). Obrigatória com `EMAIL_PROVIDER=smtp`; nunca versione |
 
 #### `DATABASE_URL`
 
@@ -94,14 +98,22 @@ openssl rand -base64 32
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
-#### `RESEND_API_KEY` e `EMAIL_FROM`
+#### `EMAIL_PROVIDER`, Resend e SMTP
 
-Usadas para enviar e-mails (confirmação de e-mail e redefinição de senha) em produção.
+Usadas para enviar e-mails (confirmação de e-mail e redefinição de senha). `EMAIL_PROVIDER` aceita `outbox`, `resend` ou `smtp`.
 
-- **Em desenvolvimento não é preciso configurar nada** (a menos que você queira envio real, abaixo): os e-mails não são enviados, são gravados como arquivos JSON em `.mail-outbox/` (ignorada pelo git), com o link no campo `url`. O console mostra só uma linha com destinatário, assunto e nome do arquivo.
-- **Em produção:** crie uma conta em [resend.com](https://resend.com), abra **API Keys**, crie uma chave e copie para `RESEND_API_KEY`. Em `EMAIL_FROM` use o remetente de teste `FSC Barber <onboarding@resend.dev>`. Com esse remetente o Resend só entrega ao e-mail do dono da conta; para outros destinatários, verifique um domínio em **Domains** e use um endereço dele em `EMAIL_FROM`.
-- **Envio real em desenvolvimento (opcional):** crie a conta e a chave como acima, defina no `.env` as três variáveis `RESEND_API_KEY`, `EMAIL_FROM` e `EMAIL_DELIVERY=resend` e reinicie o dev server (o `.env` só é lido na inicialização). Os e-mails passam a ser enviados pelo Resend e continuam gravados em `.mail-outbox/`. Sem domínio verificado, o remetente `onboarding@resend.dev` só entrega ao e-mail da conta Resend. Nunca versione a chave; o `.env` é ignorado pelo git.
-- Sem `RESEND_API_KEY` ou `EMAIL_FROM` em produção, nenhum e-mail é enviado nem gravado.
+- **Em desenvolvimento não é preciso configurar nada:** sem `EMAIL_PROVIDER` (ou com `outbox`), os e-mails não são enviados, são gravados como arquivos JSON em `.mail-outbox/` (ignorada pelo git), com o link no campo `url`. O console mostra só uma linha com destinatário, assunto e nome do arquivo. Com `resend` ou `smtp`, o e-mail é enviado de verdade e continua gravado em `.mail-outbox/`. Destinatários `*.test` (ex.: `@fsc-barber.test`) nunca são enviados em desenvolvimento.
+- **Em produção:** sem `EMAIL_PROVIDER` vale `resend`; `smtp` também é permitido; `outbox` não é suportado (nenhum e-mail é enviado nem gravado).
+- **Resend** (`EMAIL_PROVIDER=resend`): crie uma conta em [resend.com](https://resend.com), abra **API Keys**, crie uma chave e copie para `RESEND_API_KEY`. Em `EMAIL_FROM` use `FSC Barber <onboarding@resend.dev>`. Com esse remetente o Resend só entrega ao e-mail do dono da conta; para outros destinatários, verifique um domínio em **Domains** e use um endereço dele em `EMAIL_FROM`. Sem `RESEND_API_KEY` ou `EMAIL_FROM`, nenhum e-mail é enviado.
+- **SMTP com Gmail** (`EMAIL_PROVIDER=smtp`), alternativa enquanto não há domínio próprio:
+  1. Use de preferência uma **conta Gmail dedicada** ao projeto: a senha de app dá acesso à conta Google inteira.
+  2. Ative a **verificação em duas etapas** nessa conta, em [myaccount.google.com/security](https://myaccount.google.com/security).
+  3. Em [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) (ou pesquise "Senhas de app" na conta), crie uma senha de app e copie as 16 letras.
+  4. No `.env`, defina `EMAIL_PROVIDER=smtp`, `SMTP_USER=<seu-gmail>` e `SMTP_PASS=<senha de app>`. Opcional: `EMAIL_FROM="FSC Barber <seu-gmail>"` (sem ele o remetente é "FSC Barber" com o `SMTP_USER`); o Gmail sempre usa o endereço da conta autenticada como remetente. `SMTP_HOST` e `SMTP_PORT` só são necessários para outro servidor (padrão `smtp.gmail.com`, porta `465`).
+  5. Reinicie o dev server (o `.env` só é lido na inicialização) e cadastre uma conta com um e-mail real diferente do remetente.
+  - Limite do Gmail: cerca de 500 destinatários por dia em conta pessoal. Hospedagens serverless podem bloquear SMTP de saída; confira na sua hospedagem.
+  - **Nunca versione `SMTP_PASS`** (nem a chave do Resend): o `.env` é ignorado pelo git.
+- **Migração:** `EMAIL_DELIVERY` foi removida. Quem usava `EMAIL_DELIVERY=resend` deve trocar por `EMAIL_PROVIDER=resend`; enquanto ela existir sem `EMAIL_PROVIDER`, o dev server só avisa no console e não envia nada.
 - Os links usam `NEXTAUTH_URL`, que em produção precisa estar definida.
 
 ### 3. Banco de dados

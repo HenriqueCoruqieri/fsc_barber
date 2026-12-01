@@ -1,6 +1,6 @@
 # 0012 — Envio de e-mail com Resend e caixa de saída local em dev
 
-- Status: aceita
+- Status: substituída por [0015](0015-configurable-email-provider-resend-or-smtp.md)
 - Data: 2026-11-30
 
 ## Contexto
