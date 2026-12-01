@@ -13,12 +13,14 @@ interface ResendVerificationButtonProps {
   className?: string
   variant?: "default" | "outline"
   size?: "default" | "sm"
+  onAlreadyVerified?: () => void
 }
 
 const ResendVerificationButton = ({
   className,
   variant = "outline",
   size = "sm",
+  onAlreadyVerified,
 }: ResendVerificationButtonProps) => {
   const router = useRouter()
   const [isSending, setIsSending] = useState(false)
@@ -38,6 +40,7 @@ const ResendVerificationButton = ({
       toast.success(result.message)
       if (result.message === AUTH_MESSAGES.EMAIL_ALREADY_VERIFIED) {
         router.refresh()
+        onAlreadyVerified?.()
       }
     } catch {
       toast.error(AUTH_MESSAGES.ACTION_FAILED)

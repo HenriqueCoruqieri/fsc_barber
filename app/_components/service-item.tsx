@@ -205,6 +205,12 @@ const ServiceItem = ({
       })
       if ("error" in result) {
         toast.error(result.error)
+        if (result.code === BOOKING_ERROR_CODES.EMAIL_NOT_VERIFIED) {
+          handleBookingSheetOpenChange()
+          setVerifyDialogIsOpen(true)
+          router.refresh()
+          return
+        }
         if (!RELOAD_TIMES_CODES.includes(result.code)) return
         const current = selectedDayRef.current
         if (!current || !isSameDay(current, daySnapshot)) return
@@ -395,10 +401,7 @@ const ServiceItem = ({
         </DialogContent>
       </Dialog>
 
-      <Dialog
-        open={verifyDialogIsOpen && emailVerificationRequired}
-        onOpenChange={setVerifyDialogIsOpen}
-      >
+      <Dialog open={verifyDialogIsOpen} onOpenChange={setVerifyDialogIsOpen}>
         <DialogContent
           className="max-h-[90dvh] w-[90%] overflow-y-auto"
           onCloseAutoFocus={returnFocusToBookingButton}
@@ -421,6 +424,7 @@ const ServiceItem = ({
               variant="default"
               size="default"
               className="w-full"
+              onAlreadyVerified={() => setVerifyDialogIsOpen(false)}
             />
             <DialogClose asChild>
               <Button variant="ghost" className="w-full">

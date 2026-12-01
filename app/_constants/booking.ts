@@ -5,6 +5,7 @@ export const BARBERSHOP_TIMEZONE = "America/Sao_Paulo"
 
 export const BOOKING_ERROR_CODES = {
   UNAUTHENTICATED: "UNAUTHENTICATED",
+  EMAIL_NOT_VERIFIED: "EMAIL_NOT_VERIFIED",
   INVALID_INPUT: "INVALID_INPUT",
   PAST_DATE: "PAST_DATE",
   OUTSIDE_SCHEDULE: "OUTSIDE_SCHEDULE",
@@ -18,6 +19,7 @@ export type BookingErrorCode =
 
 export const BOOKING_MESSAGES: Record<BookingErrorCode, string> = {
   UNAUTHENTICATED: "Faça login para reservar.",
+  EMAIL_NOT_VERIFIED: "Confirme seu e-mail para fazer reservas.",
   INVALID_INPUT: "Dados da reserva inválidos.",
   PAST_DATE: "Não é possível reservar um horário que já passou.",
   OUTSIDE_SCHEDULE: "Horário fora do funcionamento da barbearia.",

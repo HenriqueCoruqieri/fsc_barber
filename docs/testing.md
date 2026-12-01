@@ -19,6 +19,7 @@ Ressalva honesta: o E2E via MCP não fica salvo e pode variar entre rodadas. O c
 - O QA injeta o cookie (`next-auth.session-token`) no Playwright com `browser_run_code_unsafe` (`page.context().addCookies(...)`; único uso permitido dessa ferramenta) ou, se indisponível, `browser_evaluate` com `document.cookie`. O qa2 existe para testar a regra de dono do recurso.
 - O QA roda **sem** `EMAIL_DELIVERY` (o outbox é a forma de obter os links; com ela ativa, e-mails de teste iriam ao Resend e as contas `@fsc-barber.test` não existem). Se estiver definida no `.env`, o QA avisa o usuário em vez de alterá-la.
 - Para a regressão, o `build` pode rodar com o dev server ativo no Next 16 (o dev usa `.next/dev`); o QA nunca para um dev server que não subiu.
+- O Playwright do MCP roda com janela visível (`.mcp.json` sem `--headless`, só `--isolated`), para acompanhar os testes.
 - Dev server: o QA verifica se `http://localhost:3000` responde; se não, sobe `npm run dev` em background e o encerra ao final só se foi ele que o subiu.
 - Os tokens de sessão e as senhas do JSON nunca vão para relatórios. A saída do `qa:session` nunca é salva em arquivo (nem com `>`) nem lida por outro meio (ex.: `file://` no navegador). Se algo for negado (permissão, classificador, hook), o QA retorna `BLOCKED` com o motivo e não busca caminho alternativo.
 
@@ -72,7 +73,7 @@ As tabelas de domínio (`"User"`, `"Booking"`, `"BarbershopService"`, `"Barbersh
 - `/api/auth/signin` com qa1 e a senha do `qa:session` entra; senha errada e e-mail inexistente não entram; `qa-google` com qualquer senha dá `error=GOOGLE_ACCOUNT`.
 - E-mail com maiúsculas e espaços entra.
 - Pelo dialog (menu e `/barbershops/[id]` > Reservar, deslogado): abas "Entrar" e "Cadastrar", botão Google nas duas. Login do qa1 fecha o dialog, mostra toast e atualiza o menu sem reload. Senha errada e e-mail inexistente mostram "E-mail ou senha inválidos"; `qa-google` mostra a mensagem de conta Google. Campos vazios ou inválidos não fazem requisição a `/api/auth/callback/credentials`.
-- Cadastro pela aba "Cadastrar" com `qa-signup-<sufixo>@fsc-barber.test` (também com maiúsculas e espaços no e-mail): o dialog fecha, aparece "Conta criada com sucesso!" e o menu mostra o nome já logado (login automático). Neon: e-mail em minúsculas e `password LIKE '$2%'`. A nova conta consegue reservar.
+- Cadastro pela aba "Cadastrar" com `qa-signup-<sufixo>@fsc-barber.test` (também com maiúsculas e espaços no e-mail): o dialog fecha, aparece "Conta criada com sucesso!" e o menu mostra o nome já logado (login automático). Neon: e-mail em minúsculas e `password LIKE '$2%'`. Enquanto o e-mail não é confirmado, "Reservar" em `/barbershops/[id]` abre o dialog "Confirme seu e-mail" e o sheet não abre (RN-AG-12); depois de confirmar pelo link do outbox, a conta consegue reservar (Neon: 1 `"Booking"` do usuário). A resposta `EMAIL_NOT_VERIFIED` do servidor não é alcançável pela UI: validada por leitura de código (`create-booking.ts:42-52`), sem forçar a action por fora.
 - Cadastro com e-mail já existente mostra "Este e-mail já está cadastrado." no campo e-mail; com `qa-google@fsc-barber.test` mostra a mensagem de conta Google; nenhum usuário novo no banco. Campos inválidos (senha curta, sem número, confirmação diferente) não chamam a action, e a `createUser` chamada direto com dados inválidos (inclusive `null`) devolve `{ error }`, sem 500.
 - Ao final, `npm run -s qa:session -- --reset` remove os `qa-signup-*` (Neon: contagem 0).
 - `/?authError=google-conflict` mostra o aviso de conflito; sem o parâmetro (ou com valor desconhecido) não mostra.
@@ -88,6 +89,8 @@ As tabelas de domínio (`"User"`, `"Booking"`, `"BarbershopService"`, `"Barbersh
 - Links inválidos (RN-AU-18): `/verify-email` e `/reset-password` sem token, com token aleatório e com `token=a&token=b` dão status 200 e o cartão "Link inválido ou expirado." (sem 500); `/verify-email` varia entre logado não verificado (botão de reenvio), logado verificado e deslogado. Metadata `referrer=no-referrer` e `robots=noindex, nofollow` nas páginas com token.
 - Login Google pelo dialog (RN-AU-19): a partir de `/verify-email` e `/reset-password` o `callbackUrl` é `/`; nas demais páginas, a própria página (verificar a URL do `signIn`, sem concluir o OAuth).
 - Log: `get_logs` depois do fluxo sem `token=`, sem `ƒ verifyEmail`/`ƒ resetPassword`/`ƒ createUser` e sem as senhas usadas nos testes (só contagem, nunca imprimir trechos); só as linhas `[email]` esperadas. Exige dev server reiniciado após mudança no `next.config.ts`.
+
+- Reserva com e-mail não verificado (RN-AG-12): `qa-signup-<sufixo>` não verificado vê o dialog (com "Reenviar e-mail" gerando arquivo no outbox e "Agora não" fechando, foco de volta em "Reservar"); qa1 e qa2 (verificados) reservam normalmente; deslogado abre o login. Conta Google isenta, só por leitura de código (o `qa:session` não emite sessão para `qa-google`).
 
 **Sempre**
 - `get_errors` do next-devtools sem erros novos.

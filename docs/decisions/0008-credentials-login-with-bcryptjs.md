@@ -15,7 +15,7 @@ O app só tinha login com Google. Foi pedido permitir cadastro e login com e-mai
 - Sem vínculo de contas: o conflito de e-mail é bloqueado nos dois sentidos com mensagem clara (sem `allowDangerousEmailAccountLinking`).
 - `signInSchema` limita a senha de login a 256 caracteres (`app/_lib/auth-schemas.ts:25-29`) e exige só que não seja vazia, sem reaplicar as regras de força; a regra de 8 a 72 fica no `passwordSchema` (cadastro).
 - Schemas zod compartilhados em `app/_lib/auth-schemas.ts` (sem imports de servidor); mensagens e códigos de erro em `app/_constants/auth.ts`.
-- Fora de escopo, risco aceito: verificação de e-mail, recuperação de senha e rate limit.
+- Fora de escopo, risco aceito: rate limit do login. Verificação de e-mail e recuperação de senha, antes fora de escopo, foram implementadas depois (ADRs 0012 a 0014).
 
 ## Alternativas consideradas
 

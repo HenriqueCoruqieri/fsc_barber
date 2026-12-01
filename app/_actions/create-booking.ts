@@ -39,6 +39,18 @@ export const createBooking = async (
     return fail(BOOKING_ERROR_CODES.UNAUTHENTICATED)
   }
 
+  try {
+    const unverified = await db.user.count({
+      where: { id: userId, password: { not: null }, emailVerified: null },
+    })
+    if (unverified > 0) {
+      return fail(BOOKING_ERROR_CODES.EMAIL_NOT_VERIFIED)
+    }
+  } catch (error) {
+    console.error("createBooking verification check failed", error)
+    return fail(BOOKING_ERROR_CODES.UNKNOWN)
+  }
+
   const parsed = createBookingSchema.safeParse(input)
   if (!parsed.success) {
     return fail(BOOKING_ERROR_CODES.INVALID_INPUT)

@@ -137,7 +137,7 @@ Opcional: só é necessário para quem usa o [Claude Code](https://claude.com/cl
 
 | Servidor | Para que serve |
 | -------- | -------------- |
-| `playwright` | Controla um navegador (isolado e sem interface) para testar as telas |
+| `playwright` | Controla um navegador (isolado, com janela visível) para testar as telas |
 | `context7` | Consulta documentação atualizada de bibliotecas |
 | `neon` | Acessa o projeto no Neon (MCP remoto em `https://mcp.neon.tech/mcp`), em modo só leitura, usado para inspecionar o banco |
 | `github` | Lê, busca, cria e comenta issues do repositório (MCP remoto em `https://api.githubcopilot.com/mcp/`), usado para o backlog e os problemas conhecidos. Só 5 ferramentas de issues liberadas |
