@@ -49,6 +49,7 @@ cp .env.example .env
 | `NEXTAUTH_SECRET` | Segredo aleatório usado pelo NextAuth para assinar os tokens de sessão (JWT). **Obrigatória**: também é lida pelo `qa:session` |
 | `RESEND_API_KEY` | Chave de API do Resend. Opcional em desenvolvimento; obrigatória em produção para enviar e-mails |
 | `EMAIL_FROM` | Remetente dos e-mails, ex.: `FSC Barber <onboarding@resend.dev>`. Obrigatória em produção |
+| `EMAIL_DELIVERY` | Opcional. Com o valor `resend` (e `RESEND_API_KEY` e `EMAIL_FROM` definidas), envia de verdade pelo Resend também em desenvolvimento, sem deixar de gravar em `.mail-outbox/` |
 
 #### `DATABASE_URL`
 
@@ -97,8 +98,9 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 
 Usadas para enviar e-mails (confirmação de e-mail e redefinição de senha) em produção.
 
-- **Em desenvolvimento não é preciso configurar nada:** os e-mails não são enviados, são gravados como arquivos JSON em `.mail-outbox/` (ignorada pelo git), com o link no campo `url`. O console mostra só uma linha com destinatário, assunto e nome do arquivo.
+- **Em desenvolvimento não é preciso configurar nada** (a menos que você queira envio real, abaixo): os e-mails não são enviados, são gravados como arquivos JSON em `.mail-outbox/` (ignorada pelo git), com o link no campo `url`. O console mostra só uma linha com destinatário, assunto e nome do arquivo.
 - **Em produção:** crie uma conta em [resend.com](https://resend.com), abra **API Keys**, crie uma chave e copie para `RESEND_API_KEY`. Em `EMAIL_FROM` use o remetente de teste `FSC Barber <onboarding@resend.dev>`. Com esse remetente o Resend só entrega ao e-mail do dono da conta; para outros destinatários, verifique um domínio em **Domains** e use um endereço dele em `EMAIL_FROM`.
+- **Envio real em desenvolvimento (opcional):** crie a conta e a chave como acima, defina no `.env` as três variáveis `RESEND_API_KEY`, `EMAIL_FROM` e `EMAIL_DELIVERY=resend` e reinicie o dev server (o `.env` só é lido na inicialização). Os e-mails passam a ser enviados pelo Resend e continuam gravados em `.mail-outbox/`. Sem domínio verificado, o remetente `onboarding@resend.dev` só entrega ao e-mail da conta Resend. Nunca versione a chave; o `.env` é ignorado pelo git.
 - Sem `RESEND_API_KEY` ou `EMAIL_FROM` em produção, nenhum e-mail é enviado nem gravado.
 - Os links usam `NEXTAUTH_URL`, que em produção precisa estar definida.
 

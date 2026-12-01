@@ -56,22 +56,35 @@ const writeToOutbox = async (input: SendEmailInput) => {
 export const sendEmail = async (
   input: SendEmailInput,
 ): Promise<SendEmailResult> => {
-  try {
-    if (process.env.NODE_ENV !== "production") {
+  const isProduction = process.env.NODE_ENV === "production"
+  const useResend =
+    isProduction ||
+    process.env.EMAIL_DELIVERY?.trim().toLowerCase() === "resend"
+  let outboxOk = true
+
+  if (!isProduction) {
+    try {
       const fileName = await writeToOutbox(input)
       console.log(
         `[email] ${input.to} | ${input.subject} | ${OUTBOX_DIR}/${fileName}`,
       )
-      return { ok: true }
+    } catch (error) {
+      const name = error instanceof Error ? error.name : "erro desconhecido"
+      console.error(`[email] Falha ao gravar no outbox (${name})`)
+      outboxOk = false
     }
+  }
 
+  if (!useResend) return { ok: outboxOk }
+
+  try {
     const apiKey = process.env.RESEND_API_KEY
     const from = process.env.EMAIL_FROM
     if (!apiKey || !from) {
       console.error(
         "[email] Envio não realizado: RESEND_API_KEY ou EMAIL_FROM ausente.",
       )
-      return { ok: false }
+      return { ok: isProduction ? false : outboxOk }
     }
 
     const resend = new Resend(apiKey)
@@ -84,14 +97,14 @@ export const sendEmail = async (
     })
 
     if (error) {
-      console.error(`[email] Falha no envio (${error.name}): ${error.message}`)
-      return { ok: false }
+      console.error(`[email] Falha no envio (${error.name})`)
+      return { ok: isProduction ? false : outboxOk }
     }
 
     return { ok: true }
   } catch (error) {
-    const message = error instanceof Error ? error.message : "erro desconhecido"
-    console.error(`[email] Falha no envio: ${message}`)
-    return { ok: false }
+    const name = error instanceof Error ? error.name : "erro desconhecido"
+    console.error(`[email] Falha no envio (${name})`)
+    return { ok: isProduction ? false : outboxOk }
   }
 }
