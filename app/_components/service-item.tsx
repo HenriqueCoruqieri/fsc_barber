@@ -14,7 +14,7 @@ import {
 import { Calendar } from "./ui/calendar"
 import { ptBR } from "date-fns/locale"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { addDays, format, isSameDay } from "date-fns"
+import { format, isSameDay } from "date-fns"
 import { Loader2Icon, MailWarningIcon } from "lucide-react"
 import { Barbershop, Booking } from "@prisma/client"
 import { createBooking } from "../_actions/create-booking"
@@ -308,7 +308,6 @@ const ServiceItem = ({
                         onSelect={handleDateSelect}
                         today={barbershopToday}
                         disabled={{ before: barbershopToday }}
-                        fromDate={addDays(barbershopToday, 1)}
                       />
                     </div>
 
