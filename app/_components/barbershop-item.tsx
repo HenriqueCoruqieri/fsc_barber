@@ -12,10 +12,9 @@ interface BarbershopItemProps {
 
 const BarbershopItem = ({ barbershop }: BarbershopItemProps) => {
   return (
-    <Card className="min-w-[167px] rounded-2xl">
+    <Card className="min-w-41.75 rounded-2xl">
       <CardContent className="p-0 px-1">
-        {/* IMAGEM */}
-        <div className="relative h-[159px] w-full">
+        <div className="relative h-39.75 w-full">
           <Image
             alt={barbershop.name}
             fill
@@ -29,7 +28,6 @@ const BarbershopItem = ({ barbershop }: BarbershopItemProps) => {
           </Badge>
         </div>
 
-        {/* TEXTO */}
         <div className="truncate px-1 py-2">
           <h3 className="font-semibold">{barbershop.name}</h3>
           <p className="text-sm text-gray-400">{barbershop.address}</p>

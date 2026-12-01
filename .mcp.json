@@ -2,7 +2,7 @@
   "mcpServers": {
     "playwright": {
       "command": "cmd",
-      "args": ["/c", "npx", "-y", "@playwright/mcp@latest", "--isolated", "--headless"]
+      "args": ["/c", "npx", "-y", "@playwright/mcp@latest", "--isolated"]
     },
     "context7": {
       "command": "cmd",

@@ -3,19 +3,34 @@
 import Image from "next/image"
 import { Button } from "./ui/button"
 import { Card, CardContent } from "./ui/card"
-import { Sheet, SheetContent, SheetFooter, SheetHeader } from "./ui/sheet"
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "./ui/sheet"
 import { Calendar } from "./ui/calendar"
 import { ptBR } from "date-fns/locale"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { addDays, format, isSameDay } from "date-fns"
-import { Loader2Icon } from "lucide-react"
+import { Loader2Icon, MailWarningIcon } from "lucide-react"
 import { Barbershop, Booking } from "@prisma/client"
 import { createBooking } from "../_actions/create-booking"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import { getBookings } from "../_actions/get-bookings"
-import { Dialog, DialogContent } from "./ui/dialog"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "./ui/dialog"
 import SignInDialog from "./sign-in-dialog"
+import ResendVerificationButton from "./resend-verification-button"
 import BookingSummary from "./booking-summary"
 import { useRouter } from "next/navigation"
 import {
@@ -43,6 +58,7 @@ export type ServiceItemService = {
 interface ServiceItemProps {
   service: ServiceItemService
   barbershop: Pick<Barbershop, "name">
+  emailVerificationRequired: boolean
 }
 
 interface GetTimeListProps {
@@ -71,10 +87,15 @@ const getTimeList = ({ bookings, selectedDay }: GetTimeListProps) => {
   })
 }
 
-const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
+const ServiceItem = ({
+  service,
+  barbershop,
+  emailVerificationRequired,
+}: ServiceItemProps) => {
   const router = useRouter()
   const { data } = useSession()
   const [signInDialogIsOpen, setSignInDialogIsOpen] = useState(false)
+  const [verifyDialogIsOpen, setVerifyDialogIsOpen] = useState(false)
   const [selectedDay, setSelectedDay] = useState<Date | undefined>(undefined)
   const [selectedTime, setSelectedTime] = useState<string | undefined>(
     undefined,
@@ -84,6 +105,11 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
   const [bookingSheetIsOpen, setBookingSheetIsOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [statusMessage, setStatusMessage] = useState("")
+  const bookingButtonRef = useRef<HTMLButtonElement>(null)
+  const returnFocusToBookingButton = (event: Event) => {
+    event.preventDefault()
+    bookingButtonRef.current?.focus()
+  }
   const timeListRef = useRef<HTMLDivElement>(null)
   const selectedDayRef = useRef<Date | undefined>(undefined)
 
@@ -108,10 +134,13 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
   }, [selectedDay, selectedTime])
 
   const handleBookingClick = () => {
-    if (data?.user) {
-      return setBookingSheetIsOpen(true)
+    if (!data?.user) {
+      return setSignInDialogIsOpen(true)
     }
-    return setSignInDialogIsOpen(true)
+    if (emailVerificationRequired) {
+      return setVerifyDialogIsOpen(true)
+    }
+    return setBookingSheetIsOpen(true)
   }
 
   const handleBookingSheetOpenChange = () => {
@@ -242,6 +271,7 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
                 onOpenChange={handleSheetOpenChange}
               >
                 <Button
+                  ref={bookingButtonRef}
                   variant="secondary"
                   size="sm"
                   onClick={handleBookingClick}
@@ -249,9 +279,17 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
                   Reservar
                 </Button>
 
-                <SheetContent className="flex flex-col overflow-hidden">
-                  <SheetHeader className="text-center text-2xl font-semibold">
-                    Fazer Reserva
+                <SheetContent
+                  className="flex flex-col overflow-hidden"
+                  onCloseAutoFocus={returnFocusToBookingButton}
+                >
+                  <SheetHeader>
+                    <SheetTitle className="text-center text-2xl font-semibold">
+                      Fazer Reserva
+                    </SheetTitle>
+                    <SheetDescription className="sr-only">
+                      Escolha o dia e o horário do serviço.
+                    </SheetDescription>
                   </SheetHeader>
 
                   <div className="flex-1 overflow-x-hidden overflow-y-auto [&::-webkit-scrollbar]:hidden">
@@ -349,8 +387,47 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
         open={signInDialogIsOpen}
         onOpenChange={(open) => setSignInDialogIsOpen(open)}
       >
-        <DialogContent className="max-h-[90dvh] w-[90%] overflow-y-auto">
+        <DialogContent
+          className="max-h-[90dvh] w-[90%] overflow-y-auto"
+          onCloseAutoFocus={returnFocusToBookingButton}
+        >
           <SignInDialog onSuccess={() => setSignInDialogIsOpen(false)} />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={verifyDialogIsOpen && emailVerificationRequired}
+        onOpenChange={setVerifyDialogIsOpen}
+      >
+        <DialogContent
+          className="max-h-[90dvh] w-[90%] overflow-y-auto"
+          onCloseAutoFocus={returnFocusToBookingButton}
+        >
+          <DialogHeader className="items-center text-center">
+            <span
+              className="bg-primary/10 text-primary flex size-12 items-center justify-center rounded-full"
+              aria-hidden
+            >
+              <MailWarningIcon className="size-6" />
+            </span>
+            <DialogTitle className="text-lg">Confirme seu e-mail</DialogTitle>
+            <DialogDescription>
+              Enviamos um link de confirmação para seu e-mail. Confirme para
+              fazer reservas.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2">
+            <ResendVerificationButton
+              variant="default"
+              size="default"
+              className="w-full"
+            />
+            <DialogClose asChild>
+              <Button variant="ghost" className="w-full">
+                Agora não
+              </Button>
+            </DialogClose>
+          </div>
         </DialogContent>
       </Dialog>
     </>

@@ -3,6 +3,7 @@ import ServiceItem from "@/app/_components/service-item"
 import SidebarSheet from "@/app/_components/sidebar-sheet"
 import { Button } from "@/app/_components/ui/button"
 import { Sheet, SheetTrigger } from "@/app/_components/ui/sheet"
+import { getEmailVerificationRequired } from "@/app/_data/get-email-verification-status"
 import { db } from "@/app/_lib/prisma"
 import { ChevronLeftIcon, MapPinIcon, MenuIcon, StarIcon } from "lucide-react"
 import Image from "next/image"
@@ -30,6 +31,8 @@ const BarbershopPage = async ({ params }: BarbershopPageProps) => {
   if (!barbershop) {
     notFound()
   }
+
+  const emailVerificationRequired = await getEmailVerificationRequired()
 
   return (
     <div>
@@ -96,6 +99,7 @@ const BarbershopPage = async ({ params }: BarbershopPageProps) => {
           {barbershop.services.map((service) => (
             <ServiceItem
               key={service.id}
+              emailVerificationRequired={emailVerificationRequired}
               barbershop={JSON.parse(JSON.stringify(barbershop))}
               service={JSON.parse(
                 JSON.stringify({
