@@ -1,5 +1,7 @@
 import Header from "./_components/header"
 import AuthErrorAlert from "./_components/auth-error-alert"
+import EmailVerificationAlert from "./_components/email-verification-alert"
+import { getEmailVerificationRequired } from "./_data/get-email-verification-status"
 import { Button } from "./_components/ui/button"
 import Image from "next/image"
 import { db } from "./_lib/prisma"
@@ -8,8 +10,7 @@ import { quickSearchOptions } from "./_constants/search"
 import BookingItem from "./_components/booking-item"
 import Search from "./_components/search"
 import Link from "next/link"
-import { getServerSession } from "next-auth"
-import { authOptions } from "./_lib/auth"
+import { getSession } from "./_data/get-session"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { getConfirmedBookings } from "./_data/get-confirmed-bookings"
@@ -21,7 +22,8 @@ interface HomeProps {
 const Home = async ({ searchParams }: HomeProps) => {
   const { authError: rawAuthError } = await searchParams
   const authError = Array.isArray(rawAuthError) ? rawAuthError[0] : rawAuthError
-  const session = await getServerSession(authOptions)
+  const session = await getSession()
+  const emailVerificationRequired = await getEmailVerificationRequired()
   const barbershops = await db.barbershop.findMany({})
   //TODO: Criar uma lógica para as avaliações das barbearias
   const popularBarbershops = await db.barbershop.findMany({
@@ -38,6 +40,7 @@ const Home = async ({ searchParams }: HomeProps) => {
       <Header />
       <div className="p-4">
         <AuthErrorAlert code={authError} />
+        <EmailVerificationAlert required={emailVerificationRequired} />
 
         <h2 className="text-xl font-bold">
           Olá, {session?.user ? session.user.name : "bem vindo!"}

@@ -123,7 +123,10 @@ const SidebarSheet = () => {
         onOpenChange={(open) => setSignInDialogIsOpen(open)}
       >
         <DialogContent className="max-h-[90dvh] w-[90%] overflow-y-auto">
-          <SignInDialog onSuccess={() => setSignInDialogIsOpen(false)} />
+          <SignInDialog
+            onSuccess={() => setSignInDialogIsOpen(false)}
+            onNavigate={() => setSignInDialogIsOpen(false)}
+          />
         </DialogContent>
       </Dialog>
     </>

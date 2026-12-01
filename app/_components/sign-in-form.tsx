@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { signIn } from "next-auth/react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { CircleAlertIcon, Loader2Icon } from "lucide-react"
@@ -24,9 +25,10 @@ import { AUTH_ERROR_CODES, AUTH_MESSAGES } from "../_constants/auth"
 
 interface SignInFormProps {
   onSuccess?: () => void
+  onNavigate?: () => void
 }
 
-const SignInForm = ({ onSuccess }: SignInFormProps) => {
+const SignInForm = ({ onSuccess, onNavigate }: SignInFormProps) => {
   const router = useRouter()
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -113,6 +115,13 @@ const SignInForm = ({ onSuccess }: SignInFormProps) => {
                   />
                 </FormControl>
                 <FormMessage />
+                <Link
+                  href="/forgot-password"
+                  onClick={onNavigate}
+                  className="text-primary ml-auto block w-fit py-1 text-xs underline-offset-4 hover:underline focus-visible:underline"
+                >
+                  Esqueci minha senha
+                </Link>
               </FormItem>
             )}
           />

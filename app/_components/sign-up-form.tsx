@@ -69,7 +69,7 @@ const SignUpForm = ({ onSuccess, onGoToSignIn }: SignUpFormProps) => {
         return
       }
 
-      toast.success("Conta criada com sucesso!")
+      toast.success(AUTH_MESSAGES.SIGN_UP_SUCCESS_VERIFY, { duration: 8000 })
       onSuccess?.()
       router.refresh()
     } catch {

@@ -10,10 +10,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 import SignInForm from "./sign-in-form"
 import SignUpForm from "./sign-up-form"
 
+const TOKEN_PATHS = ["/verify-email", "/reset-password"]
+
 type AuthTab = "sign-in" | "sign-up"
 
 interface SignInDialogProps {
   onSuccess?: () => void
+  onNavigate?: () => void
 }
 
 const TAB_TEXTS: Record<AuthTab, { title: string; description: string }> = {
@@ -27,10 +30,15 @@ const TAB_TEXTS: Record<AuthTab, { title: string; description: string }> = {
   },
 }
 
-const SignInDialog = ({ onSuccess }: SignInDialogProps) => {
+const SignInDialog = ({ onSuccess, onNavigate }: SignInDialogProps) => {
   const [tab, setTab] = useState<AuthTab>("sign-in")
 
-  const handleLoginWithGoogleClick = () => signIn("google")
+  const handleLoginWithGoogleClick = () =>
+    signIn("google", {
+      callbackUrl: TOKEN_PATHS.includes(window.location.pathname)
+        ? "/"
+        : window.location.href,
+    })
 
   return (
     <>
@@ -54,7 +62,7 @@ const SignInDialog = ({ onSuccess }: SignInDialogProps) => {
         </TabsList>
 
         <TabsContent value="sign-in">
-          <SignInForm onSuccess={onSuccess} />
+          <SignInForm onSuccess={onSuccess} onNavigate={onNavigate} />
         </TabsContent>
         <TabsContent value="sign-up">
           <SignUpForm

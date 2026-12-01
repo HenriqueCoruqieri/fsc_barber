@@ -80,6 +80,8 @@ Pastas com `_` são privadas (não viram rotas).
   - **Calcular durante a renderização** valores derivados de props/estado (com `useMemo` só se o cálculo for caro), em vez de sincronizar com outro estado.
   - **Tratar no event handler** a lógica disparada por uma ação do usuário (clique, submit, seleção), chamando a server action ali.
   - **Usar `key`** para reiniciar o estado de um componente quando uma prop muda.
+- **Foco ao montar:** para levar o foco a um elemento quando ele aparece (título de resultado, cartão de erro), use o callback ref `focusOnMount` de `app/_lib/focus-on-mount.ts` (`ref={focusOnMount}` com `tabIndex={-1}`), nunca `useEffect`.
+- **Sessão no servidor (novas leituras de `app/_data/` e páginas):** use `getSession()` de `app/_data/get-session.ts` (`cache()` do React, uma leitura por requisição); `getServerSession(authOptions)` direto fica nas server actions.
 - `useEffect` só é aceitável para sincronizar com sistemas externos ao React (APIs do navegador, eventos de `window`, bibliotecas não-React). Não comentar no código: a justificativa fica registrada no fluxo:
   - no **plano**, quando o arquiteto já prevê a necessidade;
   - no campo `JUSTIFICATIVAS` do relatório do executor, para todo `useEffect` adicionado;

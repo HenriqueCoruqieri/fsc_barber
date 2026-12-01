@@ -8,6 +8,12 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  logging: {
+    serverFunctions: false,
+    incomingRequests: {
+      ignore: [/[?&]token=/],
+    },
+  },
 };
 
 export default nextConfig;
