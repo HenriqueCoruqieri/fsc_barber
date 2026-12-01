@@ -65,9 +65,24 @@ export const createBooking = async (
     return fail(BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE)
   }
 
+  let barbershopId: string
+  try {
+    const service = await db.barbershopService.findUnique({
+      where: { id: serviceId },
+      select: { barbershopId: true },
+    })
+    if (!service) {
+      return fail(BOOKING_ERROR_CODES.SERVICE_NOT_FOUND)
+    }
+    barbershopId = service.barbershopId
+  } catch (error) {
+    console.error("createBooking service lookup failed", error)
+    return fail(BOOKING_ERROR_CODES.UNKNOWN)
+  }
+
   try {
     await db.booking.create({
-      data: { serviceId, date, userId },
+      data: { serviceId, barbershopId, date, userId },
       select: { id: true },
     })
   } catch (error) {

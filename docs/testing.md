@@ -48,7 +48,7 @@ Fora do QA (que nunca liga provedor real nem altera o `.env`). Configuração no
 As regras (só leitura, ferramentas permitidas, `project_id`, colunas de credenciais proibidas, só `SELECT`) estão na seção 3 do [`rules.md`](../rules.md). Consulta útil para conferir o que uma mutação gravou (sempre com `LIMIT`, `project_id: "delicate-heart-92192986"`, sem colunas de credenciais, incluindo `"User".password`; para ela só testes booleanos como `password IS NOT NULL` e `password LIKE '$2%'`):
 
 ```sql
-SELECT b."id", b."serviceId", b."date", u."email"
+SELECT b."id", b."serviceId", b."barbershopId", b."date", u."email"
 FROM "Booking" b
 JOIN "User" u ON u."id" = b."userId"
 WHERE u."email" IN ('qa1@fsc-barber.test', 'qa2@fsc-barber.test')
@@ -68,11 +68,12 @@ As tabelas de domínio (`"User"`, `"Booking"`, `"BarbershopService"`, `"Barbersh
 
 **Logado (qa1)**
 - Criar um agendamento e conferir no banco (`"Booking"`, SELECT).
-- O horário ocupado não aparece de novo.
+- O horário ocupado não aparece de novo, nem na lista de **outro serviço da mesma barbearia** (RN-DI-04); em um serviço de outra barbearia, no mesmo dia, o horário continua aparecendo.
 - `/bookings` lista o agendamento.
 - Cancelar remove o agendamento da lista e o banco confirma.
 - O qa2 não vê nem cancela o agendamento do qa1.
-- Conflito de horário entre qa1 e qa2 (contextos de navegador separados, mesmo serviço, dia e horário, sheets abertos): qa1 confirma; qa2 confirma e vê o toast de conflito, o sheet continua aberto com o dia mantido, nenhum horário selecionado, o horário do qa1 some da lista, o foco fica no grupo "Horários disponíveis" e o Neon mostra 1 reserva (do qa1) para o `serviceId` e `date`. O qa2 escolhe outro horário e a reserva conclui. Se o conflito esvaziar a lista, aparece "Não há horários disponíveis para este dia".
+- Conflito de horário entre qa1 e qa2 (contextos de navegador separados, dia e horário iguais, sheets abertos), em duas variantes: **mesmo serviço** e **serviços diferentes da mesma barbearia** (o conflito é por barbearia, ADR 0016): qa1 confirma; qa2 confirma e vê o toast neutro "Este horário acabou de ser reservado. Escolha outro horário.", o sheet continua aberto com o dia mantido, nenhum horário selecionado, o horário do qa1 some da lista, o foco fica no grupo "Horários disponíveis" e o Neon mostra 1 reserva (do qa1) para o `barbershopId` e `date`, com `barbershopId` igual ao do serviço. O qa2 escolhe outro horário e a reserva conclui. Se o conflito esvaziar a lista, aparece "Não há horários disponíveis para este dia".
+- Integridade de `"Booking"` (SELECT, após migrations de reserva): 0 grupos com mais de uma reserva por `("barbershopId", "date")` e 0 reservas com `b."barbershopId" <> s."barbershopId"` (join com `"BarbershopService"`); `pg_indexes` de `Booking` tem `Booking_barbershopId_date_key` e `BarbershopService_id_barbershopId_key` existe; `pg_constraint` tem `Booking_serviceId_barbershopId_fkey` e `Booking_barbershopId_fkey`.
 - Clique duplo em "Confirmar": o botão mostra "Confirmando..." e fica `aria-disabled`, e o Neon tem 1 linha. Fechar o sheet (X, Esc, fora) durante o envio não fecha; fora do envio limpa dia e horário.
 - Fuso (issue #2): a grade é sempre de Brasília, então o resultado não pode depender do navegador. Repetir o fluxo (horários do dia, "hoje" sem horários passados nem o atual, reserva, card em `/bookings` e resumo) com contextos Playwright de `timezoneId` `America/Sao_Paulo`, `America/Manaus`, `UTC` e `Asia/Tokyo`: mesmos horários, mesmo dia e hora no card/resumo e mesmo `date` no Neon. A tela mostra "Horários no fuso de Brasília".
 

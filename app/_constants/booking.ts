@@ -23,8 +23,7 @@ export const BOOKING_MESSAGES: Record<BookingErrorCode, string> = {
   INVALID_INPUT: "Dados da reserva inválidos.",
   PAST_DATE: "Não é possível reservar um horário que já passou.",
   OUTSIDE_SCHEDULE: "Horário fora do funcionamento da barbearia.",
-  SLOT_TAKEN:
-    "Este horário acabou de ser reservado por outra pessoa. Escolha outro horário.",
+  SLOT_TAKEN: "Este horário acabou de ser reservado. Escolha outro horário.",
   SERVICE_NOT_FOUND: "Serviço não encontrado.",
   UNKNOWN: "Erro ao criar reserva",
 }

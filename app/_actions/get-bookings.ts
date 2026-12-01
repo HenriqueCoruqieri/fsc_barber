@@ -33,13 +33,21 @@ export const getBookings = async (input: GetBookingsProps) => {
   const { day, serviceId } = parsed.data
   const { start, end } = getBarbershopDayRange(day)
 
+  const service = await db.barbershopService.findUnique({
+    where: { id: serviceId },
+    select: { barbershopId: true },
+  })
+  if (!service) {
+    return []
+  }
+
   return db.booking.findMany({
     where: {
       date: {
         gte: start,
         lt: end,
       },
-      serviceId,
+      barbershopId: service.barbershopId,
     },
     select: { date: true },
   })

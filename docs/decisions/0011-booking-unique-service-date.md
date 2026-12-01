@@ -1,6 +1,6 @@
 # 0011 — Unicidade de reserva por serviço e horário via índice único (provisória)
 
-- Status: aceita (provisória; será substituída quando existir agenda por barbeiro com duração de serviço)
+- Status: substituída por [0016](0016-booking-unique-per-barbershop.md) (a unicidade passou de serviço para barbearia)
 - Data: 2026-11-30
 
 ## Contexto

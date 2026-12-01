@@ -73,6 +73,7 @@ model Barbershop {
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
   services    BarbershopService[]
+  bookings    Booking[]
 }
 
 model BarbershopService {
@@ -84,17 +85,21 @@ model BarbershopService {
   barbershopId String
   barbershop   Barbershop @relation(fields: [barbershopId], references: [id])
   bookings     Booking[]
+
+  @@unique([id, barbershopId])
 }
 
 model Booking {
-  id        String            @id @default(uuid())
-  userId    String
-  user      User              @relation(fields: [userId], references: [id])
-  serviceId String
-  service   BarbershopService @relation(fields: [serviceId], references: [id])
-  date      DateTime
-  createdAt DateTime          @default(now())
-  updatedAt DateTime          @updatedAt
+  id           String            @id @default(uuid())
+  userId       String
+  user         User              @relation(fields: [userId], references: [id])
+  serviceId    String
+  barbershopId String
+  service      BarbershopService @relation(fields: [serviceId, barbershopId], references: [id, barbershopId])
+  barbershop   Barbershop        @relation(fields: [barbershopId], references: [id])
+  date         DateTime
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
 
-  @@unique([serviceId, date])
+  @@unique([barbershopId, date])
 }
