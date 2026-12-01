@@ -12,7 +12,11 @@ import { signOut, useSession } from "next-auth/react"
 import SignInDialog from "./sign-in-dialog"
 import { useState } from "react"
 
-const SidebarSheet = () => {
+interface SidebarSheetProps {
+  onClose: () => void
+}
+
+const SidebarSheet = ({ onClose }: SidebarSheetProps) => {
   const { data } = useSession()
   const [signInDialogIsOpen, setSignInDialogIsOpen] = useState(false)
 
@@ -124,8 +128,14 @@ const SidebarSheet = () => {
       >
         <DialogContent className="max-h-[90dvh] w-[90%] overflow-y-auto">
           <SignInDialog
-            onSuccess={() => setSignInDialogIsOpen(false)}
-            onNavigate={() => setSignInDialogIsOpen(false)}
+            onSuccess={() => {
+              setSignInDialogIsOpen(false)
+              onClose()
+            }}
+            onNavigate={() => {
+              setSignInDialogIsOpen(false)
+              onClose()
+            }}
           />
         </DialogContent>
       </Dialog>
