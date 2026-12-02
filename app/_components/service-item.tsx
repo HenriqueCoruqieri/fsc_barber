@@ -108,6 +108,7 @@ const ServiceItem = ({
   const [bookingSheetIsOpen, setBookingSheetIsOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isLoadingTimes, setIsLoadingTimes] = useState(false)
+  const [loadError, setLoadError] = useState(false)
   const [statusMessage, setStatusMessage] = useState("")
   const bookingButtonRef = useRef<HTMLButtonElement>(null)
   const returnFocusToBookingButton = (event: Event) => {
@@ -116,6 +117,7 @@ const ServiceItem = ({
   }
   const timeListRef = useRef<HTMLDivElement>(null)
   const selectedDayRef = useRef<Date | undefined>(undefined)
+  const requestIdRef = useRef(0)
 
   const selectedDate = useMemo(() => {
     if (!selectedDay || !selectedTime) return
@@ -137,7 +139,9 @@ const ServiceItem = ({
 
   const handleBookingSheetOpenChange = () => {
     selectedDayRef.current = undefined
+    requestIdRef.current += 1
     setIsLoadingTimes(false)
+    setLoadError(false)
     setSelectedDay(undefined)
     setSelectedTime(undefined)
     setDayBookings([])
@@ -150,41 +154,53 @@ const ServiceItem = ({
     handleBookingSheetOpenChange()
   }
 
-  const loadDayBookings = async (day: Date) => {
+  const loadDayBookingsWithLoading = async (day: Date) => {
+    requestIdRef.current += 1
+    const requestId = requestIdRef.current
+    setLoadError(false)
+    setIsLoadingTimes(true)
     try {
       const bookings = await getBookings({
         day: format(day, "yyyy-MM-dd"),
         serviceId: service.id,
       })
-      const current = selectedDayRef.current
-      if (!current || !isSameDay(current, day)) return
+      if (requestId !== requestIdRef.current) return
       setDayBookings(bookings)
+      setLoadError(false)
       return bookings
     } catch {
-      const current = selectedDayRef.current
-      if (current && isSameDay(current, day)) {
+      if (requestId === requestIdRef.current) {
+        setLoadError(true)
         setStatusMessage(LOAD_TIMES_ERROR_MESSAGE)
         toast.error(LOAD_TIMES_ERROR_MESSAGE)
       }
       return
+    } finally {
+      if (requestId === requestIdRef.current) setIsLoadingTimes(false)
     }
   }
 
   const handleDateSelect = (date: Date | undefined) => {
     selectedDayRef.current = date
+    requestIdRef.current += 1
     setStatusMessage("")
     setSelectedDay(date)
     setSelectedTime(undefined)
     setDayBookings([])
+    setLoadError(false)
     if (!date) {
       setIsLoadingTimes(false)
       return
     }
-    setIsLoadingTimes(true)
-    void loadDayBookings(date).finally(() => {
-      const current = selectedDayRef.current
-      if (current && isSameDay(current, date)) setIsLoadingTimes(false)
-    })
+    void loadDayBookingsWithLoading(date)
+  }
+
+  const handleRetryLoadTimes = () => {
+    const current = selectedDayRef.current
+    if (!current) return
+    setStatusMessage("")
+    timeListRef.current?.focus()
+    void loadDayBookingsWithLoading(current)
   }
 
   const handleTimeSelect = (time: string | undefined) => {
@@ -192,7 +208,7 @@ const ServiceItem = ({
   }
 
   const reloadTimes = async (day: Date) => {
-    const bookings = await loadDayBookings(day)
+    const bookings = await loadDayBookingsWithLoading(day)
     if (!bookings) return
     const available = getTimeList({ bookings, selectedDay: day }).length
     if (available === 0) {
@@ -325,7 +341,7 @@ const ServiceItem = ({
 
                     {selectedDay && (
                       <p className="text-muted-foreground mt-3 px-2 text-xs">
-                        Horários no fuso de Brasília
+                        Horários disponíveis
                       </p>
                     )}
 
@@ -346,6 +362,19 @@ const ServiceItem = ({
                             />
                             Carregando horários...
                           </p>
+                        ) : loadError ? (
+                          <div className="mb-3 flex w-full flex-col items-start gap-2">
+                            <p className="text-destructive text-xs">
+                              Não foi possível carregar os horários.
+                            </p>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={handleRetryLoadTimes}
+                            >
+                              Tentar novamente
+                            </Button>
+                          </div>
                         ) : timeList.length > 0 ? (
                           timeList.map((time) => (
                             <Button
@@ -354,7 +383,7 @@ const ServiceItem = ({
                                 selectedTime == time ? "default" : "outline"
                               }
                               aria-pressed={selectedTime == time}
-                              disabled={isSubmitting || isLoadingTimes}
+                              disabled={isSubmitting}
                               className="mb-3 shrink-0 rounded-full whitespace-nowrap"
                               onClick={() => handleTimeSelect(time)}
                             >
