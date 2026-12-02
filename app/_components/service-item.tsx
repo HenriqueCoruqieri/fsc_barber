@@ -14,13 +14,12 @@ import {
 import { Calendar } from "./ui/calendar"
 import { ptBR } from "date-fns/locale"
 import { useMemo, useRef, useState } from "react"
-import { format, isSameDay } from "date-fns"
+import { format } from "date-fns"
 import { Loader2Icon, MailWarningIcon } from "lucide-react"
-import { Barbershop, Booking } from "@prisma/client"
+import { Barbershop } from "@prisma/client"
 import { createBooking } from "../_actions/create-booking"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
-import { getBookings } from "../_actions/get-bookings"
 import {
   Dialog,
   DialogClose,
@@ -32,13 +31,13 @@ import {
 import SignInDialog from "./sign-in-dialog"
 import ResendVerificationButton from "./resend-verification-button"
 import BookingSummary from "./booking-summary"
+import BookingTimeSlots from "./booking-time-slots"
+import useDayBookings from "../_hooks/use-day-bookings"
 import { useRouter } from "next/navigation"
 import {
   barbershopDateTimeToDate,
   barbershopDayToLocalDate,
   getBarbershopNow,
-  getBarbershopTime,
-  getBookingTimeList,
 } from "../_lib/booking-schedule"
 import {
   BOOKING_ERROR_CODES,
@@ -61,34 +60,11 @@ interface ServiceItemProps {
   emailVerificationRequired: boolean
 }
 
-interface GetTimeListProps {
-  bookings: Pick<Booking, "date">[]
-  selectedDay: Date
-}
-
-const TIME_LIST = getBookingTimeList()
-
 const RELOAD_TIMES_CODES: BookingErrorCode[] = [
   BOOKING_ERROR_CODES.SLOT_TAKEN,
   BOOKING_ERROR_CODES.PAST_DATE,
   BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE,
 ]
-
-const LOAD_TIMES_ERROR_MESSAGE =
-  "Não foi possível carregar os horários. Tente novamente."
-
-const getTimeList = ({ bookings, selectedDay }: GetTimeListProps) => {
-  const now = getBarbershopNow()
-  const isTodayInBarbershop = format(selectedDay, "yyyy-MM-dd") === now.day
-
-  return TIME_LIST.filter((time) => {
-    if (isTodayInBarbershop && time <= now.time) {
-      return false
-    }
-
-    return !bookings.some((booking) => getBarbershopTime(booking.date) === time)
-  })
-}
 
 const ServiceItem = ({
   service,
@@ -99,25 +75,30 @@ const ServiceItem = ({
   const { data } = useSession()
   const [signInDialogIsOpen, setSignInDialogIsOpen] = useState(false)
   const [verifyDialogIsOpen, setVerifyDialogIsOpen] = useState(false)
-  const [selectedDay, setSelectedDay] = useState<Date | undefined>(undefined)
   const [selectedTime, setSelectedTime] = useState<string | undefined>(
     undefined,
   )
-
-  const [dayBookings, setDayBookings] = useState<Pick<Booking, "date">[]>([])
   const [bookingSheetIsOpen, setBookingSheetIsOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isLoadingTimes, setIsLoadingTimes] = useState(false)
-  const [loadError, setLoadError] = useState(false)
-  const [statusMessage, setStatusMessage] = useState("")
+  const {
+    selectedDay,
+    timeList,
+    isLoadingTimes,
+    loadError,
+    statusMessage,
+    selectDay,
+    retry,
+    reset,
+    isSelectedDay,
+    reloadTimes,
+    clearStatusMessage,
+  } = useDayBookings({ serviceId: service.id })
   const bookingButtonRef = useRef<HTMLButtonElement>(null)
   const returnFocusToBookingButton = (event: Event) => {
     event.preventDefault()
     bookingButtonRef.current?.focus()
   }
   const timeListRef = useRef<HTMLDivElement>(null)
-  const selectedDayRef = useRef<Date | undefined>(undefined)
-  const requestIdRef = useRef(0)
 
   const selectedDate = useMemo(() => {
     if (!selectedDay || !selectedTime) return
@@ -138,14 +119,8 @@ const ServiceItem = ({
   }
 
   const handleBookingSheetOpenChange = () => {
-    selectedDayRef.current = undefined
-    requestIdRef.current += 1
-    setIsLoadingTimes(false)
-    setLoadError(false)
-    setSelectedDay(undefined)
+    reset()
     setSelectedTime(undefined)
-    setDayBookings([])
-    setStatusMessage("")
     setBookingSheetIsOpen(false)
   }
 
@@ -154,80 +129,25 @@ const ServiceItem = ({
     handleBookingSheetOpenChange()
   }
 
-  const loadDayBookingsWithLoading = async (day: Date) => {
-    requestIdRef.current += 1
-    const requestId = requestIdRef.current
-    setLoadError(false)
-    setIsLoadingTimes(true)
-    try {
-      const bookings = await getBookings({
-        day: format(day, "yyyy-MM-dd"),
-        serviceId: service.id,
-      })
-      if (requestId !== requestIdRef.current) return
-      setDayBookings(bookings)
-      setLoadError(false)
-      return bookings
-    } catch {
-      if (requestId === requestIdRef.current) {
-        setLoadError(true)
-        setStatusMessage(LOAD_TIMES_ERROR_MESSAGE)
-        toast.error(LOAD_TIMES_ERROR_MESSAGE)
-      }
-      return
-    } finally {
-      if (requestId === requestIdRef.current) setIsLoadingTimes(false)
-    }
-  }
-
   const handleDateSelect = (date: Date | undefined) => {
-    selectedDayRef.current = date
-    requestIdRef.current += 1
-    setStatusMessage("")
-    setSelectedDay(date)
     setSelectedTime(undefined)
-    setDayBookings([])
-    setLoadError(false)
-    if (!date) {
-      setIsLoadingTimes(false)
-      return
-    }
-    void loadDayBookingsWithLoading(date)
+    selectDay(date)
   }
 
   const handleRetryLoadTimes = () => {
-    const current = selectedDayRef.current
-    if (!current) return
-    setStatusMessage("")
+    if (!selectedDay) return
     timeListRef.current?.focus()
-    void loadDayBookingsWithLoading(current)
+    retry()
   }
 
   const handleTimeSelect = (time: string | undefined) => {
     setSelectedTime(time)
   }
 
-  const reloadTimes = async (day: Date) => {
-    const bookings = await loadDayBookingsWithLoading(day)
-    if (!bookings) return
-    const available = getTimeList({ bookings, selectedDay: day }).length
-    if (available === 0) {
-      setStatusMessage(
-        "Horários atualizados. Não há horários disponíveis para este dia.",
-      )
-      return
-    }
-    setStatusMessage(
-      available === 1
-        ? "Horários atualizados. 1 horário disponível."
-        : `Horários atualizados. ${available} horários disponíveis.`,
-    )
-  }
-
   const handleCreateBooking = async () => {
     if (!selectedDate || !selectedDay || isSubmitting) return
     const daySnapshot = selectedDay
-    setStatusMessage("")
+    clearStatusMessage()
     setIsSubmitting(true)
     try {
       const result = await createBooking({
@@ -243,8 +163,7 @@ const ServiceItem = ({
           return
         }
         if (!RELOAD_TIMES_CODES.includes(result.code)) return
-        const current = selectedDayRef.current
-        if (!current || !isSameDay(current, daySnapshot)) return
+        if (!isSelectedDay(daySnapshot)) return
         setSelectedTime(undefined)
         timeListRef.current?.focus()
         void reloadTimes(daySnapshot)
@@ -266,14 +185,6 @@ const ServiceItem = ({
   }
 
   const barbershopToday = barbershopDayToLocalDate(getBarbershopNow().day)
-
-  const timeList = useMemo(() => {
-    if (!selectedDay) return []
-    return getTimeList({
-      bookings: dayBookings,
-      selectedDay,
-    })
-  }, [dayBookings, selectedDay])
 
   return (
     <>
@@ -340,62 +251,16 @@ const ServiceItem = ({
                     </div>
 
                     {selectedDay && (
-                      <p className="text-muted-foreground mt-3 px-2 text-xs">
-                        Horários disponíveis
-                      </p>
-                    )}
-
-                    {selectedDay && (
-                      <div
+                      <BookingTimeSlots
                         ref={timeListRef}
-                        tabIndex={-1}
-                        role="group"
-                        aria-label="Horários disponíveis"
-                        aria-busy={isLoadingTimes}
-                        className="focus-visible:ring-ring mt-1 flex flex-nowrap gap-3 overflow-x-auto border-b border-solid p-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset [&::-webkit-scrollbar]:hidden"
-                      >
-                        {isLoadingTimes ? (
-                          <p className="text-muted-foreground mb-3 flex items-center gap-2 text-xs">
-                            <Loader2Icon
-                              className="size-4 animate-spin"
-                              aria-hidden
-                            />
-                            Carregando horários...
-                          </p>
-                        ) : loadError ? (
-                          <div className="mb-3 flex w-full flex-col items-start gap-2">
-                            <p className="text-destructive text-xs">
-                              Não foi possível carregar os horários.
-                            </p>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={handleRetryLoadTimes}
-                            >
-                              Tentar novamente
-                            </Button>
-                          </div>
-                        ) : timeList.length > 0 ? (
-                          timeList.map((time) => (
-                            <Button
-                              key={time}
-                              variant={
-                                selectedTime == time ? "default" : "outline"
-                              }
-                              aria-pressed={selectedTime == time}
-                              disabled={isSubmitting}
-                              className="mb-3 shrink-0 rounded-full whitespace-nowrap"
-                              onClick={() => handleTimeSelect(time)}
-                            >
-                              {time}
-                            </Button>
-                          ))
-                        ) : (
-                          <p className="text-xs">
-                            Não há horários disponíveis para este dia
-                          </p>
-                        )}
-                      </div>
+                        times={timeList}
+                        selectedTime={selectedTime}
+                        isLoading={isLoadingTimes}
+                        hasError={loadError}
+                        disabled={isSubmitting}
+                        onSelectTime={handleTimeSelect}
+                        onRetry={handleRetryLoadTimes}
+                      />
                     )}
 
                     {selectedDate && (

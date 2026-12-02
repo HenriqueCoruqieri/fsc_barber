@@ -35,6 +35,7 @@ Este arquivo é mantido pelo agente `docs`. Ao adotar uma nova biblioteca, padr�
 app/
   _actions/     server actions ("use server") — escrita e operações do usuário
   _data/        funções de leitura de dados no servidor
+  _hooks/       hooks de componentes cliente (`use-<nome>.ts`)
   _components/  componentes de domínio
     ui/         componentes shadcn
   _constants/   constantes
@@ -80,6 +81,7 @@ Pastas com `_` são privadas (não viram rotas).
   - **Calcular durante a renderização** valores derivados de props/estado (com `useMemo` só se o cálculo for caro), em vez de sincronizar com outro estado.
   - **Tratar no event handler** a lógica disparada por uma ação do usuário (clique, submit, seleção), chamando a server action ali.
   - **Usar `key`** para reiniciar o estado de um componente quando uma prop muda.
+- **Hooks:** ficam em `app/_hooks/`, em arquivo `use-<nome>.ts` (kebab-case), declarados como `const useNome = (...) => {}` seguido de `export default useNome`. As opções são tipadas com `interface Use<Nome>Options`, logo acima do hook. O arquivo do hook não leva `"use client"`: ele só é importado por componentes cliente. A regra de evitar `useEffect` vale para hooks também.
 - **Foco ao montar:** para levar o foco a um elemento quando ele aparece (título de resultado, cartão de erro), use o callback ref `focusOnMount` de `app/_lib/focus-on-mount.ts` (`ref={focusOnMount}` com `tabIndex={-1}`), nunca `useEffect`.
 - **Sessão no servidor (novas leituras de `app/_data/` e páginas):** use `getSession()` de `app/_data/get-session.ts` (`cache()` do React, uma leitura por requisição); `getServerSession(authOptions)` direto fica nas server actions.
 - `useEffect` só é aceitável para sincronizar com sistemas externos ao React (APIs do navegador, eventos de `window`, bibliotecas não-React). Não comentar no código: a justificativa fica registrada no fluxo:
