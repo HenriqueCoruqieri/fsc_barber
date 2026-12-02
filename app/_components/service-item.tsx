@@ -74,6 +74,9 @@ const RELOAD_TIMES_CODES: BookingErrorCode[] = [
   BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE,
 ]
 
+const LOAD_TIMES_ERROR_MESSAGE =
+  "Não foi possível carregar os horários. Tente novamente."
+
 const getTimeList = ({ bookings, selectedDay }: GetTimeListProps) => {
   const now = getBarbershopNow()
   const isTodayInBarbershop = format(selectedDay, "yyyy-MM-dd") === now.day
@@ -158,6 +161,11 @@ const ServiceItem = ({
       setDayBookings(bookings)
       return bookings
     } catch {
+      const current = selectedDayRef.current
+      if (current && isSameDay(current, day)) {
+        setStatusMessage(LOAD_TIMES_ERROR_MESSAGE)
+        toast.error(LOAD_TIMES_ERROR_MESSAGE)
+      }
       return
     }
   }
@@ -256,7 +264,6 @@ const ServiceItem = ({
       <Card>
         <CardContent className="flex items-stretch gap-3">
           <div className="relative max-h-27.5 min-h-27.5 max-w-27.5 min-w-27.5 shrink-0">
-            {/* IMAGEM DO SERVIÇO */}
             <Image
               src={service.imageUrl}
               alt={service.name}
@@ -265,12 +272,10 @@ const ServiceItem = ({
             />
           </div>
 
-          {/* INFORMAÇÕES DO SERVIÇO */}
           <div className="flex max-h-27.5 min-w-0 flex-1 flex-col gap-2">
             <h3 className="text-sm font-semibold">{service.name}</h3>
             <p className="text-sm text-gray-400">{service.description}</p>
 
-            {/* PREÇO E BOTÃO */}
             <div className="mt-auto flex items-center justify-between gap-2">
               <p className="text-primary text-sm font-bold">
                 {Intl.NumberFormat("pt-BR", {
@@ -330,9 +335,18 @@ const ServiceItem = ({
                         tabIndex={-1}
                         role="group"
                         aria-label="Horários disponíveis"
+                        aria-busy={isLoadingTimes}
                         className="focus-visible:ring-ring mt-1 flex flex-nowrap gap-3 overflow-x-auto border-b border-solid p-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset [&::-webkit-scrollbar]:hidden"
                       >
-                        {timeList.length > 0 ? (
+                        {isLoadingTimes ? (
+                          <p className="text-muted-foreground mb-3 flex items-center gap-2 text-xs">
+                            <Loader2Icon
+                              className="size-4 animate-spin"
+                              aria-hidden
+                            />
+                            Carregando horários...
+                          </p>
+                        ) : timeList.length > 0 ? (
                           timeList.map((time) => (
                             <Button
                               key={time}
