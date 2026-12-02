@@ -99,6 +99,7 @@ const ServiceItem = ({
     bookingButtonRef.current?.focus()
   }
   const timeListRef = useRef<HTMLDivElement>(null)
+  const isSubmittingRef = useRef(false)
 
   const selectedDate = useMemo(() => {
     if (!selectedDay || !selectedTime) return
@@ -140,12 +141,13 @@ const ServiceItem = ({
     retry()
   }
 
-  const handleTimeSelect = (time: string | undefined) => {
+  const handleTimeSelect = (time: string) => {
     setSelectedTime(time)
   }
 
   const handleCreateBooking = async () => {
-    if (!selectedDate || !selectedDay || isSubmitting) return
+    if (!selectedDate || !selectedDay || isSubmittingRef.current) return
+    isSubmittingRef.current = true
     const daySnapshot = selectedDay
     clearStatusMessage()
     setIsSubmitting(true)
@@ -180,6 +182,7 @@ const ServiceItem = ({
       console.error(error)
       toast.error(BOOKING_MESSAGES.UNKNOWN)
     } finally {
+      isSubmittingRef.current = false
       setIsSubmitting(false)
     }
   }

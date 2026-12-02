@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from "react"
 import { format, isSameDay } from "date-fns"
 import { Booking } from "@prisma/client"
-import { toast } from "sonner"
 import { getBookings } from "../_actions/get-bookings"
 import {
   getBarbershopNow,
@@ -63,7 +62,6 @@ const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
       if (requestId === requestIdRef.current) {
         setLoadError(true)
         setStatusMessage(LOAD_TIMES_ERROR_MESSAGE)
-        toast.error(LOAD_TIMES_ERROR_MESSAGE)
       }
       return
     } finally {
