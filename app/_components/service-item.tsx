@@ -13,7 +13,7 @@ import {
 } from "./ui/sheet"
 import { Calendar } from "./ui/calendar"
 import { ptBR } from "date-fns/locale"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { format, isSameDay } from "date-fns"
 import { Loader2Icon, MailWarningIcon } from "lucide-react"
 import { Barbershop, Booking } from "@prisma/client"
@@ -104,6 +104,7 @@ const ServiceItem = ({
   const [dayBookings, setDayBookings] = useState<Pick<Booking, "date">[]>([])
   const [bookingSheetIsOpen, setBookingSheetIsOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isLoadingTimes, setIsLoadingTimes] = useState(false)
   const [statusMessage, setStatusMessage] = useState("")
   const bookingButtonRef = useRef<HTMLButtonElement>(null)
   const returnFocusToBookingButton = (event: Event) => {
@@ -112,18 +113,6 @@ const ServiceItem = ({
   }
   const timeListRef = useRef<HTMLDivElement>(null)
   const selectedDayRef = useRef<Date | undefined>(undefined)
-
-  useEffect(() => {
-    const fetch = async () => {
-      if (!selectedDay) return
-      const bookings = await getBookings({
-        day: format(selectedDay, "yyyy-MM-dd"),
-        serviceId: service.id,
-      })
-      setDayBookings(bookings)
-    }
-    fetch()
-  }, [selectedDay, service.id])
 
   const selectedDate = useMemo(() => {
     if (!selectedDay || !selectedTime) return
@@ -145,6 +134,7 @@ const ServiceItem = ({
 
   const handleBookingSheetOpenChange = () => {
     selectedDayRef.current = undefined
+    setIsLoadingTimes(false)
     setSelectedDay(undefined)
     setSelectedTime(undefined)
     setDayBookings([])
@@ -157,17 +147,7 @@ const ServiceItem = ({
     handleBookingSheetOpenChange()
   }
 
-  const handleDateSelect = (date: Date | undefined) => {
-    selectedDayRef.current = date
-    setStatusMessage("")
-    setSelectedDay(date)
-  }
-
-  const handleTimeSelect = (time: string | undefined) => {
-    setSelectedTime(time)
-  }
-
-  const reloadTimes = async (day: Date) => {
+  const loadDayBookings = async (day: Date) => {
     try {
       const bookings = await getBookings({
         day: format(day, "yyyy-MM-dd"),
@@ -176,21 +156,48 @@ const ServiceItem = ({
       const current = selectedDayRef.current
       if (!current || !isSameDay(current, day)) return
       setDayBookings(bookings)
-      const available = getTimeList({ bookings, selectedDay: day }).length
-      if (available === 0) {
-        setStatusMessage(
-          "Horários atualizados. Não há horários disponíveis para este dia.",
-        )
-        return
-      }
-      setStatusMessage(
-        available === 1
-          ? "Horários atualizados. 1 horário disponível."
-          : `Horários atualizados. ${available} horários disponíveis.`,
-      )
+      return bookings
     } catch {
       return
     }
+  }
+
+  const handleDateSelect = (date: Date | undefined) => {
+    selectedDayRef.current = date
+    setStatusMessage("")
+    setSelectedDay(date)
+    setSelectedTime(undefined)
+    setDayBookings([])
+    if (!date) {
+      setIsLoadingTimes(false)
+      return
+    }
+    setIsLoadingTimes(true)
+    void loadDayBookings(date).finally(() => {
+      const current = selectedDayRef.current
+      if (current && isSameDay(current, date)) setIsLoadingTimes(false)
+    })
+  }
+
+  const handleTimeSelect = (time: string | undefined) => {
+    setSelectedTime(time)
+  }
+
+  const reloadTimes = async (day: Date) => {
+    const bookings = await loadDayBookings(day)
+    if (!bookings) return
+    const available = getTimeList({ bookings, selectedDay: day }).length
+    if (available === 0) {
+      setStatusMessage(
+        "Horários atualizados. Não há horários disponíveis para este dia.",
+      )
+      return
+    }
+    setStatusMessage(
+      available === 1
+        ? "Horários atualizados. 1 horário disponível."
+        : `Horários atualizados. ${available} horários disponíveis.`,
+    )
   }
 
   const handleCreateBooking = async () => {
@@ -333,7 +340,7 @@ const ServiceItem = ({
                                 selectedTime == time ? "default" : "outline"
                               }
                               aria-pressed={selectedTime == time}
-                              disabled={isSubmitting}
+                              disabled={isSubmitting || isLoadingTimes}
                               className="mb-3 shrink-0 rounded-full whitespace-nowrap"
                               onClick={() => handleTimeSelect(time)}
                             >
