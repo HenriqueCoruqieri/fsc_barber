@@ -37,6 +37,11 @@ import {
 import { deleteBooking } from "../_actions/delete-booking"
 import { toast } from "sonner"
 import { useState } from "react"
+import { useRouter } from "next/navigation"
+import {
+  CANCEL_BOOKING_ERROR_CODES,
+  CANCEL_BOOKING_MESSAGES,
+} from "../_constants/booking"
 import BookingSummary from "./booking-summary"
 
 interface BookingItemProps {
@@ -52,6 +57,7 @@ interface BookingItemProps {
 }
 
 const BookingItem = ({ booking }: BookingItemProps) => {
+  const router = useRouter()
   const [isSheetOpen, setIsSheetOpen] = useState(false)
 
   const {
@@ -61,12 +67,22 @@ const BookingItem = ({ booking }: BookingItemProps) => {
   const isConfirmed = isFuture(booking.date)
   const handleCancelBooking = async () => {
     try {
-      await deleteBooking(booking.id)
-      setIsSheetOpen(false)
-      toast.success("Reserva cancelada com sucesso!")
+      const result = await deleteBooking(booking.id)
+      if (result.ok) {
+        setIsSheetOpen(false)
+        toast.success(CANCEL_BOOKING_MESSAGES.SUCCESS)
+        return
+      }
+      if (result.code === CANCEL_BOOKING_ERROR_CODES.NOT_FOUND) {
+        setIsSheetOpen(false)
+        toast.info(CANCEL_BOOKING_MESSAGES.NOT_FOUND)
+        return
+      }
+      toast.error(CANCEL_BOOKING_MESSAGES[result.code])
     } catch (error) {
       console.error(error)
-      toast.error("Erro ao cancelar reserva. Tente novamente")
+      toast.error(CANCEL_BOOKING_MESSAGES.UNKNOWN)
+      router.refresh()
     }
   }
 
@@ -117,7 +133,7 @@ const BookingItem = ({ booking }: BookingItemProps) => {
           <SheetTitle className="text-left">Informações da Reserva</SheetTitle>
         </SheetHeader>
 
-        <div className="relative flex h-[180px] w-full items-end">
+        <div className="relative flex h-45 w-full items-end">
           <Image
             alt={`Mapa da barbearia ${booking.service.barbershop.name}`}
             src="/map.png"

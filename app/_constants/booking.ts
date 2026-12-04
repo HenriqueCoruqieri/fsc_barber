@@ -27,3 +27,20 @@ export const BOOKING_MESSAGES: Record<BookingErrorCode, string> = {
   SERVICE_NOT_FOUND: "Serviço não encontrado.",
   UNKNOWN: "Erro ao criar reserva",
 }
+
+export const CANCEL_BOOKING_ERROR_CODES = {
+  NOT_FOUND: "NOT_FOUND",
+  UNAUTHENTICATED: "UNAUTHENTICATED",
+  INVALID: "INVALID",
+} as const
+
+export type CancelBookingErrorCode =
+  (typeof CANCEL_BOOKING_ERROR_CODES)[keyof typeof CANCEL_BOOKING_ERROR_CODES]
+
+export const CANCEL_BOOKING_MESSAGES = {
+  SUCCESS: "Reserva cancelada com sucesso!",
+  NOT_FOUND: "Esta reserva já foi cancelada.",
+  UNAUTHENTICATED: "Sua sessão expirou. Entre novamente para cancelar.",
+  INVALID: "Reserva inválida.",
+  UNKNOWN: "Erro ao cancelar reserva. Tente novamente",
+} satisfies Record<CancelBookingErrorCode | "SUCCESS" | "UNKNOWN", string>

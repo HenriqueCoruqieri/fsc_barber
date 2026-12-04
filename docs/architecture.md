@@ -59,6 +59,8 @@ Observações:
 ## Fluxo de cancelamento
 `/bookings` (Server Component, dados de `app/_data/`) → `BookingItem` (cliente) → `deleteBooking`. Regras em [`business-rules/cancellation.md`](business-rules/cancellation.md).
 
+`deleteBooking(bookingId)` (`app/_actions/delete-booking.ts`) não lança nas falhas esperadas e devolve `{ ok: true } | { ok: false; code: CancelBookingErrorCode }` (`NOT_FOUND`, `UNAUTHENTICATED`, `INVALID`). Códigos e mensagens ficam em `app/_constants/booking.ts` (`CANCEL_BOOKING_ERROR_CODES`, `CANCEL_BOOKING_MESSAGES`) e `BookingItem` decide o comportamento só pelo `code`. Erros inesperados continuam lançando: a UI mostra o toast genérico e chama `router.refresh()`. O formato difere do de `createBooking` (`{ success: true } | { error, code }`); não há convenção única entre as actions.
+
 ## Camadas
 - `app/_actions/`: server actions chamadas do cliente (escritas **e** leituras que o cliente precisa, como `getBookings`).
 - `app/_data/`: leituras usadas por Server Components.
