@@ -7,6 +7,7 @@ Regras extraídas do código atual, cada uma com `arquivo:linha` para o reviewer
 | [`booking.md`](booking.md) | Agendamento (criar, listar, status) | `RN-AG-xx` |
 | [`availability.md`](availability.md) | Disponibilidade de horários | `RN-DI-xx` |
 | [`cancellation.md`](cancellation.md) | Cancelamento de reserva | `RN-CA-xx` |
+| [`search.md`](search.md) | Busca de barbearias (home ao vivo, resultados) | `RN-BU-xx` |
 | [`auth.md`](auth.md) | Autenticação (login por senha, conflito com Google, sessão) | `RN-AU-xx` |
 
 ## Convenções

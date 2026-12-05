@@ -62,6 +62,12 @@ As tabelas de domínio (`"User"`, `"Booking"`, `"BarbershopService"`, `"Barbersh
 **Deslogado**
 - `/` carrega as barbearias.
 - A busca leva a `/barbershops?...` com resultados.
+- Busca ao vivo na home (RN-BU-01, ADR 0017): digitar sem clicar na lupa leva, após cerca de 300 ms, a `/?title=<termo>` com os resultados na home (atalhos, banner e seções somem; saudação e campo ficam), o foco permanece no input (também em 390x844) e digitação rápida não gera uma navegação por tecla.
+- Apagar o campo (ou deixar só espaços) volta a `/` com todas as seções normais.
+- Logo ou "Inicio" durante a busca (inclusive com o spinner ativo) levam a `/` e esvaziam o campo.
+- Enter e lupa levam a `/barbershops?title=<termo>` (sem navegação extra para `/?title=`); só espaços não navega; em `/barbershops` digitar não navega.
+- Voltar e avançar do navegador mantêm o campo sincronizado com a URL e com os resultados.
+- `role="status"` com `aria-live="polite"` existe na home sem termo (vazio) e com termo ("N barbearias encontradas" ou "Nenhuma barbearia encontrada"); o spinner aparece na lupa na busca ao vivo e no submit.
 - `/barbershops/[id]` mostra os serviços.
 - Tentar agendar pede login.
 - `/bookings` deslogado se comporta como hoje.

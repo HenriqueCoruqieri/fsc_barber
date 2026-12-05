@@ -59,6 +59,7 @@ Pastas com `_` são privadas (não viram rotas).
 - Acesso ao banco só pelo `db` de `app/_lib/prisma.ts`, e só no servidor.
 - Operações do usuário verificam a sessão com `getServerSession(authOptions)` e garantem que o usuário só acessa os próprios dados.
 - Validar com zod toda entrada vinda do cliente.
+- **Busca e debounce:** um campo que só monta a query string (ex.: `Search`) usa input controlado, sem RHF/zod; zod continua obrigatório para entrada que chega ao servidor por action, e a página servidor normaliza os `searchParams`. Debounce só via `useDebouncedCallback` de `app/_hooks/use-debounced-callback.ts` (timer no handler, limpo por callback ref), nunca `useEffect` (ADR 0017).
 - Após mutações, chamar `revalidatePath` nas rotas afetadas.
 - **Credenciais só por `${VAR}`**, nunca literais, em arquivos versionados (`.mcp.json`, configs, docs). Valores ficam em `.env` ou no ambiente do sistema (ex.: `NEON_API_KEY` via `setx`).
 - Não adicionar dependência sem registrar o motivo no relatório da etapa (o agente `docs` atualiza este arquivo).

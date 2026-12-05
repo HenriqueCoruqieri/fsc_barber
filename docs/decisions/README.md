@@ -45,3 +45,4 @@ Registro das decisões técnicas relevantes do projeto, uma por arquivo (`NNNN-<
 | [0014](0014-session-revocation-after-password-reset.md) | Revogação de sessões JWT após redefinir a senha (`authTime` × `passwordChangedAt`, fail-open) | aceita | 2026-11-30 |
 | [0015](0015-configurable-email-provider-resend-or-smtp.md) | Provedor de e-mail configurável (`EMAIL_PROVIDER`: outbox, Resend ou SMTP com Nodemailer) e caixa de saída local em dev | aceita | 2026-12-01 |
 | [0016](0016-booking-unique-per-barbershop.md) | Unicidade e disponibilidade de reserva por barbearia e horário (`@@unique([barbershopId, date])`, FK composta; provisória) | aceita | 2026-12-01 |
+| [0017](0017-live-search-on-home.md) | Busca ao vivo na home por `searchParams` + `router.replace`, com debounce no handler | aceita | 2026-12-04 |

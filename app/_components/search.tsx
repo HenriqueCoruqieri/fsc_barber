@@ -1,66 +1,90 @@
 "use client"
 
-import { SearchIcon } from "lucide-react"
+import { Loader2Icon, SearchIcon } from "lucide-react"
+import { useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
 import { Button } from "./ui/button"
 import { Input } from "./ui/input"
-import { useForm } from "react-hook-form"
-import { useRouter } from "next/navigation"
-import { zodResolver } from "@hookform/resolvers/zod"
+import useDebouncedCallback from "../_hooks/use-debounced-callback"
 
-import { z } from "zod"
-import { Form, FormControl, FormField, FormItem } from "./ui/form"
-
-const formSchema = z.object({
-  title: z.string().trim().min(1, {
-    message: "Digite uma palavra chave para buscar",
-  }),
-})
+const SEARCH_DEBOUNCE_MS = 300
 
 interface SearchProps {
   defaultValue?: string
+  liveSearch?: boolean
 }
 
-const Search = ({ defaultValue }: SearchProps) => {
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-
-    defaultValues: {
-      title: defaultValue ?? "",
-    },
-  })
-
+const Search = ({ defaultValue = "", liveSearch = false }: SearchProps) => {
   const router = useRouter()
+  const [isPending, startTransition] = useTransition()
+  const [value, setValue] = useState(defaultValue)
+  const [appliedValue, setAppliedValue] = useState(defaultValue)
 
-  const handleSubmit = (data: z.infer<typeof formSchema>) => {
-    router.push(`/barbershops?title=${encodeURIComponent(data.title)}`)
+  const applyLiveSearch = (term: string) => {
+    const title = term.trim()
+    if (title === appliedValue) return
+    setAppliedValue(title)
+    startTransition(() => {
+      router.replace(title ? `/?${new URLSearchParams({ title })}` : "/", {
+        scroll: false,
+      })
+    })
   }
-  return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="flex gap-2">
-        <FormField
-          control={form.control}
-          name="title"
-          render={({ field }) => (
-            <FormItem className="w-full">
-              <FormControl>
-                <Input
-                  type="search"
-                  aria-label="Buscar barbearias"
-                  enterKeyHint="search"
-                  placeholder="Faça sua busca"
-                  className="[&::-webkit-search-cancel-button]:appearance-none"
-                  {...field}
-                />
-              </FormControl>
-            </FormItem>
-          )}
-        />
 
+  const { schedule, cancel, cleanupRef } = useDebouncedCallback(
+    applyLiveSearch,
+    { delay: SEARCH_DEBOUNCE_MS },
+  )
+
+  if (!isPending && defaultValue !== appliedValue) {
+    cancel()
+    setValue(defaultValue)
+    setAppliedValue(defaultValue)
+  }
+
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setValue(event.target.value)
+    if (liveSearch) schedule(event.target.value)
+  }
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    cancel()
+    const title = value.trim()
+    if (!title) return
+    setAppliedValue(title)
+    startTransition(() => {
+      router.push(`/barbershops?${new URLSearchParams({ title })}`)
+    })
+  }
+
+  return (
+    <form
+      ref={cleanupRef}
+      onSubmit={handleSubmit}
+      aria-busy={isPending}
+      className="flex gap-2"
+    >
+      <Input
+        type="search"
+        aria-label="Buscar barbearias"
+        enterKeyHint="search"
+        placeholder="Faça sua busca"
+        className="w-full [&::-webkit-search-cancel-button]:appearance-none"
+        value={value}
+        onChange={handleChange}
+      />
+
+      {isPending ? (
+        <Button type="submit" aria-label="Buscando" aria-busy="true">
+          <Loader2Icon className="animate-spin motion-reduce:animate-none" />
+        </Button>
+      ) : (
         <Button type="submit" aria-label="Buscar">
           <SearchIcon />
         </Button>
-      </form>
-    </Form>
+      )}
+    </form>
   )
 }
 
