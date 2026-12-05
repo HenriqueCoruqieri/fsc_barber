@@ -1,36 +1,37 @@
-import BarbershopItem from "../_components/barbershop-item"
+import BarbershopSearchResults from "../_components/barbershop-search-results"
 import Header from "../_components/header"
 import Search from "../_components/search"
+import SearchResultsStatus from "../_components/search-results-status"
 import { searchBarbershops } from "../_data/search-barbershops"
 
 interface BarbershopPageProps {
   searchParams: Promise<{
-    title?: string
-    service?: string
+    title?: string | string[]
+    service?: string | string[]
   }>
 }
 
+const normalizeParam = (value?: string | string[]) =>
+  (Array.isArray(value) ? value[0] : value)?.trim() ?? ""
+
 const BarbershopPage = async ({ searchParams }: BarbershopPageProps) => {
-  const { title = "", service = "" } = await searchParams
-  const queryLabel = title || service
+  const params = await searchParams
+  const title = normalizeParam(params.title)
+  const service = normalizeParam(params.service)
   const barbershops = await searchBarbershops({ title, service })
   return (
     <div className="mb-4">
       <Header />
       <div className="my-6 px-5">
-        <Search />
+        <Search defaultValue={title} />
+        <SearchResultsStatus count={barbershops.length} />
       </div>
 
       <div className="px-5">
-        <h2 className="mt-6 mb-3 text-xs font-bold text-gray-400 uppercase">
-          resultados para &quot;{queryLabel}&quot;
-        </h2>
-
-        <div className="grid grid-cols-2 gap-4">
-          {barbershops.map((barbershop) => (
-            <BarbershopItem key={barbershop.id} barbershop={barbershop} />
-          ))}
-        </div>
+        <BarbershopSearchResults
+          barbershops={barbershops}
+          label={title || service}
+        />
       </div>
     </div>
   )

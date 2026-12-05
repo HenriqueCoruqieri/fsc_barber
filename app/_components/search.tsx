@@ -16,12 +16,16 @@ const formSchema = z.object({
   }),
 })
 
-const Search = () => {
+interface SearchProps {
+  defaultValue?: string
+}
+
+const Search = ({ defaultValue }: SearchProps) => {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
 
     defaultValues: {
-      title: "",
+      title: defaultValue ?? "",
     },
   })
 
@@ -39,13 +43,20 @@ const Search = () => {
           render={({ field }) => (
             <FormItem className="w-full">
               <FormControl>
-                <Input placeholder="Faça sua busca" {...field} />
+                <Input
+                  type="search"
+                  aria-label="Buscar barbearias"
+                  enterKeyHint="search"
+                  placeholder="Faça sua busca"
+                  className="[&::-webkit-search-cancel-button]:appearance-none"
+                  {...field}
+                />
               </FormControl>
             </FormItem>
           )}
         />
 
-        <Button type="submit">
+        <Button type="submit" aria-label="Buscar">
           <SearchIcon />
         </Button>
       </form>
