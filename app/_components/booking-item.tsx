@@ -174,8 +174,8 @@ const BookingItem = ({ booking }: BookingItemProps) => {
           </div>
 
           <div className="space-y-3">
-            {barbershop.phones.map((phone) => (
-              <PhoneItem key={phone} phone={phone} />
+            {barbershop.phones.map((phone, index) => (
+              <PhoneItem key={`${phone}-${index}`} phone={phone} />
             ))}
           </div>
         </div>
