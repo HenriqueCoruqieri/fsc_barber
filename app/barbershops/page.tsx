@@ -1,7 +1,7 @@
 import BarbershopItem from "../_components/barbershop-item"
 import Header from "../_components/header"
 import Search from "../_components/search"
-import { db } from "../_lib/prisma"
+import { searchBarbershops } from "../_data/search-barbershops"
 
 interface BarbershopPageProps {
   searchParams: Promise<{
@@ -13,36 +13,7 @@ interface BarbershopPageProps {
 const BarbershopPage = async ({ searchParams }: BarbershopPageProps) => {
   const { title = "", service = "" } = await searchParams
   const queryLabel = title || service
-  const filters = [
-    ...(title
-      ? [
-          {
-            name: {
-              contains: title,
-              mode: "insensitive" as const,
-            },
-          },
-        ]
-      : []),
-    ...(service
-      ? [
-          {
-            services: {
-              some: {
-                name: {
-                  contains: service,
-                  mode: "insensitive" as const,
-                },
-              },
-            },
-          },
-        ]
-      : []),
-  ]
-
-  const barbershops = await db.barbershop.findMany({
-    where: filters.length ? { OR: filters } : undefined,
-  })
+  const barbershops = await searchBarbershops({ title, service })
   return (
     <div className="mb-4">
       <Header />
