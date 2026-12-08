@@ -109,7 +109,7 @@ As tabelas de domínio (`"User"`, `"Booking"`, `"BarbershopService"`, `"Barbersh
 
 - Reserva com e-mail não verificado (RN-AG-12): `qa-signup-<sufixo>` não verificado vê o dialog (com "Reenviar e-mail" gerando arquivo no outbox e "Agora não" fechando, foco de volta em "Reservar"); qa1 e qa2 (verificados) reservam normalmente; deslogado abre o login. Conta Google isenta, só por leitura de código (o `qa:session` não emite sessão para `qa-google`).
 
-**Painel (RN-PA-08 a 19, ADR 0019)** (membros via `qa:session` + `panel:link-member`)
+**Painel (RN-PA-08 a 25, ADR 0019)** (membros via `qa:session` + `panel:link-member`)
 - Membro verificado (qa-owner "Admin", qa-barber "Barbeiro"): abrir `/` leva a `/panel` mostrando barbearia e papel; login pelo formulário em `/` termina em `/panel`. `/barbershops` e `/bookings` seguem abrindo; 390x844 sem erro.
 - Não membro barrado: deslogado `/panel` vai a `/` (307, proxy); qa1 (sem vínculo) `/panel` vai a `/` e a Home dele continua normal.
 - Conta com senha não verificada e vinculada: `/panel` vai a `/`, a Home não redireciona e mostra o aviso; após verificar pelo link do outbox, `/` vai a `/panel`.
@@ -117,7 +117,10 @@ As tabelas de domínio (`"User"`, `"Booking"`, `"BarbershopService"`, `"Barbersh
 - `/post-login` (conferir o `Location` com `maxRedirects: 0`): membro `ok` vai a `/panel`; `?next=/bookings` e `?next=/barbershops/<id>?x=1#a` são preservados; deslogado sem `next` vai a `/`. Vetores de open redirect terminam em `/`: `//evil.com`, `/\evil.com`, `https://evil.com`, `evil.com`, vazio, TAB e quebras de linha no caminho (ex.: `/%09/evil.com`, `/%0d%0a/evil.com`), `/..//evil.com`, `/.//evil.com`, `/a/..//evil.com`, `/%2e%2e//evil.com` e `next` repetido (usa o primeiro valor).
 - Login direcionado (RN-PA-16/17): pelo dialog em `/barbershops` (ou outra página), o membro entra e termina em `/panel`; o cliente (qa1) permanece na mesma página, sem `/post-login` nem query string na URL (conferir também a partir de uma URL com `?q=`). Em `/verify-email` e `/reset-password` o login termina em `/` (cliente) ou `/panel` (membro), sem token na URL. Login Google: conferir só o `callbackUrl` (`/post-login?next=...`), sem concluir o OAuth.
 - Menu "Painel" (RN-PA-18): aparece no menu lateral só para membro (link para `/panel`); cliente e deslogado não veem.
-- Botões de `/panel` (RN-PA-19): "Ver app do cliente" abre `/barbershops` (e `/` leva o membro de volta a `/panel`); "Sair" encerra a sessão e volta a `/`; sem nome a saudação é "Olá!"; 390x844 sem overflow.
+- Casca e menu (RN-PA-20 a 25), 390x844 sem overflow: "Abrir menu" abre o Sheet com perfil (nome, e-mail, papel) e cartão da barbearia com a contagem de barbeiros (só `BARBER`; o owner não conta).
+- Menu por papel: qa-owner vê Dashboard, Agenda, Serviços e preços, Barbeiros, Barbearia, Assinatura e "Ver app do cliente"; qa-barber não vê Barbeiros, Barbearia nem Assinatura.
+- "Em breve" inerte: clicar nos itens "Em breve" não navega nem fecha o menu; ficam fora do Tab (leitor de tela lê ", indisponível"). "Dashboard" tem `aria-current="page"` em `/panel`; clicar nele ou em "Ver app do cliente" fecha o menu; "Ver app do cliente" abre `/barbershops` (e `/` leva o membro de volta a `/panel`); "Sair" encerra a sessão e volta a `/`.
+- Teclado e foco: Tab alcança só o botão "Abrir menu", os links ativos, "Fechar menu" e "Sair"; Esc fecha o Sheet e devolve o foco ao botão "Abrir menu". Sem nome a saudação é "Olá!".
 
 **Sempre**
 - `get_errors` do next-devtools sem erros novos.

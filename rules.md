@@ -86,7 +86,7 @@ Pastas com `_` são privadas (não viram rotas).
   - **Buscar dados no servidor** (Server Component ou função de `app/_data/`) em vez de buscar no cliente dentro de um efeito.
   - **Calcular durante a renderização** valores derivados de props/estado (com `useMemo` só se o cálculo for caro), em vez de sincronizar com outro estado.
   - **Tratar no event handler** a lógica disparada por uma ação do usuário (clique, submit, seleção), chamando a server action ali.
-  - **Usar `key`** para reiniciar o estado de um componente quando uma prop muda.
+  - **Usar `key`** para reiniciar o estado de um componente quando uma prop muda. Para reiniciar por rota (ex.: fechar um Sheet ao navegar), use um wrapper cliente fino com `usePathname` e `key={pathname}` no componente filho (`app/_components/panel-menu.tsx`), sem transformar o pai em cliente.
 - **Hooks:** ficam em `app/_hooks/`, em arquivo `use-<nome>.ts` (kebab-case), declarados como `const useNome = (...) => {}` seguido de `export default useNome`. As opções são tipadas com `interface Use<Nome>Options`, logo acima do hook. O arquivo do hook não leva `"use client"`: ele só é importado por componentes cliente. A regra de evitar `useEffect` vale para hooks também.
 - **Foco ao montar:** para levar o foco a um elemento quando ele aparece (título de resultado, cartão de erro), use o callback ref `focusOnMount` de `app/_lib/focus-on-mount.ts` (`ref={focusOnMount}` com `tabIndex={-1}`), nunca `useEffect`.
 - **Sessão no servidor (novas leituras de `app/_data/` e páginas):** use `getSession()` de `app/_data/get-session.ts` (`cache()` do React, uma leitura por requisição); `getServerSession(authOptions)` direto fica nas server actions.
