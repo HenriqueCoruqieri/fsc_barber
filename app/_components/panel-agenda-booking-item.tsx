@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { Avatar, AvatarFallback } from "./ui/avatar"
 import { Badge } from "./ui/badge"
 import { Sheet, SheetTrigger } from "./ui/sheet"
@@ -42,6 +43,7 @@ const badgeClass: Record<PanelAgendaBookingStatus, string> = {
 }
 
 const PanelAgendaBookingItem = ({ booking }: PanelAgendaBookingItemProps) => {
+  const [isSheetOpen, setIsSheetOpen] = useState(false)
   const status = PANEL_AGENDA_BOOKING_STATUS[booking.status]
 
   return (
@@ -52,7 +54,7 @@ const PanelAgendaBookingItem = ({ booking }: PanelAgendaBookingItemProps) => {
           {booking.durationLabel}
         </p>
       </div>
-      <Sheet>
+      <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
         <SheetTrigger asChild>
           <button
             type="button"
@@ -96,7 +98,10 @@ const PanelAgendaBookingItem = ({ booking }: PanelAgendaBookingItemProps) => {
             </span>
           </button>
         </SheetTrigger>
-        <PanelAgendaBookingSheet booking={booking} />
+        <PanelAgendaBookingSheet
+          booking={booking}
+          onOpenChange={setIsSheetOpen}
+        />
       </Sheet>
     </li>
   )

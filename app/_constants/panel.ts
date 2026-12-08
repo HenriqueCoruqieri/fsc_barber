@@ -5,6 +5,27 @@ export const PANEL_ROLE_LABELS = {
   BARBER: "Barbeiro",
 } as const
 
+export const PANEL_CANCEL_BOOKING_ERROR_CODES = {
+  UNAUTHENTICATED: "UNAUTHENTICATED",
+  FORBIDDEN: "FORBIDDEN",
+  INVALID: "INVALID",
+  NOT_FOUND: "NOT_FOUND",
+  NOT_FUTURE: "NOT_FUTURE",
+} as const
+
+export type PanelCancelBookingErrorCode =
+  (typeof PANEL_CANCEL_BOOKING_ERROR_CODES)[keyof typeof PANEL_CANCEL_BOOKING_ERROR_CODES]
+
+export const PANEL_CANCEL_BOOKING_MESSAGES = {
+  SUCCESS: "Reserva cancelada com sucesso!",
+  UNAUTHENTICATED: "Sua sessão expirou. Entre novamente.",
+  FORBIDDEN: "Você não tem permissão para cancelar reservas.",
+  INVALID: "Reserva inválida.",
+  NOT_FOUND: "Esta reserva já foi cancelada.",
+  NOT_FUTURE: "Só é possível cancelar reservas que ainda não começaram.",
+  UNKNOWN: "Erro ao cancelar reserva. Tente novamente",
+} satisfies Record<PanelCancelBookingErrorCode | "SUCCESS" | "UNKNOWN", string>
+
 export const PANEL_NAV_GROUP_LABELS = {
   management: "Gestão",
   account: "Conta",

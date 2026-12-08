@@ -14,6 +14,9 @@
 ## Observações
 - O servidor não impede cancelar reserva passada (só a UI esconde o botão, RN-CA-01). Regra desejada: **Não definido**.
 
+## Cancelamento pelo painel (OWNER)
+Existe um segundo caminho de cancelamento: o `OWNER` da barbearia cancela reservas futuras pela Agenda do painel (`cancelPanelBooking`, `app/_actions/cancel-panel-booking.ts`), com regras próprias em RN-PA-48 a 52 ([`panel.md`](panel.md)): só `OWNER`, filtrado pelo `barbershopId` do vínculo e pela data futura no servidor, exclusão física sem e-mail ao cliente. As RN-CA-01 a 08 continuam valendo para o cancelamento feito pelo cliente em `/bookings`.
+
 ## Não definido
 - Prazo mínimo de antecedência para cancelar.
 - Cancelar reserva já concluída.
