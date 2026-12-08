@@ -1,6 +1,6 @@
 # Painel da barbearia
 
-Regras do vínculo de membros e papéis (etapa 1) e do acesso ao painel e redirecionamentos (etapa 2) da entrega `panel-access`. A matriz de permissões por papel entra nas etapas seguintes. Decisões: [ADR 0018](../decisions/0018-barbershop-member-roles.md) e [ADR 0019](../decisions/0019-panel-access-authorization.md).
+Regras do vínculo de membros e papéis (etapa 1), do acesso ao painel e redirecionamentos (etapa 2) e do login direcionado e placeholder `/panel` (etapa 3) da entrega `panel-access`. A matriz de permissões por papel entra nas etapas seguintes. Decisões: [ADR 0018](../decisions/0018-barbershop-member-roles.md) e [ADR 0019](../decisions/0019-panel-access-authorization.md).
 
 - **RN-PA-01 — Papéis:** um membro é `OWNER` (admin) ou `BARBER`. `prisma/schema.prisma:81-84`.
 - **RN-PA-02 — Um vínculo por usuário:** cada usuário tem no máximo um vínculo (uma barbearia e um papel); `OWNER` e `BARBER` são exclusivos. `prisma/schema.prisma:88`.
@@ -16,4 +16,8 @@ Regras do vínculo de membros e papéis (etapa 1) e do acesso ao painel e redire
 - **RN-PA-12 — `/post-login`:** membro com acesso `ok` vai para `/panel`; os demais vão para o `next` sanitizado, ou `/` se ausente ou rejeitado. `app/post-login/page.tsx:36-41`.
 - **RN-PA-13 — Sanitização do `next` (open redirect):** vira `/` o `next` vazio, com caractere de controle (inclui TAB e quebras de linha), que não começa com `/`, que começa com `//` ou contém `\`, ou cuja normalização por `URL` (origem fixa) mude a origem ou resulte em caminho que começa com `//` ou contém `\` (ex.: `/..//evil.com`). Caminho, query e hash válidos são preservados. `app/post-login/page.tsx:11-34`.
 - **RN-PA-14 — `panelRole` só para UI:** o papel na sessão (`session.user.panelRole`) não autoriza nada; pode ficar desatualizado até o próximo login. `app/_lib/auth.ts:112-145`.
-- **RN-PA-15 — Rótulos dos papéis:** `OWNER` aparece como "Admin" e `BARBER` como "Barbeiro". `app/_constants/panel.ts:3-6`; `app/panel/page.tsx:15`.
+- **RN-PA-15 — Rótulos dos papéis:** `OWNER` aparece como "Admin" e `BARBER` como "Barbeiro". `app/_constants/panel.ts:3-6`; `app/panel/page.tsx:24`.
+- **RN-PA-16 — Destino pós-login:** o login pelo formulário (`router.replace`) e pelo Google (`callbackUrl`) sempre passa por `/post-login?next=<caminho atual>`. Membro `ok` vai a `/panel`; cliente (ou membro `unverified`) permanece na página onde estava, sem a query string (só o `pathname` vai no `next`). `app/_components/sign-in-form.tsx:71-72`; `app/_components/sign-in-dialog.tsx:35-40`; `app/post-login/page.tsx:36-41`.
+- **RN-PA-17 — Páginas de token voltam à Home:** nas rotas de `AUTH_TOKEN_PATHS` (`/verify-email`, `/reset-password`) o `next` é `/`, para não reabrir a página com o token; a Home leva o membro a `/panel`. Lista única compartilhada pelo formulário e pelo dialog. `app/_constants/auth.ts:48`; `app/_components/sign-in-form.tsx:71`; `app/_components/sign-in-dialog.tsx:36`.
+- **RN-PA-18 — Item "Painel" no menu:** o menu lateral mostra "Painel" (link para `/panel`) só quando `session.user.panelRole` existe. É só UI (RN-PA-14): quem abre `/panel` sem vínculo continua barrado por RN-PA-08. `app/_components/sidebar-sheet.tsx:99-108`.
+- **RN-PA-19 — Placeholder de `/panel`:** mostra "Olá, <primeiro nome>!" ("Olá!" se não houver nome), cartão com barbearia e papel, "Painel em construção", "Ver app do cliente" (`/barbershops`) e "Sair" (`signOut` com `callbackUrl: "/"`). `app/panel/page.tsx:11-35`; `app/_components/panel-sign-out-button.tsx:8`.

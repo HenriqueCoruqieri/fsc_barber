@@ -103,17 +103,20 @@ As tabelas de domínio (`"User"`, `"Booking"`, `"BarbershopService"`, `"Barbersh
 - Rate limit (RN-AU-12): segundo pedido em menos de 60 s não gera novo arquivo no outbox (no reenvio, toast "Aguarde alguns instantes antes de pedir outro e-mail."; no esqueci a senha, a mesma mensagem genérica).
 - Redefinição (RN-AU-14): abrir o link de reset, validar senha curta e confirmação diferente (sem chamar a action), redefinir com sucesso mostra "Senha redefinida" e **não** loga automaticamente. Com a sessão da mesma conta aberta antes em outro contexto de navegador, o próximo carregamento nesse contexto aparece deslogado (revogação, ADR 0014; o log `SESSION_REVOKED` é esperado). Login com a senha antiga falha e com a nova entra; reabrir o link usado mostra link inválido.
 - Links inválidos (RN-AU-18): `/verify-email` e `/reset-password` sem token, com token aleatório e com `token=a&token=b` dão status 200 e o cartão "Link inválido ou expirado." (sem 500); `/verify-email` varia entre logado não verificado (botão de reenvio), logado verificado e deslogado. Metadata `referrer=no-referrer` e `robots=noindex, nofollow` nas páginas com token.
-- Login Google pelo dialog (RN-AU-19): a partir de `/verify-email` e `/reset-password` o `callbackUrl` é `/`; nas demais páginas, a própria página (verificar a URL do `signIn`, sem concluir o OAuth).
+- Login Google pelo dialog (RN-AU-19): a partir de `/verify-email` e `/reset-password` o `callbackUrl` é `/post-login?next=%2F`; nas demais páginas, `/post-login?next=<pathname>` (verificar a URL do `signIn`, sem concluir o OAuth).
 - Log: `get_logs` depois do fluxo sem `token=`, sem `ƒ verifyEmail`/`ƒ resetPassword`/`ƒ createUser` e sem as senhas usadas nos testes (só contagem, nunca imprimir trechos); só as linhas `[email]` esperadas. Exige dev server reiniciado após mudança no `next.config.ts`.
 
 - Reserva com e-mail não verificado (RN-AG-12): `qa-signup-<sufixo>` não verificado vê o dialog (com "Reenviar e-mail" gerando arquivo no outbox e "Agora não" fechando, foco de volta em "Reservar"); qa1 e qa2 (verificados) reservam normalmente; deslogado abre o login. Conta Google isenta, só por leitura de código (o `qa:session` não emite sessão para `qa-google`).
 
-**Painel (RN-PA-08 a 14, ADR 0019)** (membros via `qa:session` + `panel:link-member`)
+**Painel (RN-PA-08 a 19, ADR 0019)** (membros via `qa:session` + `panel:link-member`)
 - Membro verificado (qa-owner "Admin", qa-barber "Barbeiro"): abrir `/` leva a `/panel` mostrando barbearia e papel; login pelo formulário em `/` termina em `/panel`. `/barbershops` e `/bookings` seguem abrindo; 390x844 sem erro.
 - Não membro barrado: deslogado `/panel` vai a `/` (307, proxy); qa1 (sem vínculo) `/panel` vai a `/` e a Home dele continua normal.
 - Conta com senha não verificada e vinculada: `/panel` vai a `/`, a Home não redireciona e mostra o aviso; após verificar pelo link do outbox, `/` vai a `/panel`.
 - Troca de papel ou de vínculo por `panel:link-member` vale na requisição seguinte; após redefinir a senha, o cookie antigo vira anônimo e `/panel` vai a `/` (ADR 0014; `SESSION_REVOKED` no log é esperado). Remoção de vínculo não tem ferramenta: sem cobertura E2E.
 - `/post-login` (conferir o `Location` com `maxRedirects: 0`): membro `ok` vai a `/panel`; `?next=/bookings` e `?next=/barbershops/<id>?x=1#a` são preservados; deslogado sem `next` vai a `/`. Vetores de open redirect terminam em `/`: `//evil.com`, `/\evil.com`, `https://evil.com`, `evil.com`, vazio, TAB e quebras de linha no caminho (ex.: `/%09/evil.com`, `/%0d%0a/evil.com`), `/..//evil.com`, `/.//evil.com`, `/a/..//evil.com`, `/%2e%2e//evil.com` e `next` repetido (usa o primeiro valor).
+- Login direcionado (RN-PA-16/17): pelo dialog em `/barbershops` (ou outra página), o membro entra e termina em `/panel`; o cliente (qa1) permanece na mesma página, sem `/post-login` nem query string na URL (conferir também a partir de uma URL com `?q=`). Em `/verify-email` e `/reset-password` o login termina em `/` (cliente) ou `/panel` (membro), sem token na URL. Login Google: conferir só o `callbackUrl` (`/post-login?next=...`), sem concluir o OAuth.
+- Menu "Painel" (RN-PA-18): aparece no menu lateral só para membro (link para `/panel`); cliente e deslogado não veem.
+- Botões de `/panel` (RN-PA-19): "Ver app do cliente" abre `/barbershops` (e `/` leva o membro de volta a `/panel`); "Sair" encerra a sessão e volta a `/`; sem nome a saudação é "Olá!"; 390x844 sem overflow.
 
 **Sempre**
 - `get_errors` do next-devtools sem erros novos.

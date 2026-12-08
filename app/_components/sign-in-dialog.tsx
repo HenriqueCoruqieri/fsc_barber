@@ -9,8 +9,7 @@ import { Separator } from "./ui/separator"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 import SignInForm from "./sign-in-form"
 import SignUpForm from "./sign-up-form"
-
-const TOKEN_PATHS = ["/verify-email", "/reset-password"]
+import { AUTH_TOKEN_PATHS } from "../_constants/auth"
 
 type AuthTab = "sign-in" | "sign-up"
 
@@ -33,12 +32,13 @@ const TAB_TEXTS: Record<AuthTab, { title: string; description: string }> = {
 const SignInDialog = ({ onSuccess, onNavigate }: SignInDialogProps) => {
   const [tab, setTab] = useState<AuthTab>("sign-in")
 
-  const handleLoginWithGoogleClick = () =>
-    signIn("google", {
-      callbackUrl: TOKEN_PATHS.includes(window.location.pathname)
-        ? "/"
-        : window.location.href,
+  const handleLoginWithGoogleClick = () => {
+    const { pathname } = window.location
+    const next = AUTH_TOKEN_PATHS.includes(pathname) ? "/" : pathname
+    return signIn("google", {
+      callbackUrl: `/post-login?next=${encodeURIComponent(next)}`,
     })
+  }
 
   return (
     <>

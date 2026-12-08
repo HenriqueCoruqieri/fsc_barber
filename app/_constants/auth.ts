@@ -44,3 +44,5 @@ export const AUTH_TOKEN_RATE_LIMIT = {
 
 export const PASSWORD_MAX_LENGTH_MESSAGE =
   "A senha deve ter no máximo 72 caracteres"
+
+export const AUTH_TOKEN_PATHS: string[] = ["/verify-email", "/reset-password"]

@@ -2,9 +2,16 @@
 
 import Image from "next/image"
 import { Button } from "./ui/button"
-import { CalendarIcon, HomeIcon, LogInIcon, LogOutIcon } from "lucide-react"
+import {
+  CalendarIcon,
+  HomeIcon,
+  LayoutDashboardIcon,
+  LogInIcon,
+  LogOutIcon,
+} from "lucide-react"
 import { SheetClose, SheetContent, SheetHeader, SheetTitle } from "./ui/sheet"
 import { quickSearchOptions } from "../_constants/search"
+import { PANEL_HOME_PATH } from "../_constants/panel"
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar"
 import Link from "next/link"
 import { Dialog, DialogContent } from "./ui/dialog"
@@ -87,6 +94,17 @@ const SidebarSheet = ({ onClose }: SidebarSheetProps) => {
               <CalendarIcon />
               Agendamentos
             </Button>
+          )}
+
+          {data?.user?.panelRole && (
+            <SheetClose asChild>
+              <Button className="justify-start" variant="ghost" asChild>
+                <Link href={PANEL_HOME_PATH}>
+                  <LayoutDashboardIcon />
+                  Painel
+                </Link>
+              </Button>
+            </SheetClose>
           )}
         </div>
 

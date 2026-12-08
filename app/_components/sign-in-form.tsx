@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { signIn } from "next-auth/react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { CircleAlertIcon, Loader2Icon } from "lucide-react"
 import { Alert, AlertDescription } from "./ui/alert"
@@ -21,7 +21,11 @@ import {
 import { Input } from "./ui/input"
 import PasswordInput from "./password-input"
 import { signInSchema, type SignInInput } from "../_lib/auth-schemas"
-import { AUTH_ERROR_CODES, AUTH_MESSAGES } from "../_constants/auth"
+import {
+  AUTH_ERROR_CODES,
+  AUTH_MESSAGES,
+  AUTH_TOKEN_PATHS,
+} from "../_constants/auth"
 
 interface SignInFormProps {
   onSuccess?: () => void
@@ -30,6 +34,7 @@ interface SignInFormProps {
 
 const SignInForm = ({ onSuccess, onNavigate }: SignInFormProps) => {
   const router = useRouter()
+  const pathname = usePathname()
   const [formError, setFormError] = useState<string | null>(null)
 
   const form = useForm<SignInInput>({
@@ -63,7 +68,8 @@ const SignInForm = ({ onSuccess, onNavigate }: SignInFormProps) => {
 
       toast.success("Login realizado com sucesso!")
       onSuccess?.()
-      router.refresh()
+      const next = AUTH_TOKEN_PATHS.includes(pathname) ? "/" : pathname
+      router.replace(`/post-login?next=${encodeURIComponent(next)}`)
     } catch {
       setFormError(AUTH_MESSAGES.INVALID_CREDENTIALS)
     }

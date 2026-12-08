@@ -33,5 +33,5 @@ Com os vínculos `BarbershopMember` ([ADR 0018](0018-barbershop-member-roles.md)
 - Tirar ou trocar o vínculo vale na requisição seguinte; `panelRole` pode ficar desatualizado até o próximo login, por isso é só para UI.
 - Cada página e action do painel precisa chamar `requirePanelMember()`; esquecer a chamada abre a rota (o reviewer verifica).
 - Destinos de redirecionamento vindos do usuário devem passar pela sanitização do `/post-login`.
-- Hoje nada no fluxo de login aponta para `/post-login`: o login pelo formulário fica em `/` e a Home faz o redirecionamento do membro.
+- Na etapa 2 nada apontava para `/post-login`. Atualização (etapa 3): o login pelo formulário e pelo Google passa sempre por `/post-login?next=<pathname>` (`next=/` nas rotas de `AUTH_TOKEN_PATHS`); a Home continua redirecionando o membro `ok` quando ele abre `/`.
 - Cada requisição ao painel faz uma ida ao banco (a leitura é deduplicada por `cache()` dentro da requisição).
