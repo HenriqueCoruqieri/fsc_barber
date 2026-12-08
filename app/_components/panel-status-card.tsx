@@ -26,18 +26,20 @@ const PanelStatusCard = ({ status }: PanelStatusCardProps) => {
           {status.hoursLabel ?? "Fechada hoje"}
         </span>
       </div>
-      <p className="text-muted-foreground text-[13px]">
-        {status.nextFreeTime ? (
-          <>
-            Próximo horário livre:{" "}
-            <span className="text-foreground font-medium">
-              {status.nextFreeTime}
-            </span>
-          </>
-        ) : (
-          "Sem horários livres hoje"
-        )}
-      </p>
+      {status.isOpen ? (
+        <p className="text-muted-foreground text-[13px]">
+          {status.nextFreeTime ? (
+            <>
+              Próximo horário livre:{" "}
+              <span className="text-foreground font-medium">
+                {status.nextFreeTime}
+              </span>
+            </>
+          ) : (
+            "Sem horários livres hoje"
+          )}
+        </p>
+      ) : null}
     </Card>
   )
 }

@@ -5,12 +5,12 @@ import {
   BOOKING_SLOT_INTERVAL_MINUTES,
 } from "../_constants/booking"
 
-const toMinutes = (time: string) => {
+export const toMinutes = (time: string) => {
   const [hours, minutes] = time.split(":").map(Number)
   return hours * 60 + minutes
 }
 
-const formatTime = (totalMinutes: number) => {
+export const formatTime = (totalMinutes: number) => {
   const hours = String(Math.floor(totalMinutes / 60)).padStart(2, "0")
   const minutes = String(totalMinutes % 60).padStart(2, "0")
   return `${hours}:${minutes}`
@@ -128,6 +128,46 @@ export const getBarbershopDayRange = (day: string) => {
   const nextDayString = `${pad(nextDay.getUTCFullYear(), 4)}-${pad(nextDay.getUTCMonth() + 1)}-${pad(nextDay.getUTCDate())}`
   const end = barbershopDateTimeToDate(nextDayString, "00:00")
   return { start, end }
+}
+
+export const addBarbershopDays = (day: string, amount: number): string => {
+  const [year, month, dayOfMonth] = day.split("-").map(Number)
+  const date = new Date(Date.UTC(year, month - 1, dayOfMonth + amount))
+  return `${pad(date.getUTCFullYear(), 4)}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`
+}
+
+export const getBarbershopWeekday = (day: string): number => {
+  const [year, month, dayOfMonth] = day.split("-").map(Number)
+  return new Date(Date.UTC(year, month - 1, dayOfMonth)).getUTCDay()
+}
+
+export const getBarbershopWeekDays = (day: string): string[] => {
+  const offset = (getBarbershopWeekday(day) + 6) % 7
+  const monday = addBarbershopDays(day, -offset)
+  return Array.from({ length: 7 }, (_, index) =>
+    addBarbershopDays(monday, index),
+  )
+}
+
+export const getBarbershopWeekRange = (day: string) => {
+  const days = getBarbershopWeekDays(day)
+  return {
+    start: getBarbershopDayRange(days[0]).start,
+    end: getBarbershopDayRange(days[6]).end,
+  }
+}
+
+export const getBarbershopMonthRange = (day: string) => {
+  const [year, month] = day.split("-").map(Number)
+  const first = `${pad(year, 4)}-${pad(month)}-01`
+  const nextFirst =
+    month === 12
+      ? `${pad(year + 1, 4)}-01-01`
+      : `${pad(year, 4)}-${pad(month + 1)}-01`
+  return {
+    start: getBarbershopDayRange(first).start,
+    end: getBarbershopDayRange(nextFirst).start,
+  }
 }
 
 export const barbershopDayToLocalDate = (day: string): Date => {

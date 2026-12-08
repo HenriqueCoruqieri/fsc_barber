@@ -17,6 +17,8 @@
 - **Primeiro dia selecionável:** o dia de hoje (de Brasília) é selecionável; só o `disabled={{ before: barbershopToday }}` de RN-DI-02 bloqueia dias passados. A prop morta `fromDate` (removida no react-day-picker v9, sem efeito) foi retirada do `Calendar` do sheet de reserva ([#8](https://github.com/HenriqueCoruqieri/fsc_barber/issues/8)), sem mudança de comportamento.
 - **Fuso (resolvido):** a grade é calculada e exibida sempre em Brasília (`BARBERSHOP_TIMEZONE`), independente do fuso do navegador ou do servidor. O dia viaja como `yyyy-MM-dd` e o horário como `HH:mm` de Brasília, via helpers de `app/_lib/booking-schedule.ts` (sem lib nova). O calendário ainda é desenhado com datas locais do navegador, mas só como rótulo do dia (`barbershopDayToLocalDate`); o instante da reserva vem de `barbershopDateTimeToDate`.
 
+- **Horário de funcionamento no painel:** o status "aberta/fechada" e o "próximo horário livre" do dashboard usam `BarbershopOpeningHour` junto com a grade fixa (RN-DI-01), ver RN-PA-33 e RN-PA-34 em [`panel.md`](panel.md). A grade de reserva do cliente ainda não respeita esse horário: oferece 18:00, enquanto o painel trata `closesAt` como exclusivo. Fica para o `barber-schedule`.
+
 ## Não definido
 - Uso do horário de funcionamento (`BarbershopOpeningHour`, por dia da semana) na grade de reserva, e feriados.
 - Intervalo mínimo entre reservas ou duração do serviço bloqueando horários seguintes.
