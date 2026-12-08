@@ -5,13 +5,26 @@ import { Adapter } from "next-auth/adapters"
 import GoogleProvider from "next-auth/providers/google"
 import CredentialsProvider from "next-auth/providers/credentials"
 import { compare } from "bcryptjs"
-import { PrismaClient, User } from "@prisma/client"
+import { BarbershopRole, PrismaClient } from "@prisma/client"
 import { signInSchema } from "./auth-schemas"
 import { AUTH_ERROR_CODES } from "../_constants/auth"
+
+declare module "next-auth" {
+  interface Session {
+    user: {
+      id?: string
+      name?: string | null
+      email?: string | null
+      image?: string | null
+      panelRole?: BarbershopRole
+    }
+  }
+}
 
 declare module "next-auth/jwt" {
   interface JWT {
     authTime?: number
+    panelRole?: BarbershopRole
   }
 }
 
@@ -96,11 +109,17 @@ export const authOptions: AuthOptions = {
       if (user) token.authTime = Date.now()
 
       if (token.sub) {
-        let record: { passwordChangedAt: Date | null } | null
+        let record: {
+          passwordChangedAt: Date | null
+          barbershopMember: { role: BarbershopRole } | null
+        } | null
         try {
           record = await db.user.findUnique({
             where: { id: token.sub },
-            select: { passwordChangedAt: true },
+            select: {
+              passwordChangedAt: true,
+              barbershopMember: { select: { role: true } },
+            },
           })
         } catch {
           console.error("[auth] Falha ao verificar a revogação da sessão.")
@@ -114,6 +133,7 @@ export const authOptions: AuthOptions = {
         ) {
           throw new Error("SESSION_REVOKED")
         }
+        token.panelRole = record.barbershopMember?.role
       }
 
       return token
@@ -122,7 +142,8 @@ export const authOptions: AuthOptions = {
       session.user = {
         ...session.user,
         id: token.sub,
-      } as User
+        panelRole: token.panelRole,
+      }
       return session
     },
   },

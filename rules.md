@@ -42,7 +42,10 @@ app/
   _lib/         auth.ts, prisma.ts (exporta `db`), utils.ts (`cn`)
   _providers/   providers React
   api/          route handlers (ex.: api/auth)
+  panel/        painel da barbearia (só membros; `layout.tsx` e páginas chamam `requirePanelMember()`)
+  post-login/   redirecionamento pós-login (membro → /panel; senão `next` sanitizado)
   <rota>/       páginas (barbershops, bookings, ...)
+proxy.ts        (raiz) filtro otimista de `/panel/:path*` por token; não autoriza (ADR 0019)
 prisma/         schema, migrations, seed.ts, qa-session.ts (sessões de teste do QA), panel-link-member.ts (vínculo de membro do painel)
 docs/           documentação de consulta (decisões/ADRs etc.); índice em docs/README.md
 ```
@@ -59,6 +62,7 @@ Pastas com `_` são privadas (não viram rotas).
 - Acesso ao banco só pelo `db` de `app/_lib/prisma.ts`, e só no servidor.
 - Operações do usuário verificam a sessão com `getServerSession(authOptions)` e garantem que o usuário só acessa os próprios dados.
 - Validar com zod toda entrada vinda do cliente.
+- **Painel (ADR 0019):** toda página e action do painel chama `requirePanelMember()` (`app/_data/get-panel-access.ts`); o layout e o `proxy.ts` não bastam. O `barbershopId` das actions do painel vem do vínculo devolvido por ela, nunca do cliente. Nunca autorizar por `panelRole` (sessão/JWT, só para UI). Redirecionamento cujo destino vem do usuário (`next`, `callbackUrl`) passa pela sanitização do `/post-login`.
 - **Busca e debounce:** um campo que só monta a query string (ex.: `Search`) usa input controlado, sem RHF/zod; zod continua obrigatório para entrada que chega ao servidor por action, e a página servidor normaliza os `searchParams`. Debounce só via `useDebouncedCallback` de `app/_hooks/use-debounced-callback.ts` (timer no handler, limpo por callback ref), nunca `useEffect` (ADR 0017).
 - Após mutações, chamar `revalidatePath` nas rotas afetadas.
 - **Credenciais só por `${VAR}`**, nunca literais, em arquivos versionados (`.mcp.json`, configs, docs). Valores ficam em `.env` ou no ambiente do sistema (ex.: `NEON_API_KEY` via `setx`).

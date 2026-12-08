@@ -27,3 +27,4 @@ Regras implementadas do login e do cadastro por credenciais.
 ## Observações
 - Sem rate limit do login por senha nem por IP (risco aceito; ADR [0008](../decisions/0008-credentials-login-with-bcryptjs.md)). Os limites de envio de e-mail são os da RN-AU-12.
 - As telas de verificação e redefinição existem (`/forgot-password`, `/reset-password`, `/verify-email`); o bloqueio de reserva por e-mail não verificado está na RN-AG-12 ([`booking.md`](booking.md)).
+- O acesso ao painel e os redirecionamentos pós-login (`/post-login`, Home) estão em [`panel.md`](panel.md) (RN-PA-08 a 14). A conta com senha não verificada continua podendo entrar (RN-AU-10), mas não acessa o painel (RN-PA-09).

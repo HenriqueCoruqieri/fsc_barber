@@ -17,6 +17,9 @@ import { getSession } from "./_data/get-session"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { getConfirmedBookings } from "./_data/get-confirmed-bookings"
+import { getPanelAccess } from "./_data/get-panel-access"
+import { redirect } from "next/navigation"
+import { PANEL_HOME_PATH } from "./_constants/panel"
 
 interface HomeProps {
   searchParams: Promise<{
@@ -32,6 +35,8 @@ const Home = async ({ searchParams }: HomeProps) => {
   const { authError: rawAuthError, title: rawTitle } = await searchParams
   const authError = Array.isArray(rawAuthError) ? rawAuthError[0] : rawAuthError
   const title = normalizeParam(rawTitle)
+  const panelAccess = await getPanelAccess()
+  if (panelAccess.status === "ok") redirect(PANEL_HOME_PATH)
   const session = await getSession()
   const emailVerificationRequired = await getEmailVerificationRequired()
   const searchResults = title ? await searchBarbershops({ title }) : []

@@ -108,6 +108,13 @@ As tabelas de domínio (`"User"`, `"Booking"`, `"BarbershopService"`, `"Barbersh
 
 - Reserva com e-mail não verificado (RN-AG-12): `qa-signup-<sufixo>` não verificado vê o dialog (com "Reenviar e-mail" gerando arquivo no outbox e "Agora não" fechando, foco de volta em "Reservar"); qa1 e qa2 (verificados) reservam normalmente; deslogado abre o login. Conta Google isenta, só por leitura de código (o `qa:session` não emite sessão para `qa-google`).
 
+**Painel (RN-PA-08 a 14, ADR 0019)** (membros via `qa:session` + `panel:link-member`)
+- Membro verificado (qa-owner "Admin", qa-barber "Barbeiro"): abrir `/` leva a `/panel` mostrando barbearia e papel; login pelo formulário em `/` termina em `/panel`. `/barbershops` e `/bookings` seguem abrindo; 390x844 sem erro.
+- Não membro barrado: deslogado `/panel` vai a `/` (307, proxy); qa1 (sem vínculo) `/panel` vai a `/` e a Home dele continua normal.
+- Conta com senha não verificada e vinculada: `/panel` vai a `/`, a Home não redireciona e mostra o aviso; após verificar pelo link do outbox, `/` vai a `/panel`.
+- Troca de papel ou de vínculo por `panel:link-member` vale na requisição seguinte; após redefinir a senha, o cookie antigo vira anônimo e `/panel` vai a `/` (ADR 0014; `SESSION_REVOKED` no log é esperado). Remoção de vínculo não tem ferramenta: sem cobertura E2E.
+- `/post-login` (conferir o `Location` com `maxRedirects: 0`): membro `ok` vai a `/panel`; `?next=/bookings` e `?next=/barbershops/<id>?x=1#a` são preservados; deslogado sem `next` vai a `/`. Vetores de open redirect terminam em `/`: `//evil.com`, `/\evil.com`, `https://evil.com`, `evil.com`, vazio, TAB e quebras de linha no caminho (ex.: `/%09/evil.com`, `/%0d%0a/evil.com`), `/..//evil.com`, `/.//evil.com`, `/a/..//evil.com`, `/%2e%2e//evil.com` e `next` repetido (usa o primeiro valor).
+
 **Sempre**
 - `get_errors` do next-devtools sem erros novos.
 
