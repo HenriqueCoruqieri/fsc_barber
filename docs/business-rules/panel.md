@@ -2,9 +2,9 @@
 
 Regras do vínculo de membros e papéis (etapa 1), do acesso ao painel e redirecionamentos (etapa 2) e do login direcionado e placeholder `/panel` (etapa 3) da entrega `panel-access`. A matriz de permissões por papel entra nas etapas seguintes. Decisões: [ADR 0018](../decisions/0018-barbershop-member-roles.md) e [ADR 0019](../decisions/0019-panel-access-authorization.md).
 
-- **RN-PA-01 — Papéis:** um membro é `OWNER` (admin) ou `BARBER`. `prisma/schema.prisma:81-84`.
-- **RN-PA-02 — Um vínculo por usuário:** cada usuário tem no máximo um vínculo (uma barbearia e um papel); `OWNER` e `BARBER` são exclusivos. `prisma/schema.prisma:88`.
-- **RN-PA-03 — Remoção em cascata:** apagar o usuário ou a barbearia apaga o vínculo. `prisma/schema.prisma:92-93`.
+- **RN-PA-01 — Papéis:** um membro é `OWNER` (admin) ou `BARBER`. `prisma/schema.prisma:93-96`.
+- **RN-PA-02 — Um vínculo por usuário:** cada usuário tem no máximo um vínculo (uma barbearia e um papel); `OWNER` e `BARBER` são exclusivos. `prisma/schema.prisma:100`.
+- **RN-PA-03 — Remoção em cascata:** apagar o usuário ou a barbearia apaga o vínculo. `prisma/schema.prisma:104-105`.
 - **RN-PA-04 — Só conta existente é vinculada:** `panel:link-member` não cria conta nem barbearia. E-mail sem conta falha com "Usuário não encontrado; crie a conta pelo app antes."; barbearia inexistente falha com "Barbearia não encontrada.". Nada é gravado nesses casos e o exit code é 1. `prisma/panel-link-member.ts:50-68`.
 - **RN-PA-05 — Vincular de novo troca, não duplica:** o script faz upsert por `userId`; repetir o comando com outro papel ou barbearia atualiza o vínculo existente. `prisma/panel-link-member.ts:70-75`.
 - **RN-PA-06 — Entrada validada:** e-mail normalizado (trim e minúsculas), `--barbershop-id` uuid e `--role` `OWNER` ou `BARBER`; mensagens em português e exit code 1 em erro. `prisma/panel-link-member.ts:8-44`.

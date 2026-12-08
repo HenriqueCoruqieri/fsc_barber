@@ -65,17 +65,29 @@ model VerificationToken {
 }
 
 model Barbershop {
-  id          String              @id @default(uuid())
-  name        String
-  address     String
-  phones      String[]
-  description String
-  imageUrl    String
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
-  services    BarbershopService[]
-  bookings    Booking[]
-  members     BarbershopMember[]
+  id           String                  @id @default(uuid())
+  name         String
+  address      String
+  phones       String[]
+  description  String
+  imageUrl     String
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+  services     BarbershopService[]
+  bookings     Booking[]
+  members      BarbershopMember[]
+  openingHours BarbershopOpeningHour[]
+}
+
+model BarbershopOpeningHour {
+  id           String     @id @default(uuid())
+  barbershopId String
+  weekday      Int
+  opensAt      Int?
+  closesAt     Int?
+  barbershop   Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+
+  @@unique([barbershopId, weekday])
 }
 
 enum BarbershopRole {
@@ -96,29 +108,31 @@ model BarbershopMember {
 }
 
 model BarbershopService {
-  id           String     @id @default(uuid())
-  name         String
-  description  String
-  imageUrl     String
-  price        Decimal    @db.Decimal(10, 2)
-  barbershopId String
-  barbershop   Barbershop @relation(fields: [barbershopId], references: [id])
-  bookings     Booking[]
+  id              String     @id @default(uuid())
+  name            String
+  description     String
+  imageUrl        String
+  price           Decimal    @db.Decimal(10, 2)
+  durationMinutes Int        @default(30)
+  barbershopId    String
+  barbershop      Barbershop @relation(fields: [barbershopId], references: [id])
+  bookings        Booking[]
 
   @@unique([id, barbershopId])
 }
 
 model Booking {
-  id           String            @id @default(uuid())
-  userId       String
-  user         User              @relation(fields: [userId], references: [id])
-  serviceId    String
-  barbershopId String
-  service      BarbershopService @relation(fields: [serviceId, barbershopId], references: [id, barbershopId])
-  barbershop   Barbershop        @relation(fields: [barbershopId], references: [id])
-  date         DateTime
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
+  id             String            @id @default(uuid())
+  userId         String
+  user           User              @relation(fields: [userId], references: [id])
+  serviceId      String
+  barbershopId   String
+  service        BarbershopService @relation(fields: [serviceId, barbershopId], references: [id, barbershopId])
+  barbershop     Barbershop        @relation(fields: [barbershopId], references: [id])
+  date           DateTime
+  priceAtBooking Decimal           @db.Decimal(10, 2)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
 
   @@unique([barbershopId, date])
 }

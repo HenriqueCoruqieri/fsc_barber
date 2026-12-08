@@ -49,3 +49,4 @@ Registro das decisões técnicas relevantes do projeto, uma por arquivo (`NNNN-<
 | [0018](0018-barbershop-member-roles.md) | Papéis do painel por vínculo `BarbershopMember` (OWNER/BARBER), banco como fonte de verdade, vínculos por script | aceita | 2026-12-08 |
 | [0019](0019-panel-access-authorization.md) | Autorização do painel: guard no banco (`requirePanelMember`), proxy otimista, `panelRole` só para UI e `/post-login` com `next` sanitizado | aceita | 2026-12-08 |
 | [0020](0020-client-route-group.md) | Route group `(client)` para as páginas de cliente; root layout mínimo e rodapé só no layout do grupo | aceita | 2026-12-08 |
+| [0021](0021-booking-price-snapshot-duration-opening-hours.md) | Preço na reserva (`priceAtBooking`), duração do serviço (`durationMinutes`) e horário de funcionamento por dia (`BarbershopOpeningHour`, só leitura por ora) | aceita | 2026-12-09 |

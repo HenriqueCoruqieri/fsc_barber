@@ -9,9 +9,9 @@ O [ADR 0011](0011-booking-unique-service-date.md) garantia um horário por **ser
 
 ## Decisão
 
-- `@@unique([barbershopId, date])` em `Booking` (`prisma/schema.prisma:104`), índice `Booking_barbershopId_date_key`. O índice `Booking_serviceId_date_key` foi removido, porque a unicidade por barbearia já o cobre. O banco continua garantindo o first-come, first-served (`P2002` para quem perde).
-- `Booking.barbershopId` desnormalizado (`prisma/schema.prisma:97`), com duas FKs:
-  - composta `(serviceId, barbershopId)` → `BarbershopService(id, barbershopId)` (`Booking_serviceId_barbershopId_fkey`), apoiada em `@@unique([id, barbershopId])` em `BarbershopService` (`prisma/schema.prisma:89`, índice `BarbershopService_id_barbershopId_key`): impede que a coluna desnormalizada discorde da barbearia do serviço;
+- `@@unique([barbershopId, date])` em `Booking` (`prisma/schema.prisma:137`), índice `Booking_barbershopId_date_key`. O índice `Booking_serviceId_date_key` foi removido, porque a unicidade por barbearia já o cobre. O banco continua garantindo o first-come, first-served (`P2002` para quem perde).
+- `Booking.barbershopId` desnormalizado (`prisma/schema.prisma:129`), com duas FKs:
+  - composta `(serviceId, barbershopId)` → `BarbershopService(id, barbershopId)` (`Booking_serviceId_barbershopId_fkey`), apoiada em `@@unique([id, barbershopId])` em `BarbershopService` (`prisma/schema.prisma:121`, índice `BarbershopService_id_barbershopId_key`): impede que a coluna desnormalizada discorde da barbearia do serviço;
   - simples `barbershopId` → `Barbershop.id` (`Booking_barbershopId_fkey`).
   - Ambas `ON DELETE RESTRICT ON UPDATE CASCADE` (iguais à antiga `Booking_serviceId_fkey`).
 - O servidor sempre deriva a barbearia do serviço e nunca a recebe do cliente: `createBooking` lê `barbershopService.findUnique({ select: { barbershopId } })` antes do `create` (`app/_actions/create-booking.ts:68-81`) e `getBookings` faz o mesmo e filtra por `barbershopId` (`app/_actions/get-bookings.ts:36-53`). O zod continua só com `serviceId` e `date`.

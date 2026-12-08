@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { getServerSession } from "next-auth"
+import type { Prisma } from "@prisma/client"
 import { z } from "zod"
 import { db } from "../_lib/prisma"
 import { authOptions } from "../_lib/auth"
@@ -66,15 +67,17 @@ export const createBooking = async (
   }
 
   let barbershopId: string
+  let priceAtBooking: Prisma.Decimal
   try {
     const service = await db.barbershopService.findUnique({
       where: { id: serviceId },
-      select: { barbershopId: true },
+      select: { barbershopId: true, price: true },
     })
     if (!service) {
       return fail(BOOKING_ERROR_CODES.SERVICE_NOT_FOUND)
     }
     barbershopId = service.barbershopId
+    priceAtBooking = service.price
   } catch (error) {
     console.error("createBooking service lookup failed", error)
     return fail(BOOKING_ERROR_CODES.UNKNOWN)
@@ -82,7 +85,7 @@ export const createBooking = async (
 
   try {
     await db.booking.create({
-      data: { serviceId, barbershopId, date, userId },
+      data: { serviceId, barbershopId, date, userId, priceAtBooking },
       select: { id: true },
     })
   } catch (error) {

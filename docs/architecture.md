@@ -3,20 +3,23 @@
 Visão curta de como as peças se encaixam. Convenções de código ficam no [`rules.md`](../rules.md); comportamento de negócio em [`business-rules/`](business-rules/README.md).
 
 ## Modelo de dados
-Fonte: `prisma/schema.prisma` (8 entidades).
+Fonte: `prisma/schema.prisma` (9 entidades).
 
 - `User` 1-N `Booking`.
 - `User` 1-0..1 `BarbershopMember` N-1 `Barbershop`: vínculo do usuário com uma barbearia e um papel (`BarbershopRole`: `OWNER` ou `BARBER`), ver [ADR 0018](decisions/0018-barbershop-member-roles.md).
 - `Barbershop` 1-N `BarbershopService`.
+- `Barbershop` 1-N `BarbershopOpeningHour` (até 7, um por dia da semana).
 - `Barbershop` 1-N `Booking` (`Booking.barbershopId`, desnormalizado).
 - `BarbershopService` 1-N `Booking`.
 - `Account`, `Session` e `VerificationToken` são as tabelas do NextAuth; `Account` e `Session` pertencem a `User` com `onDelete: Cascade`.
 
 Observações:
-- `Booking` tem índice único `(barbershopId, date)` (`Booking_barbershopId_date_key`, `prisma/schema.prisma:104`): uma barbearia não tem duas reservas no mesmo horário, de qualquer serviço; provisório, ver [ADR 0016](decisions/0016-booking-unique-per-barbershop.md) (substitui o 0011).
-- `Booking.barbershopId` é desnormalizado e sempre derivado do serviço no servidor. Duas FKs `RESTRICT`: composta `(serviceId, barbershopId)` → `BarbershopService(id, barbershopId)` (`Booking_serviceId_barbershopId_fkey`, apoiada em `@@unique([id, barbershopId])`, `prisma/schema.prisma:89`) garante que a coluna concorde com a barbearia do serviço, e simples `barbershopId` → `Barbershop` (`Booking_barbershopId_fkey`). Não há índice começando por `serviceId` em `Booking` (apagar um serviço varre a tabela; irrelevante no volume atual).
-- `BarbershopMember` (`prisma/schema.prisma:86-96`): `userId` é `@unique` (um vínculo por usuário, por enquanto), índice em `barbershopId` e FKs `onDelete: Cascade` para `User` e `Barbershop`. A autorização do painel lê esse vínculo no banco; o `barbershopId` das ações do painel vem sempre dele, nunca do cliente. Os vínculos são criados pelo script `panel:link-member` (`prisma/panel-link-member.ts`), sem tela.
-- Ids `cuid` nas tabelas do NextAuth e em `User`; `uuid` em `Barbershop`, `BarbershopMember`, `BarbershopService` e `Booking`.
+- `Booking` tem índice único `(barbershopId, date)` (`Booking_barbershopId_date_key`, `prisma/schema.prisma:137`): uma barbearia não tem duas reservas no mesmo horário, de qualquer serviço; provisório, ver [ADR 0016](decisions/0016-booking-unique-per-barbershop.md) (substitui o 0011).
+- `Booking.barbershopId` é desnormalizado e sempre derivado do serviço no servidor. Duas FKs `RESTRICT`: composta `(serviceId, barbershopId)` → `BarbershopService(id, barbershopId)` (`Booking_serviceId_barbershopId_fkey`, apoiada em `@@unique([id, barbershopId])`, `prisma/schema.prisma:121`) garante que a coluna concorde com a barbearia do serviço, e simples `barbershopId` → `Barbershop` (`Booking_barbershopId_fkey`). Não há índice começando por `serviceId` em `Booking` (apagar um serviço varre a tabela; irrelevante no volume atual).
+- `BarbershopMember` (`prisma/schema.prisma:98-108`): `userId` é `@unique` (um vínculo por usuário, por enquanto), índice em `barbershopId` e FKs `onDelete: Cascade` para `User` e `Barbershop`. A autorização do painel lê esse vínculo no banco; o `barbershopId` das ações do painel vem sempre dele, nunca do cliente. Os vínculos são criados pelo script `panel:link-member` (`prisma/panel-link-member.ts`), sem tela.
+- `BarbershopOpeningHour` (`prisma/schema.prisma:82-91`): `weekday` 0 a 6, `opensAt`/`closesAt` (`Int?`) em minutos desde 00:00 de Brasília (nulos = fechado), `@@unique([barbershopId, weekday])`, FK `onDelete: Cascade`. Só leitura por ora: a grade de reserva ainda é fixa (RN-DI-01). [ADR 0021](decisions/0021-booking-price-snapshot-duration-opening-hours.md).
+- `BarbershopService.durationMinutes` (`Int`, default 30; `prisma/schema.prisma:116`) e `Booking.priceAtBooking` (`Decimal(10,2)`, obrigatório, snapshot do preço na reserva, `prisma/schema.prisma:133`): ADR 0021. `priceAtBooking` chega como string ao cliente na serialização JSON; converter com `Number()` no servidor se o cliente passar a usá-lo.
+- Ids `cuid` nas tabelas do NextAuth e em `User`; `uuid` em `Barbershop`, `BarbershopMember`, `BarbershopOpeningHour`, `BarbershopService` e `Booking`.
 - `BarbershopService.price` é `Decimal(10,2)` e é convertido para `number` antes de ir ao cliente (componentes cliente não recebem `Decimal`).
 - `Account`, `Session` e `VerificationToken` são mapeadas para nomes minúsculos (`accounts`, `sessions`, `verification_tokens`); as de domínio e `User` não (`"Booking"` e `"User"` entre aspas no SQL).
 - `User.password` (`String?`, hash bcrypt; nula em contas Google) é omitida em toda query pelo `db` (`omit` global em `app/_lib/prisma.ts:3-4`); só o `authorize` a lê.

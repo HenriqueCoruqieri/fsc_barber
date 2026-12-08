@@ -227,10 +227,12 @@ Permite que o agente de QA navegue logado sem passar pelo login do Google. O scr
 ```bash
 npm run -s qa:session            # cria/atualiza usuários e sessões
 npm run -s qa:session -- --reset # apaga antes as reservas dos usuários QA, os qa-signup-*, seus tokens de e-mail e o outbox de teste
+npm run -s qa:session -- --panel-fixtures # além do normal, cria reservas do qa2 (hoje, perto do horário atual, e amanhã 10:00) na barbearia QA para o dashboard do painel
 ```
 
 - Use **sempre** `npm run -s` (silencioso); sem o `-s` o npm imprime um cabeçalho no stdout e quebra o JSON.
 - O `--reset` preserva `qa-owner` e `qa-barber`.
+- O `--panel-fixtures` é idempotente (pula horários já ocupados) e exige o seed rodado; o `--reset` remove essas reservas.
 - Só escreve nos usuários QA e se recusa a rodar com `NODE_ENV=production`.
 - Usa o `DATABASE_URL` do `.env` e exige Node 22.18 ou superior. Um aviso `MODULE_TYPELESS_PACKAGE_JSON` no stderr é esperado e inofensivo.
 

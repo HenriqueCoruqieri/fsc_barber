@@ -43,6 +43,42 @@ const SIGNUP_EMAIL_PREFIX = "qa-signup-";
 const EMAIL_DOMAIN = "@fsc-barber.test";
 const SESSION_MAX_AGE_SECONDS = 24 * 60 * 60;
 const BCRYPT_COST = 10;
+const BARBERSHOP_TIMEZONE = "America/Sao_Paulo";
+const BARBERSHOP_UTC_OFFSET = "-03:00";
+
+const brtFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: BARBERSHOP_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+function getBrtDayAndTime(instant: Date) {
+  const parts = brtFormatter.formatToParts(instant);
+  const read = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? "00";
+  return {
+    day: `${read("year")}-${read("month")}-${read("day")}`,
+    time: `${read("hour")}:${read("minute")}`,
+  };
+}
+
+function getBookingTimes() {
+  const times: string[] = [];
+  for (let minutes = 8 * 60; minutes <= 18 * 60; minutes += 30) {
+    const hh = String(Math.floor(minutes / 60)).padStart(2, "0");
+    const mm = String(minutes % 60).padStart(2, "0");
+    times.push(`${hh}:${mm}`);
+  }
+  return times;
+}
+
+function brtToDate(day: string, time: string) {
+  return new Date(`${day}T${time}:00${BARBERSHOP_UTC_OFFSET}`);
+}
 
 async function clearMailOutbox() {
   const dir = path.join(process.cwd(), ".mail-outbox");
@@ -77,6 +113,7 @@ async function main() {
   }
 
   const reset = process.argv.includes("--reset");
+  const panelFixtures = process.argv.includes("--panel-fixtures");
   const prisma = new PrismaClient();
 
   try {
@@ -173,6 +210,52 @@ async function main() {
 
       const removedMails = await clearMailOutbox();
       console.error(`E-mails de teste removidos do outbox: ${removedMails}`);
+    }
+
+    if (panelFixtures) {
+      const qa2 = users.find((user) => user.email === "qa2@fsc-barber.test");
+      const services = await prisma.barbershopService.findMany({
+        where: { barbershopId: qaBarbershop.id },
+        orderBy: { name: "asc" },
+        select: { id: true, price: true },
+      });
+      if (!qa2 || services.length === 0) {
+        console.error("Fixtures do painel: 0 criadas, 0 puladas");
+      } else {
+        const now = new Date();
+        const { day: today, time: currentTime } = getBrtDayAndTime(now);
+        const times = getBookingTimes();
+        let currentIndex = -1;
+        times.forEach((time, index) => {
+          if (time <= currentTime) currentIndex = index;
+        });
+        const todayTimes = times.filter(
+          (_, index) => index >= currentIndex - 2 && index <= currentIndex + 2,
+        );
+        const tomorrow = getBrtDayAndTime(
+          new Date(brtToDate(today, "12:00").getTime() + 24 * 60 * 60 * 1000),
+        ).day;
+        const slots = [
+          ...todayTimes.map((time) => brtToDate(today, time)),
+          brtToDate(tomorrow, "10:00"),
+        ];
+        const { count } = await prisma.booking.createMany({
+          data: slots.map((date, index) => {
+            const service = services[index % services.length];
+            return {
+              userId: qa2.id,
+              barbershopId: qaBarbershop.id,
+              serviceId: service.id,
+              date,
+              priceAtBooking: service.price,
+            };
+          }),
+          skipDuplicates: true,
+        });
+        console.error(
+          `Fixtures do painel: ${count} criadas, ${slots.length - count} puladas`,
+        );
+      }
     }
 
     await prisma.session.deleteMany({ where: { userId: { in: qaUserIds } } });
