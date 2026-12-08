@@ -1,5 +1,9 @@
+"use client"
+
 import { Avatar, AvatarFallback } from "./ui/avatar"
 import { Badge } from "./ui/badge"
+import { Sheet, SheetTrigger } from "./ui/sheet"
+import PanelAgendaBookingSheet from "./panel-agenda-booking-sheet"
 import { cn } from "../_lib/utils"
 import {
   PANEL_AGENDA_BOOKING_STATUS,
@@ -12,10 +16,11 @@ interface PanelAgendaBookingItemProps {
 }
 
 const cardClass: Record<PanelAgendaBookingStatus, string> = {
-  DONE: "bg-card text-muted-foreground border-border border-l-border",
+  DONE: "bg-card text-muted-foreground border-border border-l-border hover:bg-muted",
   IN_PROGRESS:
-    "bg-primary text-primary-foreground border-primary border-l-primary-foreground",
-  CONFIRMED: "bg-primary/10 text-foreground border-primary/30 border-l-primary",
+    "bg-primary text-primary-foreground border-primary border-l-primary-foreground hover:bg-primary/90",
+  CONFIRMED:
+    "bg-primary/10 text-foreground border-primary/30 border-l-primary hover:bg-primary/20",
 }
 
 const serviceClass: Record<PanelAgendaBookingStatus, string> = {
@@ -47,40 +52,52 @@ const PanelAgendaBookingItem = ({ booking }: PanelAgendaBookingItemProps) => {
           {booking.durationLabel}
         </p>
       </div>
-      <div
-        className={cn(
-          "flex min-w-0 flex-1 flex-col gap-1.5 rounded-xl border border-l-[3px] p-3",
-          cardClass[booking.status],
-        )}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <Avatar size="sm">
-              <AvatarFallback
-                className={cn(
-                  "text-[10px] font-bold",
-                  avatarClass[booking.status],
-                )}
-                aria-hidden="true"
-              >
-                {booking.clientInitials}
-              </AvatarFallback>
-            </Avatar>
-            <span className="truncate text-sm font-semibold">
-              {booking.clientName}
-            </span>
-          </div>
-          <Badge
-            variant={status.variant}
-            className={cn("shrink-0", badgeClass[booking.status])}
+      <Sheet>
+        <SheetTrigger asChild>
+          <button
+            type="button"
+            aria-label={`${booking.time}, ${booking.clientName}, ${booking.serviceName}, ${status.label}. Abrir detalhes`}
+            className={cn(
+              "focus-visible:outline-ring flex min-w-0 flex-1 cursor-pointer flex-col gap-1.5 rounded-xl border border-l-[3px] p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
+              cardClass[booking.status],
+            )}
           >
-            {status.label}
-          </Badge>
-        </div>
-        <p className={cn("truncate text-[13px]", serviceClass[booking.status])}>
-          {booking.serviceName}
-        </p>
-      </div>
+            <span className="flex w-full items-center justify-between gap-2">
+              <span className="flex min-w-0 items-center gap-2">
+                <Avatar size="sm">
+                  <AvatarFallback
+                    className={cn(
+                      "text-[10px] font-bold",
+                      avatarClass[booking.status],
+                    )}
+                    aria-hidden="true"
+                  >
+                    {booking.clientInitials}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="truncate text-sm font-semibold">
+                  {booking.clientName}
+                </span>
+              </span>
+              <Badge
+                variant={status.variant}
+                className={cn("shrink-0", badgeClass[booking.status])}
+              >
+                {status.label}
+              </Badge>
+            </span>
+            <span
+              className={cn(
+                "block w-full truncate text-[13px]",
+                serviceClass[booking.status],
+              )}
+            >
+              {booking.serviceName}
+            </span>
+          </button>
+        </SheetTrigger>
+        <PanelAgendaBookingSheet booking={booking} />
+      </Sheet>
     </li>
   )
 }
