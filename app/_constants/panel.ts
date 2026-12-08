@@ -76,8 +76,9 @@ export const PANEL_NAV_ITEMS: PanelNavItem[] = [
     group: "management",
     label: "Serviços e preços",
     icon: "scissors",
+    href: "/panel/services",
     ownerOnly: false,
-    comingSoon: true,
+    comingSoon: false,
   },
   {
     id: "barbers",
