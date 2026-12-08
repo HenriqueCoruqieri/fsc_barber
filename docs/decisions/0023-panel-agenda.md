@@ -20,7 +20,7 @@ A Agenda mobile do painel (`/panel/agenda`) tem topo fixo (título, semana, resu
 - Qualquer tela de altura cheia do painel reutiliza `--panel-header-height`; mudar a altura do header exige alterar só o valor no layout.
 - A linha do "agora" só se atualiza ao navegar ou recarregar.
 - Navegação sem limite aceita datas arbitrariamente distantes (a consulta é sempre de um único dia).
-- Na etapa 1 as reservas e o horário de funcionamento são mock; os dados reais entram na etapa 2.
+- A Agenda lê `Booking` e `BarbershopOpeningHour` reais (etapa 2), sempre pelo `barbershopId` do vínculo e sem e-mail do cliente.
 
 ## Alternativas consideradas
 

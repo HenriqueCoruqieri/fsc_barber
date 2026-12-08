@@ -24,6 +24,7 @@ import {
   getPanelInitials,
   type PanelDashboard,
 } from "../_lib/panel-dashboard"
+import capitalize from "../_lib/capitalize"
 import { db } from "../_lib/prisma"
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000
@@ -190,7 +191,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
     header: {
       firstName,
       roleLabel: PANEL_ROLE_LABELS[access.role],
-      todayLabel: todayLabel.charAt(0).toUpperCase() + todayLabel.slice(1),
+      todayLabel: capitalize(todayLabel),
     },
     status: { isOpen, hoursLabel, nextFreeTime },
     metrics: [

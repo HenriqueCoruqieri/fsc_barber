@@ -3,12 +3,12 @@ import { Badge } from "./ui/badge"
 import { cn } from "../_lib/utils"
 import {
   PANEL_AGENDA_BOOKING_STATUS,
-  type PanelAgenda,
+  type PanelAgendaBooking,
   type PanelAgendaBookingStatus,
 } from "../_lib/panel-agenda"
 
 interface PanelAgendaBookingItemProps {
-  booking: PanelAgenda["bookings"][number]
+  booking: PanelAgendaBooking
 }
 
 const cardClass: Record<PanelAgendaBookingStatus, string> = {
