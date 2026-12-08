@@ -1,10 +1,10 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import Header from "../_components/header"
-import ResetPasswordForm from "../_components/reset-password-form"
-import { Button } from "../_components/ui/button"
-import { getAuthTokenStatus } from "../_data/get-auth-token-status"
-import { AUTH_TOKEN_TYPES } from "../_constants/auth"
+import Header from "../../_components/header"
+import ResetPasswordForm from "../../_components/reset-password-form"
+import { Button } from "../../_components/ui/button"
+import { getAuthTokenStatus } from "../../_data/get-auth-token-status"
+import { AUTH_TOKEN_TYPES } from "../../_constants/auth"
 
 export const metadata: Metadata = {
   title: "Redefinir senha",

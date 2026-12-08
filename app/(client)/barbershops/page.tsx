@@ -1,8 +1,8 @@
-import BarbershopSearchResults from "../_components/barbershop-search-results"
-import Header from "../_components/header"
-import Search from "../_components/search"
-import SearchResultsStatus from "../_components/search-results-status"
-import { searchBarbershops } from "../_data/search-barbershops"
+import BarbershopSearchResults from "../../_components/barbershop-search-results"
+import Header from "../../_components/header"
+import Search from "../../_components/search"
+import SearchResultsStatus from "../../_components/search-results-status"
+import { searchBarbershops } from "../../_data/search-barbershops"
 
 interface BarbershopPageProps {
   searchParams: Promise<{

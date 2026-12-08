@@ -1,12 +1,12 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import Header from "../_components/header"
-import ResendVerificationButton from "../_components/resend-verification-button"
-import VerifyEmailConfirm from "../_components/verify-email-confirm"
-import { Button } from "../_components/ui/button"
-import { getAuthTokenStatus } from "../_data/get-auth-token-status"
-import { getEmailVerificationState } from "../_data/get-email-verification-status"
-import { AUTH_MESSAGES, AUTH_TOKEN_TYPES } from "../_constants/auth"
+import Header from "../../_components/header"
+import ResendVerificationButton from "../../_components/resend-verification-button"
+import VerifyEmailConfirm from "../../_components/verify-email-confirm"
+import { Button } from "../../_components/ui/button"
+import { getAuthTokenStatus } from "../../_data/get-auth-token-status"
+import { getEmailVerificationState } from "../../_data/get-email-verification-status"
+import { AUTH_MESSAGES, AUTH_TOKEN_TYPES } from "../../_constants/auth"
 
 export const metadata: Metadata = {
   title: "Confirmar e-mail",

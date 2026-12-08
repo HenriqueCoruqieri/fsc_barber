@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { Toaster } from "./_components/ui/sonner"
-import Footer from "./_components/footer"
 import AuthProvider from "./_providers/auth"
 
 const geistSans = Geist({
@@ -28,12 +27,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className="flex min-h-full flex-col">
-        <AuthProvider>
-          <div className="flex h-full flex-col">
-            <div className="flex-1">{children}</div>
-            <Footer />
-          </div>
-        </AuthProvider>
+        <AuthProvider>{children}</AuthProvider>
         <Toaster />
       </body>
     </html>

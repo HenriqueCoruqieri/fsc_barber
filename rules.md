@@ -44,7 +44,8 @@ app/
   api/          route handlers (ex.: api/auth)
   panel/        painel da barbearia (só membros; `layout.tsx` e páginas chamam `requirePanelMember()`)
   post-login/   redirecionamento pós-login (membro → /panel; senão `next` sanitizado)
-  <rota>/       páginas (barbershops, bookings, ...)
+  (client)/     route group das páginas de cliente (page, barbershops, bookings, forgot-password, reset-password, verify-email); `layout.tsx` com o Footer. Nova rota de cliente entra aqui (ADR 0020)
+  layout.tsx    root layout mínimo: html, body, AuthProvider e Toaster
 proxy.ts        (raiz) filtro otimista de `/panel/:path*` por token; não autoriza (ADR 0019)
 prisma/         schema, migrations, seed.ts, qa-session.ts (sessões de teste do QA), panel-link-member.ts (vínculo de membro do painel)
 docs/           documentação de consulta (decisões/ADRs etc.); índice em docs/README.md
@@ -64,7 +65,7 @@ Pastas com `_` são privadas (não viram rotas).
 - Validar com zod toda entrada vinda do cliente.
 - **Painel (ADR 0019):** toda página e action do painel chama `requirePanelMember()` (`app/_data/get-panel-access.ts`); o layout e o `proxy.ts` não bastam. O `barbershopId` das actions do painel vem do vínculo devolvido por ela, nunca do cliente. Nunca autorizar por `panelRole` (sessão/JWT, só para UI). Redirecionamento cujo destino vem do usuário (`next`, `callbackUrl`) passa pela sanitização do `/post-login`. Todo login (formulário e Google) termina em `/post-login?next=<pathname>`, com `next=/` nas rotas de `AUTH_TOKEN_PATHS` (`app/_constants/auth.ts`, fonte única); nunca duplicar essa lista.
 - **Busca e debounce:** um campo que só monta a query string (ex.: `Search`) usa input controlado, sem RHF/zod; zod continua obrigatório para entrada que chega ao servidor por action, e a página servidor normaliza os `searchParams`. Debounce só via `useDebouncedCallback` de `app/_hooks/use-debounced-callback.ts` (timer no handler, limpo por callback ref), nunca `useEffect` (ADR 0017).
-- Após mutações, chamar `revalidatePath` nas rotas afetadas.
+- Após mutações, chamar `revalidatePath` nas rotas afetadas. Com padrão de rota (`"/(client)/barbershops/[id]", "page"`) o caminho inclui o route group; paths literais (`"/"`, `"/bookings"`) não.
 - **Credenciais só por `${VAR}`**, nunca literais, em arquivos versionados (`.mcp.json`, configs, docs). Valores ficam em `.env` ou no ambiente do sistema (ex.: `NEON_API_KEY` via `setx`).
 - Não adicionar dependência sem registrar o motivo no relatório da etapa (o agente `docs` atualiza este arquivo).
 - Não adicionar comentários no código, caso seja necessário explicar detalhadamente uma ação ou decisão que foi tomada, acrescente o trecho no relatório que é gerado após finalizar o plano.

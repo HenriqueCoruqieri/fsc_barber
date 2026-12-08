@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
-import Header from "../_components/header"
-import ForgotPasswordForm from "../_components/forgot-password-form"
+import Header from "../../_components/header"
+import ForgotPasswordForm from "../../_components/forgot-password-form"
 
 export const metadata: Metadata = { title: "Esqueci minha senha" }
 

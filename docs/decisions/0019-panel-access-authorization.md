@@ -14,7 +14,7 @@ Com os vínculos `BarbershopMember` ([ADR 0018](0018-barbershop-member-roles.md)
 - **Proxy só otimista.** `proxy.ts` (matcher `/panel/:path*`) usa `getToken` e manda para `/` quem não tem token. Não checa papel nem vínculo: é um filtro barato, nunca a autorização.
 - **`panelRole` na sessão só para UI.** O callback `jwt` grava `token.panelRole` a partir do vínculo (`app/_lib/auth.ts:112-136`) e o `session` o expõe em `session.user.panelRole` (`app/_lib/auth.ts:145`), por exemplo para mostrar um link "Painel". Nenhuma autorização lê esse campo. A revogação do ADR 0014 e o fail-open ficam como estavam.
 - **`barbershopId` só do vínculo**, via `requirePanelMember()`; nunca do cliente.
-- **Redirecionamentos:** a Home redireciona membro `ok` para `/panel` (`app/page.tsx:38-39`); membro `unverified` permanece na Home com o aviso de verificação. `/post-login?next=` (`app/post-login/page.tsx`) leva membro `ok` a `/panel` e os demais ao `next` sanitizado (ou `/`).
+- **Redirecionamentos:** a Home redireciona membro `ok` para `/panel` (`app/(client)/page.tsx:38-39`); membro `unverified` permanece na Home com o aviso de verificação. `/post-login?next=` (`app/post-login/page.tsx`) leva membro `ok` a `/panel` e os demais ao `next` sanitizado (ou `/`).
 - **Sanitização do `next` (open redirect), em camadas** (`app/post-login/page.tsx:14-34`):
   1. usa só o primeiro valor se `next` vier repetido;
   2. rejeita vazio, caractere de controle (`\u0000-\u001F`, `\u007F`: TAB e quebras de linha são removidos pelo parser de URL e transformariam `/\t/evil.com` em `//evil.com`), valor que não começa com `/`, que começa com `//` ou que contém `\`;

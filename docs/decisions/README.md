@@ -48,3 +48,4 @@ Registro das decisões técnicas relevantes do projeto, uma por arquivo (`NNNN-<
 | [0017](0017-live-search-on-home.md) | Busca ao vivo na home por `searchParams` + `router.replace`, com debounce no handler | aceita | 2026-12-04 |
 | [0018](0018-barbershop-member-roles.md) | Papéis do painel por vínculo `BarbershopMember` (OWNER/BARBER), banco como fonte de verdade, vínculos por script | aceita | 2026-12-08 |
 | [0019](0019-panel-access-authorization.md) | Autorização do painel: guard no banco (`requirePanelMember`), proxy otimista, `panelRole` só para UI e `/post-login` com `next` sanitizado | aceita | 2026-12-08 |
+| [0020](0020-client-route-group.md) | Route group `(client)` para as páginas de cliente; root layout mínimo e rodapé só no layout do grupo | aceita | 2026-12-08 |

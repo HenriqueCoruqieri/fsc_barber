@@ -39,7 +39,7 @@ export const verifyEmail = async (
     }
 
     revalidatePath("/")
-    revalidatePath("/barbershops/[id]", "page")
+    revalidatePath("/(client)/barbershops/[id]", "page")
     return { success: true }
   } catch {
     return { error: AUTH_MESSAGES.ACTION_FAILED }
