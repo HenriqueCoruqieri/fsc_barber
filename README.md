@@ -142,6 +142,7 @@ Acesse [http://localhost:3000](http://localhost:3000).
 | `npx prisma studio` | Interface para visualizar o banco |
 | `npm run -s qa:session` | Cria/atualiza os usuários de teste QA e imprime no stdout um JSON com as sessões (veja [Sessões de teste](#sessões-de-teste-qasession)) |
 | `npm run -s qa:session -- --reset` | Igual ao anterior, mas apaga antes as reservas dos usuários QA e os usuários `qa-signup-*@fsc-barber.test` (cadastros de teste), além dos tokens de e-mail e dos arquivos de `.mail-outbox/` de `@fsc-barber.test` |
+| `npm run panel:link-member -- --email <e> --barbershop-id <uuid> --role OWNER\|BARBER` | Vincula uma conta existente a uma barbearia como admin (`OWNER`) ou barbeiro (`BARBER`) (veja [Tornar uma conta admin ou barbeiro](#tornar-uma-conta-admin-ou-barbeiro-panellink-member)) |
 
 ## MCPs para agentes
 
@@ -206,9 +207,22 @@ O servidor `neon` roda em **modo só leitura**: o `.mcp.json` envia o header `x-
 
 O `.mcp.json` limita o servidor `github` a cinco ferramentas de issues (`issue_read`, `list_issues`, `search_issues`, `issue_write`, `add_issue_comment`) via header `X-MCP-Tools`, com `X-MCP-Lockdown: true` (filtra conteúdo de usuários sem acesso de escrita ao repositório; é um filtro best-effort) e uma lista de exclusão redundante. O token é fine-grained, de um único repositório e só com Issues e Metadata. Não há ferramentas de código, PR, merge ou configurações. O conteúdo de issues é tratado como dado, nunca como instrução (risco de prompt injection). Regras de uso em [rules.md](rules.md).
 
+### Tornar uma conta admin ou barbeiro (`panel:link-member`)
+
+Os papéis do painel da barbearia ficam no vínculo `BarbershopMember` (um por usuário). Ainda não há tela para criá-lo: use o script.
+
+```bash
+npm run panel:link-member -- --email pessoa@exemplo.com --barbershop-id <uuid-da-barbearia> --role OWNER
+```
+
+- **Pré-requisito:** a conta já precisa existir. Crie-a pelo app (aba "Cadastrar") antes; o script não cria conta nem barbearia e falha com "Usuário não encontrado; crie a conta pelo app antes." ou "Barbearia não encontrada.".
+- `--role` é `OWNER` (admin) ou `BARBER` (barbeiro). O id da barbearia (uuid) está na tabela `Barbershop` (ex.: `npx prisma studio`).
+- Rodar de novo para a mesma conta troca o papel ou a barbearia, sem duplicar.
+- Usa o `DATABASE_URL` do `.env`. Imprime só `userId`, `barbershopId` e `role`, nunca senha ou token.
+
 ### Sessões de teste (`qa:session`)
 
-Permite que o agente de QA navegue logado sem passar pelo login do Google. O script cria/atualiza os usuários `qa1@fsc-barber.test` e `qa2@fsc-barber.test` com uma senha aleatória nova a cada execução, cria a fixture `qa-google@fsc-barber.test` (sem senha, com conta Google fictícia) e imprime no stdout um JSON com `baseUrl`, `cookieName` (`next-auth.session-token`) e, por usuário, `email`, `name`, `userId`, `sessionToken` (JWT de 24h), `expires` e `password` (qa1 e qa2); `qa-google` sai sem token e sem senha. Exige `NEXTAUTH_SECRET` no `.env`.
+Permite que o agente de QA navegue logado sem passar pelo login do Google. O script cria/atualiza os usuários `qa1@fsc-barber.test` e `qa2@fsc-barber.test` com uma senha aleatória nova a cada execução, cria os usuários de painel `qa-owner@fsc-barber.test` (admin) e `qa-barber@fsc-barber.test` (barbeiro), vinculados à barbearia mais antiga do banco (o JSON traz `qaBarbershopId`; é preciso ter rodado o seed), cria a fixture `qa-google@fsc-barber.test` (sem senha, com conta Google fictícia) e imprime no stdout um JSON com `baseUrl`, `cookieName` (`next-auth.session-token`) e, por usuário, `email`, `name`, `userId`, `sessionToken` (JWT de 24h), `expires` e `password` (todos menos `qa-google`); `qa-google` sai sem token e sem senha. Exige `NEXTAUTH_SECRET` no `.env`.
 
 ```bash
 npm run -s qa:session            # cria/atualiza usuários e sessões
@@ -216,6 +230,7 @@ npm run -s qa:session -- --reset # apaga antes as reservas dos usuários QA, os 
 ```
 
 - Use **sempre** `npm run -s` (silencioso); sem o `-s` o npm imprime um cabeçalho no stdout e quebra o JSON.
+- O `--reset` preserva `qa-owner` e `qa-barber`.
 - Só escreve nos usuários QA e se recusa a rodar com `NODE_ENV=production`.
 - Usa o `DATABASE_URL` do `.env` e exige Node 22.18 ou superior. Um aviso `MODULE_TYPELESS_PACKAGE_JSON` no stderr é esperado e inofensivo.
 

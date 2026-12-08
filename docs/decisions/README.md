@@ -46,3 +46,4 @@ Registro das decisões técnicas relevantes do projeto, uma por arquivo (`NNNN-<
 | [0015](0015-configurable-email-provider-resend-or-smtp.md) | Provedor de e-mail configurável (`EMAIL_PROVIDER`: outbox, Resend ou SMTP com Nodemailer) e caixa de saída local em dev | aceita | 2026-12-01 |
 | [0016](0016-booking-unique-per-barbershop.md) | Unicidade e disponibilidade de reserva por barbearia e horário (`@@unique([barbershopId, date])`, FK composta; provisória) | aceita | 2026-12-01 |
 | [0017](0017-live-search-on-home.md) | Busca ao vivo na home por `searchParams` + `router.replace`, com debounce no handler | aceita | 2026-12-04 |
+| [0018](0018-barbershop-member-roles.md) | Papéis do painel por vínculo `BarbershopMember` (OWNER/BARBER), banco como fonte de verdade, vínculos por script | aceita | 2026-12-08 |

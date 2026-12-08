@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "qa:session": "ts-node prisma/qa-session.ts",
+    "panel:link-member": "ts-node prisma/panel-link-member.ts",
     "prepare": "husky && prisma generate"
   },
   "prisma": {

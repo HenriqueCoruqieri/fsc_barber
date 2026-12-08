@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { BarbershopRole, PrismaClient } from "@prisma/client";
 import { hash } from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { readdir, unlink } from "node:fs/promises";
@@ -9,9 +9,19 @@ try {
   process.loadEnvFile();
 } catch {}
 
-const QA_USERS = [
+const QA_USERS: { email: string; name: string; role?: BarbershopRole }[] = [
   { email: "qa1@fsc-barber.test", name: "QA Tester 1" },
   { email: "qa2@fsc-barber.test", name: "QA Tester 2" },
+  {
+    email: "qa-owner@fsc-barber.test",
+    name: "QA Owner",
+    role: "OWNER",
+  },
+  {
+    email: "qa-barber@fsc-barber.test",
+    name: "QA Barber",
+    role: "BARBER",
+  },
 ];
 
 interface QaOutputUser {
@@ -70,6 +80,17 @@ async function main() {
   const prisma = new PrismaClient();
 
   try {
+    const qaBarbershop = await prisma.barbershop.findFirst({
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: { id: true },
+    });
+    if (!qaBarbershop) {
+      console.error(
+        "Nenhuma barbearia encontrada: rode o seed antes do qa:session.",
+      );
+      process.exit(1);
+    }
+
     const users = [];
     for (const qa of QA_USERS) {
       const password = `${randomBytes(12).toString("base64url")}a1`;
@@ -88,6 +109,17 @@ async function main() {
           emailVerified: new Date(),
         },
       });
+      if (qa.role) {
+        await prisma.barbershopMember.upsert({
+          where: { userId: user.id },
+          update: { barbershopId: qaBarbershop.id, role: qa.role },
+          create: {
+            userId: user.id,
+            barbershopId: qaBarbershop.id,
+            role: qa.role,
+          },
+        });
+      }
       users.push({ id: user.id, email: qa.email, name: qa.name, password });
     }
 
@@ -180,6 +212,7 @@ async function main() {
         {
           baseUrl: "http://localhost:3000",
           cookieName: "next-auth.session-token",
+          qaBarbershopId: qaBarbershop.id,
           users: output,
         },
         null,

@@ -38,18 +38,19 @@ model Session {
 }
 
 model User {
-  id                String    @id @default(cuid())
+  id                String            @id @default(cuid())
   name              String?
-  email             String?   @unique
-  emailVerified     DateTime? @map("email_verifield")
+  email             String?           @unique
+  emailVerified     DateTime?         @map("email_verifield")
   image             String?
   password          String?
   passwordChangedAt DateTime?
   accounts          Account[]
   sessions          Session[]
   bookings          Booking[]
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  barbershopMember  BarbershopMember?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 }
 
 model VerificationToken {
@@ -74,6 +75,24 @@ model Barbershop {
   updatedAt   DateTime            @updatedAt
   services    BarbershopService[]
   bookings    Booking[]
+  members     BarbershopMember[]
+}
+
+enum BarbershopRole {
+  OWNER
+  BARBER
+}
+
+model BarbershopMember {
+  id           String         @id @default(uuid())
+  userId       String         @unique
+  barbershopId String
+  role         BarbershopRole
+  createdAt    DateTime       @default(now())
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  barbershop   Barbershop     @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+
+  @@index([barbershopId])
 }
 
 model BarbershopService {
