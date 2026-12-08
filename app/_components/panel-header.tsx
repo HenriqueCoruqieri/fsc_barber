@@ -10,8 +10,8 @@ interface PanelHeaderProps {
 
 const PanelHeader = ({ shell }: PanelHeaderProps) => {
   return (
-    <header className="bg-card sticky top-0 z-40 border-b">
-      <div className="mx-auto flex w-full max-w-md items-center justify-between gap-3 p-5">
+    <header className="bg-card sticky top-0 z-40 h-(--panel-header-height) shrink-0 border-b">
+      <div className="mx-auto flex h-full w-full max-w-md items-center justify-between gap-3 px-5">
         <Link href={PANEL_HOME_PATH} className="min-w-0 shrink">
           <Image alt="FSC Barber" src="/logo.png" height={18} width={120} />
         </Link>

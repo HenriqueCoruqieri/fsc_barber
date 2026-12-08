@@ -11,7 +11,7 @@ const PanelLayout = async ({ children }: PanelLayoutProps) => {
   const shell = await getPanelShell(access)
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col [--panel-header-height:73px]">
       <PanelHeader shell={shell} />
       <main className="mx-auto w-full max-w-md flex-1">{children}</main>
     </div>

@@ -1,0 +1,87 @@
+import Link from "next/link"
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { Button } from "./ui/button"
+import { cn } from "../_lib/utils"
+import type { PanelAgenda } from "../_lib/panel-agenda"
+
+interface PanelAgendaHeaderProps {
+  agenda: PanelAgenda
+}
+
+const PanelAgendaHeader = ({ agenda }: PanelAgendaHeaderProps) => {
+  return (
+    <div className="shrink-0 px-4 pt-5">
+      <h1 className="text-xl font-bold">Agenda</h1>
+
+      <div className="mt-5 flex items-center justify-between">
+        <Button asChild variant="ghost" size="icon" className="size-10">
+          <Link
+            href={`?day=${agenda.previousWeekDay}`}
+            aria-label="Semana anterior"
+          >
+            <ChevronLeftIcon className="size-4" aria-hidden="true" />
+          </Link>
+        </Button>
+        <span className="text-[15px] font-semibold" aria-live="polite">
+          {agenda.monthLabel}
+        </span>
+        <Button asChild variant="ghost" size="icon" className="size-10">
+          <Link href={`?day=${agenda.nextWeekDay}`} aria-label="Próxima semana">
+            <ChevronRightIcon className="size-4" aria-hidden="true" />
+          </Link>
+        </Button>
+      </div>
+
+      <nav
+        aria-label="Dias da semana"
+        className="mt-2 grid grid-cols-7 gap-1.5"
+      >
+        {agenda.weekDays.map((weekDay) => (
+          <Link
+            key={weekDay.day}
+            href={`?day=${weekDay.day}`}
+            aria-current={weekDay.isSelected ? "date" : undefined}
+            aria-label={`${weekDay.weekdayName}, ${weekDay.dayNumber}${weekDay.isToday ? ", hoje" : ""}${weekDay.isClosed ? ", fechado" : ""}`}
+            className={cn(
+              "bg-card text-foreground focus-visible:outline-ring flex h-15 flex-col items-center justify-center gap-0.5 rounded-xl border outline-offset-2 focus-visible:outline-2",
+              weekDay.isToday && "border-primary",
+              weekDay.isSelected &&
+                "bg-primary border-primary text-primary-foreground",
+              weekDay.isClosed &&
+                (weekDay.isSelected ? "opacity-70" : "opacity-50"),
+            )}
+          >
+            <span
+              className={cn(
+                "text-[11px]",
+                weekDay.isSelected
+                  ? "text-primary-foreground"
+                  : "text-muted-foreground",
+              )}
+              aria-hidden="true"
+            >
+              {weekDay.weekdayLabel}
+            </span>
+            <span
+              className="text-base font-semibold tabular-nums"
+              aria-hidden="true"
+            >
+              {weekDay.dayNumber}
+            </span>
+          </Link>
+        ))}
+      </nav>
+
+      <div className="mt-5 mb-3 flex items-center justify-between gap-2">
+        <p className="text-muted-foreground min-w-0 truncate text-xs font-bold tracking-wider uppercase">
+          {agenda.summaryLabel}
+        </p>
+        <p className="text-muted-foreground shrink-0 text-xs tabular-nums">
+          {agenda.hoursLabel ?? "Fechado"}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+export default PanelAgendaHeader

@@ -1,7 +1,7 @@
 "use client"
 
+import Link from "next/link"
 import { CalendarCheckIcon, ScissorsIcon } from "lucide-react"
-import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 import PanelServiceRanking from "./panel-service-ranking"
@@ -65,15 +65,8 @@ const PanelDashboardTabs = ({
             </ul>
           </div>
         )}
-        <Button
-          variant="outline"
-          aria-disabled="true"
-          className="pointer-events-none mt-3 w-full opacity-60"
-        >
-          Ver agenda completa
-          <Badge variant="outline" className="text-[10px]">
-            Em breve
-          </Badge>
+        <Button asChild variant="outline" className="mt-3 w-full">
+          <Link href="/panel/agenda">Ver agenda completa</Link>
         </Button>
       </TabsContent>
 

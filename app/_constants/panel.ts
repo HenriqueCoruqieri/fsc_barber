@@ -46,8 +46,9 @@ export const PANEL_NAV_ITEMS: PanelNavItem[] = [
     group: "management",
     label: "Agenda",
     icon: "calendar",
+    href: "/panel/agenda",
     ownerOnly: false,
-    comingSoon: true,
+    comingSoon: false,
   },
   {
     id: "services",

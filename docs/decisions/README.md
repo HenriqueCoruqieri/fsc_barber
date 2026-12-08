@@ -51,3 +51,4 @@ Registro das decisões técnicas relevantes do projeto, uma por arquivo (`NNNN-<
 | [0020](0020-client-route-group.md) | Route group `(client)` para as páginas de cliente; root layout mínimo e rodapé só no layout do grupo | aceita | 2026-12-08 |
 | [0021](0021-booking-price-snapshot-duration-opening-hours.md) | Preço na reserva (`priceAtBooking`), duração do serviço (`durationMinutes`) e horário de funcionamento por dia (`BarbershopOpeningHour`, só leitura por ora) | aceita | 2026-12-09 |
 | [0022](0022-mobile-first-panel-dashboard.md) | Painel mobile first: dashboard com abas, áreas de scroll de 3,5 cards, `scrollbar-none` e gráficos em CSS sem biblioteca | aceita | 2026-12-09 |
+| [0023](0023-panel-agenda.md) | Agenda do painel: tela de altura cheia (`--panel-header-height`), dia por `?day=` sem limite e `scrollIntoViewOnMount` (cancelamento na etapa 4) | aceita | 2026-12-09 |
