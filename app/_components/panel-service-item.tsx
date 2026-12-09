@@ -8,9 +8,14 @@ import type { PanelService } from "../_lib/panel-services"
 interface PanelServiceItemProps {
   service: PanelService
   canManage: boolean
+  onEdit: (id: string, opener: HTMLElement) => void
 }
 
-const PanelServiceItem = ({ service, canManage }: PanelServiceItemProps) => {
+const PanelServiceItem = ({
+  service,
+  canManage,
+  onEdit,
+}: PanelServiceItemProps) => {
   const dimmed = !service.active && "opacity-60"
 
   return (
@@ -55,7 +60,7 @@ const PanelServiceItem = ({ service, canManage }: PanelServiceItemProps) => {
             <Button
               variant="outline"
               size="sm"
-              disabled
+              onClick={(event) => onEdit(service.id, event.currentTarget)}
               className="shrink-0"
               aria-label={`Editar ${service.name}`}
             >

@@ -1,10 +1,12 @@
 "use client"
 
-import { useState } from "react"
-import { ScissorsIcon, SearchIcon } from "lucide-react"
+import { useRef, useState } from "react"
+import { PlusIcon, ScissorsIcon, SearchIcon } from "lucide-react"
+import { Button } from "./ui/button"
 import { Input } from "./ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 import PanelServiceItem from "./panel-service-item"
+import PanelServiceSheet from "./panel-service-sheet"
 import {
   countPanelServicesByTab,
   filterPanelServices,
@@ -15,13 +17,31 @@ import {
 } from "../_lib/panel-services"
 
 interface PanelServicesListProps {
+  summaryLabel: string
   services: PanelService[]
   canManage: boolean
 }
 
-const PanelServicesList = ({ services, canManage }: PanelServicesListProps) => {
+const PanelServicesList = ({
+  summaryLabel,
+  services,
+  canManage,
+}: PanelServicesListProps) => {
   const [search, setSearch] = useState("")
+  const [sheet, setSheet] = useState({ open: false, key: 0, id: "new" })
+  const openerRef = useRef<HTMLElement | null>(null)
   const [tab, setTab] = useState<PanelServicesTab>("todos")
+
+  const selectedService =
+    services.find((service) => service.id === sheet.id) ?? null
+
+  const handleOpenSheet = (id: string, opener: HTMLElement) => {
+    openerRef.current = opener
+    setSheet((current) => ({ open: true, key: current.key + 1, id }))
+  }
+
+  const handleSheetOpenChange = (open: boolean) =>
+    setSheet((current) => ({ ...current, open }))
 
   const searched = filterPanelServices(services, search)
   const counts = countPanelServicesByTab(searched)
@@ -35,6 +55,21 @@ const PanelServicesList = ({ services, canManage }: PanelServicesListProps) => {
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold">Serviços e preços</h1>
+          <p className="text-muted-foreground mt-0.5 text-sm">{summaryLabel}</p>
+        </div>
+        {canManage && (
+          <Button
+            className="h-9 shrink-0"
+            onClick={(event) => handleOpenSheet("new", event.currentTarget)}
+          >
+            <PlusIcon aria-hidden="true" />
+            Novo
+          </Button>
+        )}
+      </div>
       <div className="relative">
         <SearchIcon
           className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
@@ -84,7 +119,11 @@ const PanelServicesList = ({ services, canManage }: PanelServicesListProps) => {
               <ul className="flex flex-col gap-3">
                 {visible.map((service) => (
                   <li key={service.id}>
-                    <PanelServiceItem service={service} canManage={canManage} />
+                    <PanelServiceItem
+                      service={service}
+                      canManage={canManage}
+                      onEdit={handleOpenSheet}
+                    />
                   </li>
                 ))}
               </ul>
@@ -92,6 +131,15 @@ const PanelServicesList = ({ services, canManage }: PanelServicesListProps) => {
           )}
         </TabsContent>
       </Tabs>
+      {canManage && (
+        <PanelServiceSheet
+          key={sheet.key}
+          service={selectedService}
+          open={sheet.open}
+          openerRef={openerRef}
+          onOpenChange={handleSheetOpenChange}
+        />
+      )}
     </div>
   )
 }

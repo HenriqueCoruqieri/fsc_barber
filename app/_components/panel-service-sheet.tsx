@@ -1,0 +1,375 @@
+"use client"
+
+import type { ReactNode, RefObject } from "react"
+import Link from "next/link"
+import { useForm, useWatch } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { InfoIcon } from "lucide-react"
+import PanelServiceImagePreview, {
+  PANEL_SERVICE_IMAGE_SUPPORT_ID,
+} from "./panel-service-image-preview"
+import { Alert, AlertDescription, AlertTitle } from "./ui/alert"
+import { Button } from "./ui/button"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  useFormField,
+} from "./ui/form"
+import { Input } from "./ui/input"
+import { Label } from "./ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./ui/select"
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "./ui/sheet"
+import { Switch } from "./ui/switch"
+import { Textarea } from "./ui/textarea"
+import { isAllowedImageUrl } from "../_lib/image-url"
+import {
+  PANEL_SERVICE_DEFAULT_DURATION,
+  PANEL_SERVICE_DURATION_OPTIONS,
+  panelServiceSchema,
+  type PanelServiceFormInput,
+} from "../_lib/panel-service-schemas"
+import {
+  formatPanelServiceBlockMessage,
+  type PanelService,
+} from "../_lib/panel-services"
+
+interface DescribedFormControlProps {
+  hintId: string
+  children: ReactNode
+}
+
+const DescribedFormControl = ({
+  hintId,
+  children,
+}: DescribedFormControlProps) => {
+  const { error, formMessageId } = useFormField()
+
+  return (
+    <FormControl
+      aria-describedby={error ? `${hintId} ${formMessageId}` : hintId}
+    >
+      {children}
+    </FormControl>
+  )
+}
+
+interface PanelServiceFormProps {
+  service: PanelService | null
+}
+
+const PanelServiceForm = ({ service }: PanelServiceFormProps) => {
+  const form = useForm<PanelServiceFormInput>({
+    resolver: zodResolver(panelServiceSchema),
+    mode: "onTouched",
+    defaultValues: service
+      ? {
+          name: service.name,
+          description: service.description,
+          price: service.priceInput,
+          durationMinutes: String(service.durationMinutes),
+          imageUrl: service.imageUrl ?? "",
+          active: service.active,
+        }
+      : {
+          name: "",
+          description: "",
+          price: "",
+          durationMinutes: PANEL_SERVICE_DEFAULT_DURATION,
+          imageUrl: "",
+          active: true,
+        },
+  })
+
+  const imageUrl = useWatch({ control: form.control, name: "imageUrl" }).trim()
+  const futureBookingsCount = service?.futureBookingsCount ?? 0
+  const isBlocked = Boolean(service?.active) && futureBookingsCount > 0
+
+  return (
+    <Form {...form}>
+      <form
+        noValidate
+        onSubmit={(event) => event.preventDefault()}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        <SheetHeader className="shrink-0 border-b p-4">
+          <SheetTitle className="text-lg font-semibold">
+            {service ? "Editar serviço" : "Novo serviço"}
+          </SheetTitle>
+          <SheetDescription className="text-[13px]">
+            Alterações aparecem para o cliente na hora
+          </SheetDescription>
+        </SheetHeader>
+        <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <fieldset className="m-0 flex min-w-0 flex-col gap-5 border-0 p-4">
+            <div className="flex flex-col gap-3">
+              <PanelServiceImagePreview
+                key={imageUrl}
+                url={imageUrl}
+                valid={imageUrl.length <= 500 && isAllowedImageUrl(imageUrl)}
+              />
+              <FormField
+                control={form.control}
+                name="imageUrl"
+                render={({ field }) => (
+                  <FormItem className="gap-2">
+                    <FormLabel className="text-sm font-medium">
+                      URL da imagem (opcional)
+                    </FormLabel>
+                    <DescribedFormControl
+                      hintId={PANEL_SERVICE_IMAGE_SUPPORT_ID}
+                    >
+                      <Input
+                        {...field}
+                        type="text"
+                        inputMode="url"
+                        autoComplete="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        placeholder="https://utfs.io/f/..."
+                      />
+                    </DescribedFormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem className="gap-2">
+                  <FormLabel className="text-sm font-medium">Nome</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      autoComplete="off"
+                      placeholder="Ex.: Corte de cabelo"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem className="gap-2">
+                  <FormLabel className="text-sm font-medium">
+                    Descrição
+                  </FormLabel>
+                  <FormControl>
+                    <Textarea
+                      {...field}
+                      rows={3}
+                      className="min-h-20 resize-none"
+                      placeholder="Descreva o serviço em poucas palavras"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="grid grid-cols-2 items-start gap-3">
+              <FormField
+                control={form.control}
+                name="price"
+                render={({ field }) => (
+                  <FormItem className="min-w-0 gap-2">
+                    <FormLabel className="text-sm font-medium">
+                      Preço (R$)
+                    </FormLabel>
+                    <div className="relative">
+                      <span
+                        className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm"
+                        aria-hidden="true"
+                      >
+                        R$
+                      </span>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          inputMode="decimal"
+                          autoComplete="off"
+                          placeholder="0,00"
+                          className="pl-9 tabular-nums"
+                        />
+                      </FormControl>
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="durationMinutes"
+                render={({ field }) => (
+                  <FormItem className="min-w-0 gap-2">
+                    <FormLabel className="text-sm font-medium">
+                      Duração
+                    </FormLabel>
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      name={field.name}
+                    >
+                      <DescribedFormControl hintId="service-duration-hint">
+                        <SelectTrigger
+                          className="w-full"
+                          onBlur={field.onBlur}
+                          ref={field.ref}
+                        >
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                      </DescribedFormControl>
+                      <SelectContent position="popper">
+                        {PANEL_SERVICE_DURATION_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <p
+              id="service-duration-hint"
+              className="text-muted-foreground -mt-2 text-xs leading-relaxed"
+            >
+              A duração aparece na agenda do painel; em breve definirá os
+              horários ocupados.
+            </p>
+            <FormField
+              control={form.control}
+              name="active"
+              render={({ field }) => (
+                <div className="flex flex-col gap-3">
+                  <div className="bg-muted flex items-center gap-3 rounded-xl p-3.5">
+                    <div className="min-w-0 flex-1">
+                      <Label
+                        htmlFor="service-active"
+                        className="text-sm font-medium"
+                      >
+                        Serviço ativo
+                      </Label>
+                      <p
+                        id="service-active-help"
+                        className="text-muted-foreground mt-0.5 text-xs"
+                      >
+                        Quando desativado, some do app do cliente
+                      </p>
+                    </div>
+                    <Switch
+                      id="service-active"
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      disabled={isBlocked}
+                      aria-describedby={
+                        isBlocked
+                          ? "service-block-alert"
+                          : "service-active-help"
+                      }
+                      className="shrink-0"
+                    />
+                  </div>
+                  {isBlocked && (
+                    <Alert
+                      role="status"
+                      id="service-block-alert"
+                      className="flex-col"
+                    >
+                      <InfoIcon aria-hidden="true" />
+                      <AlertTitle>Desativação bloqueada</AlertTitle>
+                      <AlertDescription>
+                        {formatPanelServiceBlockMessage(futureBookingsCount)}
+                        <Link
+                          href={
+                            service?.nextBookingDay
+                              ? `/panel/agenda?day=${service.nextBookingDay}`
+                              : "/panel/agenda"
+                          }
+                          className="outline-ring mt-1.5 block rounded-sm font-medium focus-visible:outline-2"
+                        >
+                          Ver na Agenda
+                        </Link>
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                </div>
+              )}
+            />
+          </fieldset>
+        </div>
+        <SheetFooter className="mt-0 shrink-0 border-t p-4">
+          <div className="grid grid-cols-2 gap-2">
+            <SheetClose asChild>
+              <Button
+                type="button"
+                variant="outline"
+                className="col-span-2 h-10"
+              >
+                Cancelar
+              </Button>
+            </SheetClose>
+          </div>
+        </SheetFooter>
+      </form>
+    </Form>
+  )
+}
+
+interface PanelServiceSheetProps {
+  service: PanelService | null
+  open: boolean
+  openerRef: RefObject<HTMLElement | null>
+  onOpenChange: (open: boolean) => void
+}
+
+const PanelServiceSheet = ({
+  service,
+  open,
+  openerRef,
+  onOpenChange,
+}: PanelServiceSheetProps) => {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="bottom"
+        showCloseButton={false}
+        onCloseAutoFocus={(event) => {
+          const opener = openerRef.current
+          if (opener?.isConnected) {
+            event.preventDefault()
+            opener.focus()
+          }
+        }}
+        className="mx-auto max-h-[92dvh] w-full max-w-md gap-0 rounded-t-2xl p-0"
+      >
+        <PanelServiceForm service={service} />
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+export default PanelServiceSheet

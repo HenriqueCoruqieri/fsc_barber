@@ -71,3 +71,8 @@ export const buildPanelServicesSummary = (
     : null
   return `${count} · ticket médio ${average === null ? "—" : formatPanelPrice(average)}`
 }
+
+export const formatPanelServiceBlockMessage = (count: number) =>
+  count === 1
+    ? "Este serviço tem 1 reserva futura. Cancele-a na Agenda para desativá-lo."
+    : `Este serviço tem ${count} reservas futuras. Cancele-as na Agenda para desativá-lo.`
