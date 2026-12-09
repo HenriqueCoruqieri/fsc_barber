@@ -67,3 +67,9 @@ export const requirePanelMember = async () => {
   if (access.status !== "ok") redirect("/")
   return access
 }
+
+export const requireOwner = async () => {
+  const access = await requirePanelMember()
+  if (access.role !== "OWNER") redirect("/panel")
+  return access
+}

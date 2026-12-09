@@ -125,8 +125,9 @@ export const PANEL_NAV_ITEMS: PanelNavItem[] = [
     group: "management",
     label: "Barbearia",
     icon: "store",
+    href: "/panel/barbershop",
     ownerOnly: true,
-    comingSoon: true,
+    comingSoon: false,
   },
   {
     id: "subscription",
