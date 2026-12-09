@@ -9,6 +9,7 @@ export type AuthEmailResult = "sent" | "rate_limited" | "failed"
 const LINK_PATHS: Record<AuthTokenType, string> = {
   verify: "/verify-email",
   reset: "/reset-password",
+  setup: "/set-password",
 }
 
 const dispatchAuthEmail = async (

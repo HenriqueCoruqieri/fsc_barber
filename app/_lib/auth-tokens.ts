@@ -18,7 +18,7 @@ const REVOKED_AT = new Date(0)
 const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex")
 
-const buildIdentifier = (type: AuthTokenType, email: string) =>
+export const buildIdentifier = (type: AuthTokenType, email: string) =>
   `${type}:${email.trim().toLowerCase()}`
 
 export const createAuthToken = async (

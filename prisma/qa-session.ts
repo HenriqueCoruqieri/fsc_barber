@@ -9,18 +9,25 @@ try {
   process.loadEnvFile();
 } catch {}
 
-const QA_USERS: { email: string; name: string; role?: BarbershopRole }[] = [
+const QA_USERS: {
+  email: string;
+  name: string;
+  role?: BarbershopRole;
+  phone?: string;
+}[] = [
   { email: "qa1@fsc-barber.test", name: "QA Tester 1" },
   { email: "qa2@fsc-barber.test", name: "QA Tester 2" },
   {
     email: "qa-owner@fsc-barber.test",
     name: "QA Owner",
     role: "OWNER",
+    phone: "(11) 91111-1111",
   },
   {
     email: "qa-barber@fsc-barber.test",
     name: "QA Barber",
     role: "BARBER",
+    phone: "(11) 92222-2222",
   },
 ];
 
@@ -40,6 +47,7 @@ const QA_GOOGLE = {
 };
 
 const SIGNUP_EMAIL_PREFIX = "qa-signup-";
+const INVITE_EMAIL_PREFIX = "qa-invite-";
 const EMAIL_DOMAIN = "@fsc-barber.test";
 const SESSION_MAX_AGE_SECONDS = 24 * 60 * 60;
 const BCRYPT_COST = 10;
@@ -307,11 +315,16 @@ async function main() {
       if (qa.role) {
         await prisma.barbershopMember.upsert({
           where: { userId: user.id },
-          update: { barbershopId: QA_BARBERSHOP_ID, role: qa.role },
+          update: {
+            barbershopId: QA_BARBERSHOP_ID,
+            role: qa.role,
+            ...(reset ? { phone: qa.phone } : {}),
+          },
           create: {
             userId: user.id,
             barbershopId: QA_BARBERSHOP_ID,
             role: qa.role,
+            phone: qa.phone,
           },
         });
       }
@@ -350,15 +363,43 @@ async function main() {
       });
       const signupIds = signupUsers.map((user) => user.id);
 
+      const inviteUsers = await prisma.user.findMany({
+        where: {
+          email: { startsWith: INVITE_EMAIL_PREFIX, endsWith: EMAIL_DOMAIN },
+        },
+        select: { id: true },
+      });
+      const inviteIds = inviteUsers.map((user) => user.id);
+
       const { count } = await prisma.booking.deleteMany({
-        where: { userId: { in: [...qaUserIds, ...signupIds] } },
+        where: {
+          userId: { in: [...qaUserIds, ...signupIds, ...inviteIds] },
+        },
       });
       console.error(`Reservas dos usuários QA removidas: ${count}`);
 
       const { count: removedUsers } = await prisma.user.deleteMany({
-        where: { id: { in: signupIds } },
+        where: { id: { in: [...signupIds, ...inviteIds] } },
       });
-      console.error(`Usuários qa-signup removidos: ${removedUsers}`);
+      console.error(
+        `Usuários qa-signup e qa-invite removidos: ${removedUsers}`,
+      );
+
+      const baseMemberIds = users
+        .filter((user) =>
+          QA_USERS.some((qa) => qa.email === user.email && qa.role),
+        )
+        .map((user) => user.id);
+      const { count: removedMembers } =
+        await prisma.barbershopMember.deleteMany({
+          where: {
+            barbershopId: QA_BARBERSHOP_ID,
+            userId: { notIn: baseMemberIds },
+          },
+        });
+      console.error(
+        `Vínculos extras da Barbearia QA removidos: ${removedMembers}`,
+      );
 
       const { count: removedTokens } =
         await prisma.verificationToken.deleteMany({

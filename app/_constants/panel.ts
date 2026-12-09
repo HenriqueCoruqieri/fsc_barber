@@ -138,8 +138,9 @@ export const PANEL_NAV_ITEMS: PanelNavItem[] = [
     group: "management",
     label: "Barbeiros",
     icon: "users",
+    href: "/panel/team",
     ownerOnly: true,
-    comingSoon: true,
+    comingSoon: false,
   },
   {
     id: "barbershop",

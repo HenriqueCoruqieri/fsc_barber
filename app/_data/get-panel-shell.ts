@@ -25,7 +25,14 @@ export const getPanelShell = async (
   const displayName = name || email || "Usuário"
 
   const barberCount = await db.barbershopMember.count({
-    where: { barbershopId: access.barbershopId, role: "BARBER" },
+    where: {
+      barbershopId: access.barbershopId,
+      role: "BARBER",
+      OR: [
+        { user: { password: { not: null } } },
+        { user: { accounts: { some: {} } } },
+      ],
+    },
   })
 
   return {

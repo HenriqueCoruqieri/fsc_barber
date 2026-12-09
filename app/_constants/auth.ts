@@ -29,11 +29,13 @@ export const AUTH_MESSAGES = {
 export const AUTH_TOKEN_TYPES = {
   VERIFY: "verify",
   RESET: "reset",
+  SETUP: "setup",
 } as const
 
 export const AUTH_TOKEN_TTL_MS = {
   verify: 24 * 60 * 60 * 1000,
   reset: 60 * 60 * 1000,
+  setup: 5 * 24 * 60 * 60 * 1000,
 } as const
 
 export const AUTH_TOKEN_RATE_LIMIT = {
