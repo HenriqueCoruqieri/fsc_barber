@@ -1,0 +1,1 @@
+cat node_modules/commit-msg-linter/commit-msg-linter.js | node --input-type=commonjs
