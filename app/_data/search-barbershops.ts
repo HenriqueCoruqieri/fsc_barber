@@ -25,6 +25,7 @@ export const searchBarbershops = async ({
           {
             services: {
               some: {
+                active: true,
                 name: {
                   contains: service,
                   mode: "insensitive" as const,

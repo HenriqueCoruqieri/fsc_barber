@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache"
 import { getServerSession } from "next-auth"
-import type { Prisma } from "@prisma/client"
 import { z } from "zod"
 import { db } from "../_lib/prisma"
 import { authOptions } from "../_lib/auth"
@@ -66,28 +65,30 @@ export const createBooking = async (
     return fail(BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE)
   }
 
-  let barbershopId: string
-  let priceAtBooking: Prisma.Decimal
   try {
-    const service = await db.barbershopService.findUnique({
-      where: { id: serviceId },
-      select: { barbershopId: true, price: true },
-    })
-    if (!service) {
-      return fail(BOOKING_ERROR_CODES.SERVICE_NOT_FOUND)
-    }
-    barbershopId = service.barbershopId
-    priceAtBooking = service.price
-  } catch (error) {
-    console.error("createBooking service lookup failed", error)
-    return fail(BOOKING_ERROR_CODES.UNKNOWN)
-  }
-
-  try {
-    await db.booking.create({
-      data: { serviceId, barbershopId, date, userId, priceAtBooking },
-      select: { id: true },
-    })
+    const failure = await db.$transaction(
+      async (tx): Promise<BookingErrorCode | null> => {
+        await tx.$queryRaw`SELECT 1 FROM "BarbershopService" WHERE "id" = ${serviceId} FOR SHARE`
+        const service = await tx.barbershopService.findUnique({
+          where: { id: serviceId },
+          select: { barbershopId: true, price: true, active: true },
+        })
+        if (!service) return BOOKING_ERROR_CODES.SERVICE_NOT_FOUND
+        if (!service.active) return BOOKING_ERROR_CODES.SERVICE_UNAVAILABLE
+        await tx.booking.create({
+          data: {
+            serviceId,
+            barbershopId: service.barbershopId,
+            date,
+            userId,
+            priceAtBooking: service.price,
+          },
+          select: { id: true },
+        })
+        return null
+      },
+    )
+    if (failure) return fail(failure)
   } catch (error) {
     if (isSlotTakenError(error)) {
       return fail(BOOKING_ERROR_CODES.SLOT_TAKEN)

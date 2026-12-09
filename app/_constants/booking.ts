@@ -11,6 +11,7 @@ export const BOOKING_ERROR_CODES = {
   OUTSIDE_SCHEDULE: "OUTSIDE_SCHEDULE",
   SLOT_TAKEN: "SLOT_TAKEN",
   SERVICE_NOT_FOUND: "SERVICE_NOT_FOUND",
+  SERVICE_UNAVAILABLE: "SERVICE_UNAVAILABLE",
   UNKNOWN: "UNKNOWN",
 } as const
 
@@ -25,6 +26,7 @@ export const BOOKING_MESSAGES: Record<BookingErrorCode, string> = {
   OUTSIDE_SCHEDULE: "Horário fora do funcionamento da barbearia.",
   SLOT_TAKEN: "Este horário acabou de ser reservado. Escolha outro horário.",
   SERVICE_NOT_FOUND: "Serviço não encontrado.",
+  SERVICE_UNAVAILABLE: "Este serviço não está mais disponível.",
   UNKNOWN: "Erro ao criar reserva",
 }
 

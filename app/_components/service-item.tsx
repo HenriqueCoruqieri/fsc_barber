@@ -164,6 +164,11 @@ const ServiceItem = ({
           router.refresh()
           return
         }
+        if (result.code === BOOKING_ERROR_CODES.SERVICE_UNAVAILABLE) {
+          handleBookingSheetOpenChange()
+          router.refresh()
+          return
+        }
         if (!RELOAD_TIMES_CODES.includes(result.code)) return
         if (!isSelectedDay(daySnapshot)) return
         setSelectedTime(undefined)

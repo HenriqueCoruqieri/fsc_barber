@@ -3,6 +3,7 @@
 ## RN-BU-01 — Busca de barbearias
 
 - **Escopo da consulta:** `title` filtra por `Barbershop.name` (contém, sem diferenciar maiúsculas de minúsculas); `service` (atalhos de categoria, só em `/barbershops`) filtra pelos nomes dos serviços. Os dois são combinados com `OR`; sem termo, lista todas (`app/_data/search-barbershops.ts:12-41`).
+- **Só serviços ativos:** o filtro por `service` usa `services.some` com `active: true`, então uma barbearia que só tem o serviço procurado inativo não é encontrada; a busca por título não muda (`app/_data/search-barbershops.ts:25-35`).
 - **Só por nome na busca digitada:** o texto do campo vira `title`; não busca em nomes de serviços (`app/_components/search.tsx:28,57`).
 - **Normalização no servidor:** `title` (array vira o primeiro item) passa por `trim` na página (`app/(client)/page.tsx:28-29,34`; `app/(client)/barbershops/page.tsx:14-19`).
 - **Busca ao vivo na home:** digitar agenda a busca com debounce de 300 ms (`app/_components/search.tsx:10,34-37,45-48`); ao disparar, faz `router.replace` para `/?title=<termo>` com `scroll: false` (`app/_components/search.tsx:23-32`). Não há navegação se o termo (após `trim`) for igual ao último aplicado (`app/_components/search.tsx:25`).

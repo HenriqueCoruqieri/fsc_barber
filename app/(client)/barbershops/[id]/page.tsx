@@ -23,7 +23,7 @@ const BarbershopPage = async ({ params }: BarbershopPageProps) => {
       id,
     },
     include: {
-      services: true,
+      services: { where: { active: true }, orderBy: { name: "asc" } },
     },
   })
 

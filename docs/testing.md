@@ -144,6 +144,10 @@ As tabelas de domínio (`"User"`, `"Booking"`, `"BarbershopService"`, `"Barbersh
 - Dashboard (Barbearia QA): "Serviços ativos" = 6 e o ranking lista os 7, com o selo "Inativo" no inativo. Agenda: o domingo da semana aparece fechado (RN-PA-42).
 - Imagem opcional: `/barbershops/<outra barbearia>` e `/bookings` do `qa2` continuam renderizando as imagens; reserva de serviço sem imagem mostra o fallback do avatar, sem erro no console.
 - `qa:session -- --reset`: restaura o catálogo-base da Barbearia QA (7 serviços, 1 inativo); rodar de novo não duplica nada.
+- Página pública e inativos (RN-AG-14, RN-BU-01): `/barbershops/<qaBarbershopId>` mostra só os 6 serviços ativos, em ordem alfabética; "Relaxamento capilar" (inativo) não aparece. Serviço sem imagem (criado pelo OWNER na etapa 5) mostra o placeholder.
+- Busca por serviço: pelo nome do serviço inativo ("Relaxamento"), a Barbearia QA não aparece (a menos que outra regra a encontre); "Barbearia QA" (título) a encontra.
+- Reserva de serviço ativo como `qa1` continua igual (toast "Reserva concluída!", `priceAtBooking` gravado no Neon; horário ocupado dá "Este horário acabou de ser reservado...").
+- Recusa de serviço inativo (RN-AG-13/15): antes da etapa 5 não há UI para desativar, então só por leitura de código (`active` checado na transação sob `FOR SHARE`). E2E na etapa 5: Sheet de reserva aberto em outra aba, o OWNER desativa o serviço, `qa1` confirma e vê o toast "Este serviço não está mais disponível.", o Sheet fecha, o serviço some e o Neon não ganha reserva.
 
 **Sempre**
 - `get_errors` do next-devtools sem erros novos.
