@@ -24,7 +24,7 @@ A Agenda mobile do painel (`/panel/agenda`) tem topo fixo (título, semana, resu
 - Navegação sem limite aceita datas arbitrariamente distantes (a consulta é sempre de um único dia).
 - A Agenda lê `Booking` e `BarbershopOpeningHour` reais (etapa 2), sempre pelo `barbershopId` do vínculo e sem e-mail do cliente.
 - Cancelar apaga a reserva sem rastro; quem precisar de histórico ou de aviso ao cliente depende de planos futuros.
-- Toda nova action do painel segue a convenção acima (código em vez de redirect).
+- Toda nova action do painel segue a convenção acima (código em vez de redirect). Nota: o padrão passou a ser `getPanelActionAccess({ ownerOnly })` (ADR 0024), que encapsula a sessão e o papel do banco; `cancelPanelBooking` foi refatorado para ele sem mudar o comportamento.
 
 ## Alternativas consideradas
 

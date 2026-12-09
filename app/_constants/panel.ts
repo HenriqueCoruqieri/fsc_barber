@@ -26,6 +26,38 @@ export const PANEL_CANCEL_BOOKING_MESSAGES = {
   UNKNOWN: "Erro ao cancelar reserva. Tente novamente",
 } satisfies Record<PanelCancelBookingErrorCode | "SUCCESS" | "UNKNOWN", string>
 
+export const PANEL_SERVICE_ERROR_CODES = {
+  UNAUTHENTICATED: "UNAUTHENTICATED",
+  FORBIDDEN: "FORBIDDEN",
+  INVALID: "INVALID",
+  NOT_FOUND: "NOT_FOUND",
+  DUPLICATE_NAME: "DUPLICATE_NAME",
+  HAS_FUTURE_BOOKINGS: "HAS_FUTURE_BOOKINGS",
+} as const
+
+export type PanelServiceErrorCode =
+  (typeof PANEL_SERVICE_ERROR_CODES)[keyof typeof PANEL_SERVICE_ERROR_CODES]
+
+export type PanelServiceActionResult =
+  | { ok: true }
+  | { ok: false; code: PanelServiceErrorCode; futureBookingsCount?: number }
+
+export const formatPanelServiceFutureBookingsMessage = (count: number) =>
+  count === 1
+    ? "Este serviço tem 1 reserva futura. Cancele-a na Agenda antes de desativar."
+    : `Este serviço tem ${count} reservas futuras. Cancele-as na Agenda antes de desativar.`
+
+export const PANEL_SERVICE_MESSAGES = {
+  CREATED: "Serviço criado!",
+  UPDATED: "Serviço atualizado!",
+  UNAUTHENTICATED: "Sua sessão expirou. Entre novamente.",
+  FORBIDDEN: "Você não tem permissão para gerenciar serviços.",
+  INVALID: "Dados do serviço inválidos.",
+  NOT_FOUND: "Serviço não encontrado.",
+  DUPLICATE_NAME: "Já existe um serviço com esse nome.",
+  UNKNOWN: "Erro ao salvar serviço. Tente novamente",
+} as const
+
 export const PANEL_NAV_GROUP_LABELS = {
   management: "Gestão",
   account: "Conta",

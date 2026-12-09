@@ -40,6 +40,28 @@ export const getPanelAccess = cache(async (): Promise<PanelAccess> => {
   }
 })
 
+export type PanelActionAccess =
+  | { ok: true; access: Exclude<PanelAccess, { status: "none" }> }
+  | { ok: false; code: "UNAUTHENTICATED" | "FORBIDDEN" }
+
+interface PanelActionAccessOptions {
+  ownerOnly?: boolean
+}
+
+export const getPanelActionAccess = async ({
+  ownerOnly = false,
+}: PanelActionAccessOptions = {}): Promise<PanelActionAccess> => {
+  const session = await getSession()
+  const userId = (session?.user as { id?: string } | undefined)?.id
+  if (!userId) return { ok: false, code: "UNAUTHENTICATED" }
+
+  const access = await getPanelAccess()
+  if (access.status !== "ok" || (ownerOnly && access.role !== "OWNER")) {
+    return { ok: false, code: "FORBIDDEN" }
+  }
+  return { ok: true, access }
+}
+
 export const requirePanelMember = async () => {
   const access = await getPanelAccess()
   if (access.status !== "ok") redirect("/")

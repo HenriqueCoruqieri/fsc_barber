@@ -96,11 +96,15 @@ export const panelServiceSchema = z.object({
 
 export type PanelServiceFormInput = z.infer<typeof panelServiceSchema>
 
-export const toPanelServiceData = (parsed: PanelServiceFormInput) => ({
-  name: parsed.name,
-  description: parsed.description,
-  priceInCents: parsePanelServicePriceToCents(parsed.price) ?? 0,
-  durationMinutes: Number(parsed.durationMinutes),
-  imageUrl: parsed.imageUrl === "" ? null : parsed.imageUrl,
-  active: parsed.active,
-})
+export const toPanelServiceData = (parsed: PanelServiceFormInput) => {
+  const priceInCents = parsePanelServicePriceToCents(parsed.price)
+  if (priceInCents === null) throw new Error("Invalid service price")
+  return {
+    name: parsed.name,
+    description: parsed.description,
+    priceInCents,
+    durationMinutes: Number(parsed.durationMinutes),
+    imageUrl: parsed.imageUrl === "" ? null : parsed.imageUrl,
+    active: parsed.active,
+  }
+}

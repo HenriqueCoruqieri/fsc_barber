@@ -1,11 +1,9 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { getServerSession } from "next-auth"
 import { z } from "zod"
-import { authOptions } from "../_lib/auth"
 import { db } from "../_lib/prisma"
-import { getPanelAccess } from "../_data/get-panel-access"
+import { getPanelActionAccess } from "../_data/get-panel-access"
 import {
   PANEL_CANCEL_BOOKING_ERROR_CODES,
   type PanelCancelBookingErrorCode,
@@ -20,16 +18,11 @@ type CancelPanelBookingResult =
 export const cancelPanelBooking = async (
   bookingId: string,
 ): Promise<CancelPanelBookingResult> => {
-  const session = await getServerSession(authOptions)
-  const userId = (session?.user as { id?: string } | undefined)?.id
-  if (!userId) {
-    return { ok: false, code: PANEL_CANCEL_BOOKING_ERROR_CODES.UNAUTHENTICATED }
+  const result = await getPanelActionAccess({ ownerOnly: true })
+  if (!result.ok) {
+    return { ok: false, code: PANEL_CANCEL_BOOKING_ERROR_CODES[result.code] }
   }
-
-  const access = await getPanelAccess()
-  if (access.status !== "ok" || access.role !== "OWNER") {
-    return { ok: false, code: PANEL_CANCEL_BOOKING_ERROR_CODES.FORBIDDEN }
-  }
+  const { access } = result
 
   const parsed = bookingIdSchema.safeParse(bookingId)
   if (!parsed.success) {
