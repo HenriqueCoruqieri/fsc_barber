@@ -4,7 +4,15 @@ import { useState } from "react"
 import { flushSync } from "react-dom"
 import { useForm, type FieldErrors, type FieldPath } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { CalendarOffIcon, ClockIcon, ExternalLinkIcon } from "lucide-react"
+import {
+  CalendarOffIcon,
+  ClockIcon,
+  ExternalLinkIcon,
+  Loader2Icon,
+} from "lucide-react"
+import { toast } from "sonner"
+import { updatePanelBarbershopSettings } from "../_actions/update-panel-barbershop-settings"
+import { PANEL_BARBERSHOP_MESSAGES } from "../_constants/panel"
 import PanelBarbershopDataFields from "./panel-barbershop-data-fields"
 import PanelBarbershopHoursFields from "./panel-barbershop-hours-fields"
 import PanelBarbershopSoonCard from "./panel-barbershop-soon-card"
@@ -15,7 +23,11 @@ import {
   panelBarbershopSettingsSchema,
   type PanelBarbershopFormInput,
 } from "../_lib/panel-barbershop-schemas"
-import type { PanelBarbershopSettings } from "../_lib/panel-barbershop-settings"
+import {
+  formatPanelPhone,
+  normalizePanelPhoneDigits,
+  type PanelBarbershopSettings,
+} from "../_lib/panel-barbershop-settings"
 
 type PanelBarbershopTab = "dados" | "horarios" | "regras" | "fechados"
 
@@ -27,6 +39,7 @@ interface PanelBarbershopFormProps {
 
 const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
   const [tab, setTab] = useState<PanelBarbershopTab>("dados")
+  const [isPending, setIsPending] = useState(false)
   const form = useForm<PanelBarbershopFormInput>({
     resolver: zodResolver(panelBarbershopSettingsSchema),
     mode: "onTouched",
@@ -81,11 +94,35 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
     form.setFocus(field)
   }
 
+  const handleValid = async (values: PanelBarbershopFormInput) => {
+    setIsPending(true)
+    try {
+      const result = await updatePanelBarbershopSettings(values)
+      if (!result.ok) {
+        toast.error(PANEL_BARBERSHOP_MESSAGES[result.code])
+        return
+      }
+      toast.success(PANEL_BARBERSHOP_MESSAGES.UPDATED)
+      form.reset({
+        ...values,
+        phones: values.phones.map((phone) => ({
+          value: formatPanelPhone(normalizePanelPhoneDigits(phone.value)),
+        })),
+      })
+    } catch (error) {
+      console.error(error)
+      toast.error(PANEL_BARBERSHOP_MESSAGES.UNKNOWN)
+    } finally {
+      setIsPending(false)
+    }
+  }
+
   return (
     <Form {...form}>
       <form
         noValidate
-        onSubmit={form.handleSubmit(() => undefined, showFirstErrorTab)}
+        aria-busy={isPending}
+        onSubmit={form.handleSubmit(handleValid, showFirstErrorTab)}
         className="mt-4 flex flex-col gap-4"
       >
         <Tabs
@@ -112,14 +149,21 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
             forceMount
             className="data-[state=inactive]:hidden"
           >
-            <PanelBarbershopDataFields form={form} />
+            <fieldset disabled={isPending} className="m-0 min-w-0 border-0 p-0">
+              <PanelBarbershopDataFields form={form} />
+            </fieldset>
           </TabsContent>
           <TabsContent
             value="horarios"
             forceMount
             className="data-[state=inactive]:hidden"
           >
-            <PanelBarbershopHoursFields form={form} />
+            <fieldset disabled={isPending} className="m-0 min-w-0 border-0 p-0">
+              <PanelBarbershopHoursFields
+                form={form}
+                days={settings.openingDays}
+              />
+            </fieldset>
           </TabsContent>
           <TabsContent value="regras">
             <PanelBarbershopSoonCard
@@ -157,6 +201,16 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
                 <ExternalLinkIcon aria-hidden="true" />
                 Ver como cliente
               </a>
+            </Button>
+            <Button type="submit" className="h-10" disabled={isPending}>
+              {isPending ? (
+                <>
+                  <Loader2Icon className="animate-spin" aria-hidden="true" />
+                  Salvando...
+                </>
+              ) : (
+                "Salvar alterações"
+              )}
             </Button>
           </div>
         </div>

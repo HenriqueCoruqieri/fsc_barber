@@ -31,6 +31,17 @@ const PanelBarbershopDataFields = ({
   const phones = useFieldArray({ control: form.control, name: "phones" })
   const phonesRootMessage = form.formState.errors.phones?.root?.message
 
+  const revalidatePhones = () => {
+    const names = phones.fields.flatMap((_, index) => {
+      const name = `phones.${index}.value` as const
+      const state = form.getFieldState(name, form.formState)
+      return state.error || state.isTouched ? [name] : []
+    })
+    if (names.length > 0) void form.trigger(names)
+  }
+
+  const handlePhoneChange = () => revalidatePhones()
+
   const handleRemovePhone = (index: number) => {
     phones.remove(index)
     form.setFocus(`phones.${Math.max(index - 1, 0)}.value`)
@@ -135,6 +146,10 @@ const PanelBarbershopDataFields = ({
                   <FormControl>
                     <Input
                       {...field}
+                      onChange={(event) => {
+                        field.onChange(event)
+                        handlePhoneChange()
+                      }}
                       inputMode="tel"
                       autoComplete="tel"
                       aria-label={`Telefone ${index + 1}`}

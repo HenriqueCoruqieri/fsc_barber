@@ -1,19 +1,17 @@
 import type { UseFormReturn } from "react-hook-form"
 import PanelBarbershopOpeningDay from "./panel-barbershop-opening-day"
 import type { PanelBarbershopFormInput } from "../_lib/panel-barbershop-schemas"
-import { PANEL_BARBERSHOP_WEEKDAYS } from "../_lib/panel-barbershop-settings"
+import type { PanelBarbershopOpeningDay as PanelBarbershopOpeningDayData } from "../_lib/panel-barbershop-settings"
 
 interface PanelBarbershopHoursFieldsProps {
   form: UseFormReturn<PanelBarbershopFormInput>
+  days: PanelBarbershopOpeningDayData[]
 }
 
 const PanelBarbershopHoursFields = ({
   form,
+  days,
 }: PanelBarbershopHoursFieldsProps) => {
-  const labels = new Map<number, string>(
-    PANEL_BARBERSHOP_WEEKDAYS.map((day) => [day.weekday, day.label]),
-  )
-
   return (
     <div className="bg-card rounded-xl border p-4">
       <h2 className="text-base font-semibold">Horário de funcionamento</h2>
@@ -21,12 +19,12 @@ const PanelBarbershopHoursFields = ({
         Exibido no painel; em breve aplicado às reservas
       </p>
       <ul>
-        {form.getValues("openingDays").map((day, index) => (
+        {days.map((day, index) => (
           <PanelBarbershopOpeningDay
             key={day.weekday}
             form={form}
             index={index}
-            label={labels.get(day.weekday) ?? ""}
+            label={day.label}
           />
         ))}
       </ul>

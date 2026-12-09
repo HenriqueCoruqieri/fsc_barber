@@ -58,6 +58,27 @@ export const PANEL_SERVICE_MESSAGES = {
   UNKNOWN: "Erro ao salvar serviço. Tente novamente",
 } as const
 
+export const PANEL_BARBERSHOP_ERROR_CODES = {
+  UNAUTHENTICATED: "UNAUTHENTICATED",
+  FORBIDDEN: "FORBIDDEN",
+  INVALID: "INVALID",
+} as const
+
+export type PanelBarbershopErrorCode =
+  (typeof PANEL_BARBERSHOP_ERROR_CODES)[keyof typeof PANEL_BARBERSHOP_ERROR_CODES]
+
+export type PanelBarbershopActionResult =
+  | { ok: true }
+  | { ok: false; code: PanelBarbershopErrorCode }
+
+export const PANEL_BARBERSHOP_MESSAGES = {
+  UPDATED: "Barbearia atualizada!",
+  UNAUTHENTICATED: "Sua sessão expirou. Entre novamente.",
+  FORBIDDEN: "Você não tem permissão para editar a barbearia.",
+  INVALID: "Dados da barbearia inválidos.",
+  UNKNOWN: "Erro ao salvar barbearia. Tente novamente",
+} as const
+
 export const PANEL_NAV_GROUP_LABELS = {
   management: "Gestão",
   account: "Conta",
