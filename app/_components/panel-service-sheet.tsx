@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type ReactNode, type RefObject } from "react"
+import { useState, type RefObject } from "react"
 import { flushSync } from "react-dom"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -8,6 +8,7 @@ import { toast } from "sonner"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { InfoIcon, Loader2Icon } from "lucide-react"
+import DescribedFormControl from "./described-form-control"
 import PanelServiceImagePreview, {
   PANEL_SERVICE_IMAGE_SUPPORT_ID,
 } from "./panel-service-image-preview"
@@ -20,7 +21,6 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  useFormField,
 } from "./ui/form"
 import { Input } from "./ui/input"
 import { Label } from "./ui/label"
@@ -60,26 +60,6 @@ import {
   formatPanelServiceBlockMessage,
   type PanelService,
 } from "../_lib/panel-services"
-
-interface DescribedFormControlProps {
-  hintId: string
-  children: ReactNode
-}
-
-const DescribedFormControl = ({
-  hintId,
-  children,
-}: DescribedFormControlProps) => {
-  const { error, formMessageId } = useFormField()
-
-  return (
-    <FormControl
-      aria-describedby={error ? `${hintId} ${formMessageId}` : hintId}
-    >
-      {children}
-    </FormControl>
-  )
-}
 
 interface PanelServiceFormProps {
   service: PanelService | null
