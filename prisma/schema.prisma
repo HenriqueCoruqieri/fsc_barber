@@ -111,9 +111,10 @@ model BarbershopService {
   id              String     @id @default(uuid())
   name            String
   description     String
-  imageUrl        String
+  imageUrl        String?
   price           Decimal    @db.Decimal(10, 2)
   durationMinutes Int        @default(30)
+  active          Boolean    @default(true)
   barbershopId    String
   barbershop      Barbershop @relation(fields: [barbershopId], references: [id])
   bookings        Booking[]

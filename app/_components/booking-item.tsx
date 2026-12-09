@@ -107,7 +107,7 @@ const BookingItem = ({ booking }: BookingItemProps) => {
 
               <div className="flex items-center gap-2">
                 <Avatar className="h-6 w-6">
-                  <AvatarImage src={booking.service.imageUrl} />
+                  <AvatarImage src={booking.service.imageUrl ?? undefined} />
                 </Avatar>
                 <p className="text-sm">{booking.service.barbershop.name}</p>
               </div>

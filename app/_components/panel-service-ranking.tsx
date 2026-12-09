@@ -1,3 +1,4 @@
+import { Badge } from "./ui/badge"
 import { Card } from "./ui/card"
 import type { PanelDashboard } from "../_lib/panel-dashboard"
 
@@ -22,8 +23,15 @@ const PanelServiceRanking = ({ ranking }: PanelServiceRankingProps) => {
             <li key={service.serviceId} className="h-(--item-h) shrink-0">
               <Card className="h-full justify-center gap-2 px-4 py-0">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate text-sm font-medium">
-                    {service.name}
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="min-w-0 truncate text-sm font-medium">
+                      {service.name}
+                    </span>
+                    {!service.active && (
+                      <Badge variant="secondary" className="shrink-0">
+                        Inativo
+                      </Badge>
+                    )}
                   </span>
                   <span className="text-muted-foreground shrink-0 text-[13px]">
                     {service.count} agend.

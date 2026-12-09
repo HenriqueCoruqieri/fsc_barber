@@ -141,7 +141,7 @@ Acesse [http://localhost:3000](http://localhost:3000).
 | `npm run lint` | ESLint |
 | `npx prisma studio` | Interface para visualizar o banco |
 | `npm run -s qa:session` | Cria/atualiza os usuários de teste QA e imprime no stdout um JSON com as sessões (veja [Sessões de teste](#sessões-de-teste-qasession)) |
-| `npm run -s qa:session -- --reset` | Igual ao anterior, mas apaga antes as reservas dos usuários QA e os usuários `qa-signup-*@fsc-barber.test` (cadastros de teste), além dos tokens de e-mail e dos arquivos de `.mail-outbox/` de `@fsc-barber.test` |
+| `npm run -s qa:session -- --reset` | Igual ao anterior, mas apaga antes as reservas dos usuários QA e os usuários `qa-signup-*@fsc-barber.test` (cadastros de teste), além dos tokens de e-mail e dos arquivos de `.mail-outbox/` de `@fsc-barber.test`, e restaura o catálogo da Barbearia QA |
 | `npm run panel:link-member -- --email <e> --barbershop-id <uuid> --role OWNER\|BARBER` | Vincula uma conta existente a uma barbearia como admin (`OWNER`) ou barbeiro (`BARBER`) (veja [Tornar uma conta admin ou barbeiro](#tornar-uma-conta-admin-ou-barbeiro-panellink-member)) |
 
 ## MCPs para agentes
@@ -222,17 +222,17 @@ npm run panel:link-member -- --email pessoa@exemplo.com --barbershop-id <uuid-da
 
 ### Sessões de teste (`qa:session`)
 
-Permite que o agente de QA navegue logado sem passar pelo login do Google. O script cria/atualiza os usuários `qa1@fsc-barber.test` e `qa2@fsc-barber.test` com uma senha aleatória nova a cada execução, cria os usuários de painel `qa-owner@fsc-barber.test` (admin) e `qa-barber@fsc-barber.test` (barbeiro), vinculados à barbearia mais antiga do banco (o JSON traz `qaBarbershopId`; é preciso ter rodado o seed), cria a fixture `qa-google@fsc-barber.test` (sem senha, com conta Google fictícia) e imprime no stdout um JSON com `baseUrl`, `cookieName` (`next-auth.session-token`) e, por usuário, `email`, `name`, `userId`, `sessionToken` (JWT de 24h), `expires` e `password` (todos menos `qa-google`); `qa-google` sai sem token e sem senha. Exige `NEXTAUTH_SECRET` no `.env`.
+Permite que o agente de QA navegue logado sem passar pelo login do Google. O script cria/atualiza os usuários `qa1@fsc-barber.test` e `qa2@fsc-barber.test` com uma senha aleatória nova a cada execução, cria os usuários de painel `qa-owner@fsc-barber.test` (admin) e `qa-barber@fsc-barber.test` (barbeiro), vinculados à "Barbearia QA" dedicada, criada pelo próprio script com UUID fixo, horários e 7 serviços (o JSON traz `qaBarbershopId`), cria a fixture `qa-google@fsc-barber.test` (sem senha, com conta Google fictícia) e imprime no stdout um JSON com `baseUrl`, `cookieName` (`next-auth.session-token`) e, por usuário, `email`, `name`, `userId`, `sessionToken` (JWT de 24h), `expires` e `password` (todos menos `qa-google`); `qa-google` sai sem token e sem senha. Exige `NEXTAUTH_SECRET` no `.env`.
 
 ```bash
 npm run -s qa:session            # cria/atualiza usuários e sessões
 npm run -s qa:session -- --reset # apaga antes as reservas dos usuários QA, os qa-signup-*, seus tokens de e-mail e o outbox de teste
-npm run -s qa:session -- --panel-fixtures # além do normal, cria reservas do qa2 (hoje, perto do horário atual, e amanhã 10:00) na barbearia QA para o dashboard do painel
+npm run -s qa:session -- --panel-fixtures # além do normal, cria reservas do qa2 (hoje, perto do horário atual, e amanhã 10:00) na Barbearia QA para o dashboard do painel
 ```
 
 - Use **sempre** `npm run -s` (silencioso); sem o `-s` o npm imprime um cabeçalho no stdout e quebra o JSON.
 - O `--reset` preserva `qa-owner` e `qa-barber`.
-- O `--panel-fixtures` é idempotente (pula horários já ocupados) e exige o seed rodado; o `--reset` remove essas reservas.
+- O `--panel-fixtures` é idempotente (pula horários já ocupados) e usa só serviços ativos da Barbearia QA; o `--reset` remove essas reservas.
 - Só escreve nos usuários QA e se recusa a rodar com `NODE_ENV=production`.
 - Usa o `DATABASE_URL` do `.env` e exige Node 22.18 ou superior. Um aviso `MODULE_TYPELESS_PACKAGE_JSON` no stderr é esperado e inofensivo.
 

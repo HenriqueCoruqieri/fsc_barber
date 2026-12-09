@@ -89,7 +89,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
     }),
     db.barbershopService.findMany({
       where: { barbershopId },
-      select: { id: true, name: true },
+      select: { id: true, name: true, active: true },
     }),
     db.booking.groupBy({
       by: ["serviceId"],
@@ -167,6 +167,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
     .map((service) => ({
       serviceId: service.id,
       name: service.name,
+      active: service.active,
       count: monthCounts.get(service.id) ?? 0,
     }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "pt-BR"))
@@ -216,7 +217,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       {
         id: "services",
         label: "Serviços ativos",
-        value: String(services.length),
+        value: String(services.filter((service) => service.active).length),
         hint: "no catálogo",
       },
     ],

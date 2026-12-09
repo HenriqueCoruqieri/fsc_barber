@@ -1,6 +1,6 @@
 "use client"
 
-import Image from "next/image"
+import ServiceImage from "./service-image"
 import { Button } from "./ui/button"
 import { Card, CardContent } from "./ui/card"
 import {
@@ -49,7 +49,7 @@ export type ServiceItemService = {
   id: string
   name: string
   description: string
-  imageUrl: string
+  imageUrl: string | null
   barbershopId: string
   price: number
 }
@@ -194,11 +194,11 @@ const ServiceItem = ({
       <Card>
         <CardContent className="flex items-stretch gap-3">
           <div className="relative max-h-27.5 min-h-27.5 max-w-27.5 min-w-27.5 shrink-0">
-            <Image
-              src={service.imageUrl}
+            <ServiceImage
+              imageUrl={service.imageUrl}
               alt={service.name}
-              fill
-              className="rounded-lg object-cover"
+              sizes="110px"
+              className="size-full rounded-lg"
             />
           </div>
 

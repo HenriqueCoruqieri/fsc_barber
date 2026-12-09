@@ -32,7 +32,12 @@ export interface PanelDashboard {
     days: { day: string; label: string; count: number; isToday: boolean }[]
     total: number
   }
-  serviceRanking: { serviceId: string; name: string; count: number }[]
+  serviceRanking: {
+    serviceId: string
+    name: string
+    active: boolean
+    count: number
+  }[]
 }
 
 export const PANEL_BOOKING_STATUS = {

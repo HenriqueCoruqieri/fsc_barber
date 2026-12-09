@@ -46,6 +46,100 @@ const BCRYPT_COST = 10;
 const BARBERSHOP_TIMEZONE = "America/Sao_Paulo";
 const BARBERSHOP_UTC_OFFSET = "-03:00";
 
+const QA_BARBERSHOP_ID = "5a1c0000-0000-4000-8000-000000000000";
+const QA_OPENING_MINUTES = 8 * 60;
+const QA_CLOSING_MINUTES = 18 * 60;
+const QA_CLOSED_WEEKDAYS = [0];
+
+const QA_BARBERSHOP = {
+  name: "Barbearia QA",
+  address: "Rua do Teste, 100",
+  phones: ["(11) 90000-0000"],
+  description:
+    "Barbearia de testes usada pelo fluxo de QA. Os dados desta barbearia são restaurados pelo qa:session --reset.",
+  imageUrl: "https://utfs.io/f/c97a2dc9-cf62-468b-a851-bfd2bdde775f-16p.png",
+};
+
+const QA_SERVICES: {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  durationMinutes: number;
+  active: boolean;
+  imageUrl: string | null;
+}[] = [
+  {
+    id: "5a1c0000-0000-4000-8000-000000000001",
+    name: "Corte de Cabelo",
+    description: "Estilo personalizado com as últimas tendências.",
+    price: 60,
+    durationMinutes: 30,
+    active: true,
+    imageUrl:
+      "https://utfs.io/f/0ddfbd26-a424-43a0-aaf3-c3f1dc6be6d1-1kgxo7.png",
+  },
+  {
+    id: "5a1c0000-0000-4000-8000-000000000002",
+    name: "Barba",
+    description: "Modelagem completa para destacar sua masculinidade.",
+    price: 40,
+    durationMinutes: 30,
+    active: true,
+    imageUrl:
+      "https://utfs.io/f/e6bdffb6-24a9-455b-aba3-903c2c2b5bde-1jo6tu.png",
+  },
+  {
+    id: "5a1c0000-0000-4000-8000-000000000003",
+    name: "Pézinho",
+    description: "Acabamento perfeito para um visual renovado.",
+    price: 35,
+    durationMinutes: 45,
+    active: true,
+    imageUrl:
+      "https://utfs.io/f/8a457cda-f768-411d-a737-cdb23ca6b9b5-b3pegf.png",
+  },
+  {
+    id: "5a1c0000-0000-4000-8000-000000000004",
+    name: "Sobrancelha",
+    description: "Expressão acentuada com modelagem precisa.",
+    price: 20,
+    durationMinutes: 15,
+    active: true,
+    imageUrl:
+      "https://utfs.io/f/2118f76e-89e4-43e6-87c9-8f157500c333-b0ps0b.png",
+  },
+  {
+    id: "5a1c0000-0000-4000-8000-000000000005",
+    name: "Massagem",
+    description: "Relaxe com uma massagem revigorante.",
+    price: 50,
+    durationMinutes: 15,
+    active: true,
+    imageUrl:
+      "https://utfs.io/f/c4919193-a675-4c47-9f21-ebd86d1c8e6a-4oen2a.png",
+  },
+  {
+    id: "5a1c0000-0000-4000-8000-000000000006",
+    name: "Hidratação",
+    description: "Hidratação profunda para cabelo e barba.",
+    price: 25,
+    durationMinutes: 60,
+    active: true,
+    imageUrl:
+      "https://utfs.io/f/8a457cda-f768-411d-a737-cdb23ca6b9b5-b3pegf.png",
+  },
+  {
+    id: "5a1c0000-0000-4000-8000-000000000007",
+    name: "Relaxamento capilar",
+    description: "Alisamento suave para reduzir o volume dos fios.",
+    price: 70,
+    durationMinutes: 60,
+    active: false,
+    imageUrl: null,
+  },
+];
+
 const brtFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: BARBERSHOP_TIMEZONE,
   year: "numeric",
@@ -98,6 +192,78 @@ async function clearMailOutbox() {
   return removed;
 }
 
+function getQaOpeningHours() {
+  return Array.from({ length: 7 }, (_, weekday) => {
+    const closed = QA_CLOSED_WEEKDAYS.includes(weekday);
+    return {
+      weekday,
+      opensAt: closed ? null : QA_OPENING_MINUTES,
+      closesAt: closed ? null : QA_CLOSING_MINUTES,
+    };
+  });
+}
+
+async function ensureQaBarbershop(prisma: PrismaClient, reset: boolean) {
+  await prisma.barbershop.upsert({
+    where: { id: QA_BARBERSHOP_ID },
+    update: reset ? QA_BARBERSHOP : {},
+    create: { id: QA_BARBERSHOP_ID, ...QA_BARBERSHOP },
+  });
+
+  const hours = getQaOpeningHours();
+  if (reset) {
+    for (const hour of hours) {
+      await prisma.barbershopOpeningHour.upsert({
+        where: {
+          barbershopId_weekday: {
+            barbershopId: QA_BARBERSHOP_ID,
+            weekday: hour.weekday,
+          },
+        },
+        update: { opensAt: hour.opensAt, closesAt: hour.closesAt },
+        create: { barbershopId: QA_BARBERSHOP_ID, ...hour },
+      });
+    }
+  } else {
+    await prisma.barbershopOpeningHour.createMany({
+      data: hours.map((hour) => ({ barbershopId: QA_BARBERSHOP_ID, ...hour })),
+      skipDuplicates: true,
+    });
+  }
+
+  for (const { id, ...data } of QA_SERVICES) {
+    await prisma.barbershopService.upsert({
+      where: { id },
+      update: reset ? { ...data, barbershopId: QA_BARBERSHOP_ID } : {},
+      create: { id, barbershopId: QA_BARBERSHOP_ID, ...data },
+    });
+  }
+}
+
+async function restoreQaCatalog(prisma: PrismaClient) {
+  const baseIds = QA_SERVICES.map((service) => service.id);
+  const extras = await prisma.barbershopService.findMany({
+    where: { barbershopId: QA_BARBERSHOP_ID, id: { notIn: baseIds } },
+    select: { id: true, _count: { select: { bookings: true } } },
+  });
+  const removableIds = extras
+    .filter((extra) => extra._count.bookings === 0)
+    .map((extra) => extra.id);
+  const keptIds = extras
+    .filter((extra) => extra._count.bookings > 0)
+    .map((extra) => extra.id);
+  const { count: removed } = await prisma.barbershopService.deleteMany({
+    where: { id: { in: removableIds }, barbershopId: QA_BARBERSHOP_ID },
+  });
+  const { count: deactivated } = await prisma.barbershopService.updateMany({
+    where: { id: { in: keptIds }, barbershopId: QA_BARBERSHOP_ID },
+    data: { active: false },
+  });
+  console.error(
+    `Catálogo da Barbearia QA restaurado: ${removed} serviços extras removidos, ${deactivated} desativados`,
+  );
+}
+
 async function main() {
   if (process.env.NODE_ENV === "production") {
     console.error(
@@ -117,16 +283,8 @@ async function main() {
   const prisma = new PrismaClient();
 
   try {
-    const qaBarbershop = await prisma.barbershop.findFirst({
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      select: { id: true },
-    });
-    if (!qaBarbershop) {
-      console.error(
-        "Nenhuma barbearia encontrada: rode o seed antes do qa:session.",
-      );
-      process.exit(1);
-    }
+    await ensureQaBarbershop(prisma, false);
+    console.error("Barbearia QA pronta");
 
     const users = [];
     for (const qa of QA_USERS) {
@@ -149,10 +307,10 @@ async function main() {
       if (qa.role) {
         await prisma.barbershopMember.upsert({
           where: { userId: user.id },
-          update: { barbershopId: qaBarbershop.id, role: qa.role },
+          update: { barbershopId: QA_BARBERSHOP_ID, role: qa.role },
           create: {
             userId: user.id,
-            barbershopId: qaBarbershop.id,
+            barbershopId: QA_BARBERSHOP_ID,
             role: qa.role,
           },
         });
@@ -210,12 +368,15 @@ async function main() {
 
       const removedMails = await clearMailOutbox();
       console.error(`E-mails de teste removidos do outbox: ${removedMails}`);
+
+      await ensureQaBarbershop(prisma, true);
+      await restoreQaCatalog(prisma);
     }
 
     if (panelFixtures) {
       const qa2 = users.find((user) => user.email === "qa2@fsc-barber.test");
       const services = await prisma.barbershopService.findMany({
-        where: { barbershopId: qaBarbershop.id },
+        where: { barbershopId: QA_BARBERSHOP_ID, active: true },
         orderBy: { name: "asc" },
         select: { id: true, price: true },
       });
@@ -244,7 +405,7 @@ async function main() {
             const service = services[index % services.length];
             return {
               userId: qa2.id,
-              barbershopId: qaBarbershop.id,
+              barbershopId: QA_BARBERSHOP_ID,
               serviceId: service.id,
               date,
               priceAtBooking: service.price,
@@ -295,7 +456,7 @@ async function main() {
         {
           baseUrl: "http://localhost:3000",
           cookieName: "next-auth.session-token",
-          qaBarbershopId: qaBarbershop.id,
+          qaBarbershopId: QA_BARBERSHOP_ID,
           users: output,
         },
         null,
