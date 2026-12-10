@@ -5,7 +5,9 @@ import { Resend } from "resend"
 
 import { AUTH_TOKEN_TYPES } from "../_constants/auth"
 
-type EmailType = (typeof AUTH_TOKEN_TYPES)[keyof typeof AUTH_TOKEN_TYPES]
+type EmailType =
+  | (typeof AUTH_TOKEN_TYPES)[keyof typeof AUTH_TOKEN_TYPES]
+  | "team-added"
 
 interface SendEmailInput {
   to: string

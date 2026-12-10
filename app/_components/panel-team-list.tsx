@@ -129,6 +129,7 @@ const PanelTeamList = ({
         open={invite.open}
         openerRef={openerRef}
         onOpenChange={(open) => setInvite((current) => ({ ...current, open }))}
+        onInvited={(kind) => setTab(kind === "invited" ? "convites" : "ativos")}
       />
       <PanelTeamPhoneDialog
         key={`phone-${dialog.key}`}

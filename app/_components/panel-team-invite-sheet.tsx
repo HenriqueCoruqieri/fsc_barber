@@ -1,8 +1,11 @@
 "use client"
 
-import type { RefObject } from "react"
+import { useState, type RefObject } from "react"
+import { flushSync } from "react-dom"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { Loader2Icon } from "lucide-react"
+import { toast } from "sonner"
 import DescribedFormControl from "./described-form-control"
 import { Button } from "./ui/button"
 import {
@@ -23,6 +26,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from "./ui/sheet"
+import { inviteTeamMember } from "../_actions/invite-team-member"
+import {
+  PANEL_TEAM_MESSAGES,
+  formatPanelTeamInviteSent,
+  formatPanelTeamLinked,
+} from "../_constants/panel"
 import {
   panelTeamInviteSchema,
   type PanelTeamInviteFormInput,
@@ -30,20 +39,62 @@ import {
 
 interface PanelTeamInviteFormProps {
   isPending: boolean
+  onPendingChange: (pending: boolean) => void
+  onDone: (kind: "invited" | "linked") => void
 }
 
-const PanelTeamInviteForm = ({ isPending }: PanelTeamInviteFormProps) => {
+const PanelTeamInviteForm = ({
+  isPending,
+  onPendingChange,
+  onDone,
+}: PanelTeamInviteFormProps) => {
   const form = useForm<PanelTeamInviteFormInput>({
     resolver: zodResolver(panelTeamInviteSchema),
     mode: "onTouched",
     defaultValues: { name: "", email: "", phone: "" },
   })
 
+  const handleValid = async (values: PanelTeamInviteFormInput) => {
+    onPendingChange(true)
+    try {
+      const result = await inviteTeamMember(values)
+      if (!result.ok) {
+        if (
+          result.code === "ALREADY_MEMBER" ||
+          result.code === "OTHER_BARBERSHOP"
+        ) {
+          flushSync(() => onPendingChange(false))
+          form.setError(
+            "email",
+            { type: "server", message: PANEL_TEAM_MESSAGES[result.code] },
+            { shouldFocus: true },
+          )
+          return
+        }
+        toast.error(PANEL_TEAM_MESSAGES[result.code])
+        return
+      }
+      if (result.kind === "linked") {
+        toast.success(formatPanelTeamLinked(result.name))
+      } else if (result.emailSent) {
+        toast.success(formatPanelTeamInviteSent(values.email))
+      } else {
+        toast.warning(PANEL_TEAM_MESSAGES.INVITE_NO_EMAIL)
+      }
+      onDone(result.kind)
+    } catch (error) {
+      console.error(error)
+      toast.error(PANEL_TEAM_MESSAGES.UNKNOWN)
+    } finally {
+      onPendingChange(false)
+    }
+  }
+
   return (
     <Form {...form}>
       <form
         noValidate
-        onSubmit={form.handleSubmit(() => undefined)}
+        onSubmit={form.handleSubmit(handleValid)}
         aria-busy={isPending}
         className="flex min-h-0 flex-1 flex-col"
       >
@@ -129,16 +180,28 @@ const PanelTeamInviteForm = ({ isPending }: PanelTeamInviteFormProps) => {
           </fieldset>
         </div>
         <SheetFooter className="mt-0 shrink-0 border-t p-4">
-          <SheetClose asChild>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isPending}
-              className="h-10"
-            >
-              Cancelar
+          <div className="grid grid-cols-2 gap-2">
+            <SheetClose asChild>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isPending}
+                className="h-10"
+              >
+                Cancelar
+              </Button>
+            </SheetClose>
+            <Button type="submit" className="h-10" disabled={isPending}>
+              {isPending ? (
+                <>
+                  <Loader2Icon className="animate-spin" aria-hidden="true" />
+                  Enviando...
+                </>
+              ) : (
+                "Enviar convite"
+              )}
             </Button>
-          </SheetClose>
+          </div>
         </SheetFooter>
       </form>
     </Form>
@@ -149,14 +212,21 @@ interface PanelTeamInviteSheetProps {
   open: boolean
   openerRef: RefObject<HTMLElement | null>
   onOpenChange: (open: boolean) => void
+  onInvited?: (kind: "invited" | "linked") => void
 }
 
 const PanelTeamInviteSheet = ({
   open,
   openerRef,
   onOpenChange,
+  onInvited,
 }: PanelTeamInviteSheetProps) => {
-  const isPending = false
+  const [isPending, setIsPending] = useState(false)
+
+  const handleDone = (kind: "invited" | "linked") => {
+    onOpenChange(false)
+    onInvited?.(kind)
+  }
 
   const handleOpenChange = (next: boolean) => {
     if (isPending) return
@@ -177,7 +247,11 @@ const PanelTeamInviteSheet = ({
         }}
         className="mx-auto max-h-[92dvh] w-full max-w-md gap-0 rounded-t-2xl p-0"
       >
-        <PanelTeamInviteForm isPending={isPending} />
+        <PanelTeamInviteForm
+          isPending={isPending}
+          onPendingChange={setIsPending}
+          onDone={handleDone}
+        />
       </SheetContent>
     </Sheet>
   )

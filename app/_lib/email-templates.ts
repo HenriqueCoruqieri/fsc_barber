@@ -51,3 +51,39 @@ export const passwordResetEmail = (url: string): EmailContent => ({
   ),
   text: `Recebemos um pedido para redefinir sua senha no FSC Barber. O link vale por 1 hora.\n\n${url}\n\nSe você não pediu a redefinição, ignore esta mensagem. Sua senha continua a mesma.`,
 })
+
+export const teamSetupEmail = (
+  url: string,
+  barbershopName: string,
+): EmailContent => {
+  const name = escapeHtml(barbershopName)
+  return {
+    subject: `Convite para a equipe da ${barbershopName}`,
+    html: buildHtml(
+      "Você foi convidado",
+      `Você foi convidado para a equipe da <strong>${name}</strong>. Use o botão abaixo para criar sua senha e acessar o painel. O link vale por 5 dias.`,
+      "Criar minha senha",
+      url,
+      "Se você não esperava este convite, ignore esta mensagem.",
+    ),
+    text: `Você foi convidado para a equipe da ${barbershopName} no FSC Barber. Use o link para criar sua senha e acessar o painel. O link vale por 5 dias.\n\n${url}\n\nSe você não esperava este convite, ignore esta mensagem.`,
+  }
+}
+
+export const teamAddedEmail = (
+  url: string,
+  barbershopName: string,
+): EmailContent => {
+  const name = escapeHtml(barbershopName)
+  return {
+    subject: `Você foi adicionado à equipe da ${barbershopName}`,
+    html: buildHtml(
+      "Você entrou para a equipe",
+      `Você foi adicionado à equipe da <strong>${name}</strong>. Entre com a sua conta atual para acessar o painel.`,
+      "Abrir painel",
+      url,
+      "Se você não esperava isto, fale com o administrador da barbearia.",
+    ),
+    text: `Você foi adicionado à equipe da ${barbershopName} no FSC Barber. Entre com a sua conta atual para acessar o painel.\n\n${url}\n\nSe você não esperava isto, fale com o administrador da barbearia.`,
+  }
+}

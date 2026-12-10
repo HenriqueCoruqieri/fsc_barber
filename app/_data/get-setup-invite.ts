@@ -19,7 +19,7 @@ export const getSetupInvite = async (
     if (!email) return null
 
     const member = await db.barbershopMember.findFirst({
-      where: { user: { email } },
+      where: { user: { email: { equals: email, mode: "insensitive" } } },
       select: { barbershop: { select: { name: true } } },
     })
 

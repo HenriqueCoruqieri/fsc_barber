@@ -79,6 +79,41 @@ export const PANEL_BARBERSHOP_MESSAGES = {
   UNKNOWN: "Erro ao salvar barbearia. Tente novamente",
 } as const
 
+export const PANEL_TEAM_ERROR_CODES = {
+  UNAUTHENTICATED: "UNAUTHENTICATED",
+  FORBIDDEN: "FORBIDDEN",
+  INVALID: "INVALID",
+  ALREADY_MEMBER: "ALREADY_MEMBER",
+  OTHER_BARBERSHOP: "OTHER_BARBERSHOP",
+  TOO_MANY_PENDING: "TOO_MANY_PENDING",
+} as const
+
+export type PanelTeamErrorCode =
+  (typeof PANEL_TEAM_ERROR_CODES)[keyof typeof PANEL_TEAM_ERROR_CODES]
+
+export type PanelTeamInviteResult =
+  | { ok: true; kind: "invited" | "linked"; emailSent: boolean; name: string }
+  | { ok: false; code: PanelTeamErrorCode }
+
+export const PANEL_TEAM_MESSAGES = {
+  UNAUTHENTICATED: "Sua sessão expirou. Entre novamente.",
+  FORBIDDEN: "Você não tem permissão para gerenciar a equipe.",
+  INVALID: "Dados do barbeiro inválidos.",
+  ALREADY_MEMBER: "Este e-mail já faz parte da equipe.",
+  OTHER_BARBERSHOP: "Este e-mail já está vinculado a outra barbearia.",
+  TOO_MANY_PENDING:
+    "Limite de 10 convites pendentes atingido. Cancele um convite para enviar outro.",
+  INVITE_NO_EMAIL:
+    "Convite criado, mas o e-mail não foi enviado. Use Reenviar.",
+  UNKNOWN: "Erro ao salvar. Tente novamente",
+} as const
+
+export const formatPanelTeamInviteSent = (email: string) =>
+  `Convite enviado para ${email}.`
+
+export const formatPanelTeamLinked = (name: string) =>
+  `${name} já tinha conta e foi adicionado à equipe.`
+
 export const PANEL_NAV_GROUP_LABELS = {
   management: "Gestão",
   account: "Conta",

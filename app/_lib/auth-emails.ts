@@ -1,6 +1,11 @@
 import { AUTH_TOKEN_TYPES } from "../_constants/auth"
 import { buildAuthLink, createAuthToken, getAuthBaseUrl } from "./auth-tokens"
-import { passwordResetEmail, verificationEmail } from "./email-templates"
+import {
+  passwordResetEmail,
+  teamAddedEmail,
+  teamSetupEmail,
+  verificationEmail,
+} from "./email-templates"
 import { sendEmail } from "./email"
 import type { AuthTokenType } from "./auth-tokens"
 
@@ -15,6 +20,7 @@ const LINK_PATHS: Record<AuthTokenType, string> = {
 const dispatchAuthEmail = async (
   kind: AuthTokenType,
   email: string,
+  barbershopName = "",
 ): Promise<AuthEmailResult> => {
   try {
     const path = LINK_PATHS[kind]
@@ -25,7 +31,11 @@ const dispatchAuthEmail = async (
 
     const url = buildAuthLink(path, created.token)
     const content =
-      kind === "verify" ? verificationEmail(url) : passwordResetEmail(url)
+      kind === "verify"
+        ? verificationEmail(url)
+        : kind === "reset"
+          ? passwordResetEmail(url)
+          : teamSetupEmail(url, barbershopName)
     const { ok } = await sendEmail({ to: email, ...content, type: kind, url })
     return ok ? "sent" : "failed"
   } catch (error) {
@@ -40,3 +50,27 @@ export const sendVerificationEmail = (email: string) =>
 
 export const sendPasswordResetEmail = (email: string) =>
   dispatchAuthEmail(AUTH_TOKEN_TYPES.RESET, email)
+
+export const sendTeamSetupEmail = (email: string, barbershopName: string) =>
+  dispatchAuthEmail(AUTH_TOKEN_TYPES.SETUP, email, barbershopName)
+
+export const sendTeamAddedEmail = async (
+  email: string,
+  barbershopName: string,
+): Promise<AuthEmailResult> => {
+  try {
+    const url = `${getAuthBaseUrl()}/panel`
+    const content = teamAddedEmail(url, barbershopName)
+    const { ok } = await sendEmail({
+      to: email,
+      ...content,
+      type: "team-added",
+      url,
+    })
+    return ok ? "sent" : "failed"
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "erro desconhecido"
+    console.error(`[auth-email] Falha ao enviar (team-added): ${message}`)
+    return "failed"
+  }
+}

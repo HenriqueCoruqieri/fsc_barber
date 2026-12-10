@@ -21,6 +21,20 @@ const hashToken = (token: string) =>
 export const buildIdentifier = (type: AuthTokenType, email: string) =>
   `${type}:${email.trim().toLowerCase()}`
 
+export const revokeAuthTokens = async (
+  type: AuthTokenType,
+  email: string,
+  client: Client = db,
+) => {
+  await client.verificationToken.updateMany({
+    where: {
+      identifier: buildIdentifier(type, email),
+      expires: { gt: new Date() },
+    },
+    data: { expires: REVOKED_AT },
+  })
+}
+
 export const createAuthToken = async (
   type: AuthTokenType,
   email: string,
