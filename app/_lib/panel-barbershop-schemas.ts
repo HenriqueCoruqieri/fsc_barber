@@ -3,6 +3,7 @@ import { isAllowedImageUrl } from "./image-url"
 import {
   PANEL_BARBERSHOP_TIME_OPTIONS,
   formatPanelPhone,
+  isValidPanelPhone,
   normalizePanelPhoneDigits,
 } from "./panel-barbershop-settings"
 
@@ -63,10 +64,7 @@ export const panelBarbershopSettingsSchema = z.object({
   phones: z
     .array(
       z.object({
-        value: z.string().refine((value) => {
-          const digits = normalizePanelPhoneDigits(value)
-          return digits.length === 10 || digits.length === 11
-        }, messages.PHONE_FORMAT),
+        value: z.string().refine(isValidPanelPhone, messages.PHONE_FORMAT),
       }),
     )
     .min(1, messages.PHONES_MIN)

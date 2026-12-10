@@ -51,3 +51,8 @@ export const formatPanelPhone = (digits: string) => {
   }
   return digits
 }
+
+export const isValidPanelPhone = (value: string) => {
+  const digits = normalizePanelPhoneDigits(value)
+  return digits.length === 10 || digits.length === 11
+}
