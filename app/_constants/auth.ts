@@ -23,6 +23,7 @@ export const AUTH_MESSAGES = {
   EMAIL_ALREADY_VERIFIED: "Seu e-mail já está confirmado.",
   VERIFICATION_SENT: "Enviamos um novo link para seu e-mail.",
   PASSWORD_RESET_DONE: "Senha redefinida. Faça login.",
+  SETUP_PASSWORD_DONE: "Senha definida. Faça login.",
   EMAIL_NOT_VERIFIED: "Confirme seu e-mail para fazer reservas.",
 } as const
 
@@ -47,4 +48,8 @@ export const AUTH_TOKEN_RATE_LIMIT = {
 export const PASSWORD_MAX_LENGTH_MESSAGE =
   "A senha deve ter no máximo 72 caracteres"
 
-export const AUTH_TOKEN_PATHS: string[] = ["/verify-email", "/reset-password"]
+export const AUTH_TOKEN_PATHS: string[] = [
+  "/verify-email",
+  "/reset-password",
+  "/set-password",
+]

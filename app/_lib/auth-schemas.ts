@@ -89,5 +89,17 @@ export const resetPasswordSchema = z
   )
   .refine(passwordsMatch, passwordsMatchOptions)
 
+export const setInitialPasswordSchema = z
+  .object(
+    {
+      token: tokenSchema,
+      password: passwordSchema,
+      confirmPassword: z.string(invalidData).min(1, "Confirme sua senha"),
+    },
+    invalidData,
+  )
+  .refine(passwordsMatch, passwordsMatchOptions)
+
 export type ForgotPasswordInput = z.input<typeof forgotPasswordSchema>
 export type ResetPasswordInput = z.input<typeof resetPasswordSchema>
+export type SetInitialPasswordInput = z.input<typeof setInitialPasswordSchema>
