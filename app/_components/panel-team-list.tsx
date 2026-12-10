@@ -6,6 +6,7 @@ import PanelTeamInviteItem from "./panel-team-invite-item"
 import PanelTeamInviteSheet from "./panel-team-invite-sheet"
 import PanelTeamMemberItem from "./panel-team-member-item"
 import PanelTeamPhoneDialog from "./panel-team-phone-dialog"
+import PanelTeamRemoveDialog from "./panel-team-remove-dialog"
 import { Button } from "./ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 import type { PanelTeamInvite, PanelTeamMember } from "../_lib/panel-team"
@@ -26,12 +27,20 @@ const PanelTeamList = ({
   const [tab, setTab] = useState<PanelTeamTab>("ativos")
   const [invite, setInvite] = useState({ open: false, key: 0 })
   const [dialog, setDialog] = useState<{
-    kind: "phone" | null
+    kind: "phone" | "remove" | null
     memberId: string
     key: number
   }>({ kind: null, memberId: "", key: 0 })
   const openerRef = useRef<HTMLElement | null>(null)
   const inviteButtonRef = useRef<HTMLButtonElement>(null)
+
+  const [removeTarget, setRemoveTarget] = useState<{
+    open: boolean
+    key: number
+    id: string
+    label: string
+    invite: boolean
+  }>({ open: false, key: 0, id: "", label: "", invite: false })
 
   const selectedMember =
     members.find((member) => member.id === dialog.memberId) ?? null
@@ -42,12 +51,37 @@ const PanelTeamList = ({
   }
 
   const handleMemberAction = (
-    kind: "phone",
+    kind: "phone" | "remove",
     id: string,
     opener: HTMLElement | null,
   ) => {
     openerRef.current = opener
+    if (kind === "remove") {
+      const member = members.find((item) => item.id === id)
+      if (!member) return
+      setRemoveTarget((current) => ({
+        open: true,
+        key: current.key + 1,
+        id,
+        label: member.name,
+        invite: false,
+      }))
+      return
+    }
     setDialog((current) => ({ kind, memberId: id, key: current.key + 1 }))
+  }
+
+  const handleCancelInvite = (id: string, opener: HTMLElement | null) => {
+    const item = invites.find((entry) => entry.id === id)
+    if (!item) return
+    openerRef.current = opener
+    setRemoveTarget((current) => ({
+      open: true,
+      key: current.key + 1,
+      id,
+      label: item.email,
+      invite: true,
+    }))
   }
 
   const summary =
@@ -116,7 +150,10 @@ const PanelTeamList = ({
               <ul className="flex flex-col gap-3">
                 {invites.map((item) => (
                   <li key={item.id}>
-                    <PanelTeamInviteItem invite={item} />
+                    <PanelTeamInviteItem
+                      invite={item}
+                      onCancel={handleCancelInvite}
+                    />
                   </li>
                 ))}
               </ul>
@@ -140,6 +177,24 @@ const PanelTeamList = ({
         onOpenChange={(open) => {
           if (!open) setDialog((current) => ({ ...current, kind: null }))
         }}
+      />
+      <PanelTeamRemoveDialog
+        key={`remove-${removeTarget.key}`}
+        target={
+          removeTarget.id
+            ? {
+                id: removeTarget.id,
+                label: removeTarget.label,
+                invite: removeTarget.invite,
+              }
+            : null
+        }
+        open={removeTarget.open}
+        openerRef={openerRef}
+        fallbackRef={inviteButtonRef}
+        onOpenChange={(open) =>
+          setRemoveTarget((current) => ({ ...current, open }))
+        }
       />
     </div>
   )

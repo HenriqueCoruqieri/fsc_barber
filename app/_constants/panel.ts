@@ -86,6 +86,10 @@ export const PANEL_TEAM_ERROR_CODES = {
   ALREADY_MEMBER: "ALREADY_MEMBER",
   OTHER_BARBERSHOP: "OTHER_BARBERSHOP",
   TOO_MANY_PENDING: "TOO_MANY_PENDING",
+  NOT_FOUND: "NOT_FOUND",
+  NOT_PENDING: "NOT_PENDING",
+  RATE_LIMITED: "RATE_LIMITED",
+  EMAIL_FAILED: "EMAIL_FAILED",
 } as const
 
 export type PanelTeamErrorCode =
@@ -95,7 +99,19 @@ export type PanelTeamInviteResult =
   | { ok: true; kind: "invited" | "linked"; emailSent: boolean; name: string }
   | { ok: false; code: PanelTeamErrorCode }
 
+export type PanelTeamActionResult =
+  | { ok: true; wasPending?: boolean }
+  | { ok: false; code: PanelTeamErrorCode }
+
 export const PANEL_TEAM_MESSAGES = {
+  NOT_FOUND: "Barbeiro não encontrado.",
+  NOT_PENDING: "Este convite já foi aceito.",
+  RATE_LIMITED: "Aguarde alguns instantes antes de reenviar o convite.",
+  EMAIL_FAILED: "Não foi possível enviar o e-mail. Tente novamente.",
+  PHONE_UPDATED: "Telefone atualizado!",
+  REMOVED: "Barbeiro removido da equipe.",
+  INVITE_CANCELED: "Convite cancelado.",
+  INVITE_RESENT: "Convite reenviado.",
   UNAUTHENTICATED: "Sua sessão expirou. Entre novamente.",
   FORBIDDEN: "Você não tem permissão para gerenciar a equipe.",
   INVALID: "Dados do barbeiro inválidos.",

@@ -1,7 +1,12 @@
 "use client"
 
 import { useRef } from "react"
-import { EllipsisIcon, MailWarningIcon, PhoneIcon } from "lucide-react"
+import {
+  EllipsisIcon,
+  MailWarningIcon,
+  PhoneIcon,
+  Trash2Icon,
+} from "lucide-react"
 import { Avatar, AvatarFallback } from "./ui/avatar"
 import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
@@ -15,7 +20,11 @@ import type { PanelTeamMember } from "../_lib/panel-team"
 
 interface PanelTeamMemberItemProps {
   member: PanelTeamMember
-  onAction: (kind: "phone", id: string, opener: HTMLElement | null) => void
+  onAction: (
+    kind: "phone" | "remove",
+    id: string,
+    opener: HTMLElement | null,
+  ) => void
 }
 
 const PanelTeamMemberItem = ({
@@ -23,7 +32,7 @@ const PanelTeamMemberItem = ({
   onAction,
 }: PanelTeamMemberItemProps) => {
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const selectedRef = useRef(false)
+  const selectedRef = useRef<"phone" | "remove" | null>(null)
 
   return (
     <article className="bg-card flex items-start gap-3 rounded-xl border p-4">
@@ -66,20 +75,32 @@ const PanelTeamMemberItem = ({
         <DropdownMenuContent
           align="end"
           onCloseAutoFocus={(event) => {
-            if (!selectedRef.current) return
-            selectedRef.current = false
+            const kind = selectedRef.current
+            if (!kind) return
+            selectedRef.current = null
             event.preventDefault()
-            onAction("phone", member.id, triggerRef.current)
+            onAction(kind, member.id, triggerRef.current)
           }}
         >
           <DropdownMenuItem
             onSelect={() => {
-              selectedRef.current = true
+              selectedRef.current = "phone"
             }}
           >
             <PhoneIcon aria-hidden="true" />
             Editar telefone
           </DropdownMenuItem>
+          {member.canRemove && (
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() => {
+                selectedRef.current = "remove"
+              }}
+            >
+              <Trash2Icon aria-hidden="true" />
+              Remover
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </article>

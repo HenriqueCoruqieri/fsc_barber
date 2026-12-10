@@ -1,8 +1,11 @@
 "use client"
 
-import type { RefObject } from "react"
+import { useState, type RefObject } from "react"
+import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { Loader2Icon } from "lucide-react"
+import { toast } from "sonner"
 import { Button } from "./ui/button"
 import {
   Dialog,
@@ -22,6 +25,8 @@ import {
   FormMessage,
 } from "./ui/form"
 import { Input } from "./ui/input"
+import { updateTeamMemberPhone } from "../_actions/update-team-member-phone"
+import { PANEL_TEAM_MESSAGES } from "../_constants/panel"
 import type { PanelTeamMember } from "../_lib/panel-team"
 import {
   panelTeamPhoneSchema,
@@ -31,20 +36,50 @@ import {
 interface PanelTeamPhoneFormProps {
   member: PanelTeamMember
   isPending: boolean
+  onPendingChange: (pending: boolean) => void
+  onClose: () => void
 }
 
-const PanelTeamPhoneForm = ({ member, isPending }: PanelTeamPhoneFormProps) => {
+const PanelTeamPhoneForm = ({
+  member,
+  isPending,
+  onPendingChange,
+  onClose,
+}: PanelTeamPhoneFormProps) => {
+  const router = useRouter()
   const form = useForm<PanelTeamPhoneFormInput>({
     resolver: zodResolver(panelTeamPhoneSchema),
     mode: "onTouched",
     defaultValues: { phone: member.phoneInput },
   })
 
+  const handleValid = async (values: PanelTeamPhoneFormInput) => {
+    onPendingChange(true)
+    try {
+      const result = await updateTeamMemberPhone(member.id, values)
+      if (result.ok) {
+        toast.success(PANEL_TEAM_MESSAGES.PHONE_UPDATED)
+        onClose()
+        return
+      }
+      toast.error(PANEL_TEAM_MESSAGES[result.code])
+      if (result.code === "NOT_FOUND") {
+        onClose()
+        router.refresh()
+      }
+    } catch (error) {
+      console.error(error)
+      toast.error(PANEL_TEAM_MESSAGES.UNKNOWN)
+    } finally {
+      onPendingChange(false)
+    }
+  }
+
   return (
     <Form {...form}>
       <form
         noValidate
-        onSubmit={form.handleSubmit(() => undefined)}
+        onSubmit={form.handleSubmit(handleValid)}
         aria-busy={isPending}
         className="flex flex-col gap-4"
       >
@@ -84,6 +119,16 @@ const PanelTeamPhoneForm = ({ member, isPending }: PanelTeamPhoneFormProps) => {
               Cancelar
             </Button>
           </DialogClose>
+          <Button type="submit" disabled={isPending}>
+            {isPending ? (
+              <>
+                <Loader2Icon className="animate-spin" aria-hidden="true" />
+                Salvando...
+              </>
+            ) : (
+              "Salvar"
+            )}
+          </Button>
         </DialogFooter>
       </form>
     </Form>
@@ -105,7 +150,7 @@ const PanelTeamPhoneDialog = ({
   fallbackRef,
   onOpenChange,
 }: PanelTeamPhoneDialogProps) => {
-  const isPending = false
+  const [isPending, setIsPending] = useState(false)
 
   const handleOpenChange = (next: boolean) => {
     if (isPending) return
@@ -127,7 +172,14 @@ const PanelTeamPhoneDialog = ({
         }}
         className="max-w-[calc(100%-2rem)] sm:max-w-sm"
       >
-        {member && <PanelTeamPhoneForm member={member} isPending={isPending} />}
+        {member && (
+          <PanelTeamPhoneForm
+            member={member}
+            isPending={isPending}
+            onPendingChange={setIsPending}
+            onClose={() => onOpenChange(false)}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )
