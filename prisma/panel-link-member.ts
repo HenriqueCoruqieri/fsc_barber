@@ -69,8 +69,17 @@ async function main() {
 
     const member = await prisma.barbershopMember.upsert({
       where: { userId: user.id },
-      update: { barbershopId: barbershop.id, role },
-      create: { userId: user.id, barbershopId: barbershop.id, role },
+      update: {
+        barbershopId: barbershop.id,
+        role,
+        takesBookings: role === "BARBER",
+      },
+      create: {
+        userId: user.id,
+        barbershopId: barbershop.id,
+        role,
+        takesBookings: role === "BARBER",
+      },
       select: { userId: true, barbershopId: true, role: true },
     });
 

@@ -47,7 +47,8 @@ model User {
   passwordChangedAt DateTime?
   accounts          Account[]
   sessions          Session[]
-  bookings          Booking[]
+  bookings          Booking[]         @relation("BookingClient")
+  barberBookings    Booking[]         @relation("BookingBarber")
   barbershopMember  BarbershopMember?
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
@@ -96,14 +97,15 @@ enum BarbershopRole {
 }
 
 model BarbershopMember {
-  id           String         @id @default(uuid())
-  userId       String         @unique
-  barbershopId String
-  role         BarbershopRole
-  phone        String?
-  createdAt    DateTime       @default(now())
-  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  barbershop   Barbershop     @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  id            String         @id @default(uuid())
+  userId        String         @unique
+  barbershopId  String
+  role          BarbershopRole
+  phone         String?
+  takesBookings Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  barbershop    Barbershop     @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
 
   @@index([barbershopId])
 }
@@ -126,7 +128,9 @@ model BarbershopService {
 model Booking {
   id             String            @id @default(uuid())
   userId         String
-  user           User              @relation(fields: [userId], references: [id])
+  user           User              @relation("BookingClient", fields: [userId], references: [id])
+  barberId       String?
+  barber         User?             @relation("BookingBarber", fields: [barberId], references: [id], onDelete: Restrict)
   serviceId      String
   barbershopId   String
   service        BarbershopService @relation(fields: [serviceId, barbershopId], references: [id, barbershopId])
@@ -137,4 +141,5 @@ model Booking {
   updatedAt      DateTime          @updatedAt
 
   @@unique([barbershopId, date])
+  @@unique([barberId, date])
 }

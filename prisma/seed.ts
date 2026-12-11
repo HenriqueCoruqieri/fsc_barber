@@ -1,4 +1,35 @@
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
+import { hash } from "bcryptjs";
+import { randomBytes } from "node:crypto";
+
+try {
+  process.loadEnvFile();
+} catch {}
+
+const BCRYPT_COST = 10;
+
+const barberNames = [
+  "Rafael Souza",
+  "Lucas Almeida",
+  "Gabriel Ferreira",
+  "Mateus Ribeiro",
+  "Thiago Carvalho",
+  "Bruno Martins",
+  "Felipe Barbosa",
+  "Diego Nascimento",
+  "André Moreira",
+  "Caio Teixeira",
+  "Vinícius Rocha",
+  "Leonardo Dias",
+  "Rodrigo Cardoso",
+  "Henrique Gomes",
+  "Gustavo Pinto",
+  "Marcelo Araújo",
+  "Eduardo Lima",
+  "Renato Castro",
+  "Fábio Mendes",
+  "Daniel Correia",
+];
 
 const prisma = new PrismaClient();
 
@@ -100,54 +131,143 @@ async function seedDatabase() {
       },
     ];
 
-    // Criar 10 barbearias com nomes e endereços fictícios
-    const barbershops = [];
+    let createdBarbershops = 0;
+    let createdBarbers = 0;
+    let linkedBarbers = 0;
+    let filledBookings = 0;
+    let skippedBarbers = 0;
+
     for (let i = 0; i < 10; i++) {
       const name = creativeNames[i];
       const address = addresses[i];
       const imageUrl = images[i];
 
-      const barbershop = await prisma.barbershop.create({
-        data: {
-          name,
-          address,
-          imageUrl: imageUrl,
-          phones: ["(11) 99999-9999", "(11) 99999-9999"],
-          description:
-            "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec ac augue ullamcorper, pharetra orci mollis, auctor tellus. Phasellus pharetra erat ac libero efficitur tempus. Donec pretium convallis iaculis. Etiam eu felis sollicitudin, cursus mi vitae, iaculis magna. Nam non erat neque. In hac habitasse platea dictumst. Pellentesque molestie accumsan tellus id laoreet.",
-          openingHours: {
-            create: Array.from({ length: 7 }, (_, weekday) => ({
-              weekday,
-              opensAt: 480,
-              closesAt: 1080,
-            })),
-          },
-        },
-      });
+      let barbershop = await prisma.barbershop.findFirst({ where: { name } });
 
-      for (const service of services) {
-        await prisma.barbershopService.create({
+      if (!barbershop) {
+        barbershop = await prisma.barbershop.create({
           data: {
-            name: service.name,
-            description: service.description,
-            price: service.price,
-            barbershop: {
-              connect: {
-                id: barbershop.id,
-              },
+            name,
+            address,
+            imageUrl: imageUrl,
+            phones: ["(11) 99999-9999", "(11) 99999-9999"],
+            description:
+              "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec ac augue ullamcorper, pharetra orci mollis, auctor tellus. Phasellus pharetra erat ac libero efficitur tempus. Donec pretium convallis iaculis. Etiam eu felis sollicitudin, cursus mi vitae, iaculis magna. Nam non erat neque. In hac habitasse platea dictumst. Pellentesque molestie accumsan tellus id laoreet.",
+            openingHours: {
+              create: Array.from({ length: 7 }, (_, weekday) => ({
+                weekday,
+                opensAt: 480,
+                closesAt: 1080,
+              })),
             },
-            imageUrl: service.imageUrl,
           },
         });
+
+        for (const service of services) {
+          await prisma.barbershopService.create({
+            data: {
+              name: service.name,
+              description: service.description,
+              price: service.price,
+              barbershop: {
+                connect: {
+                  id: barbershop.id,
+                },
+              },
+              imageUrl: service.imageUrl,
+            },
+          });
+        }
+
+        createdBarbershops++;
       }
 
-      barbershops.push(barbershop);
+      const barberIds: string[] = [];
+      for (let slot = 1; slot <= 2; slot++) {
+        const email = `demo-barber-${i + 1}-${slot}@fsc-barber.test`;
+        const barberName = barberNames[i * 2 + slot - 1];
+        const digits = String(i + 1).padStart(2, "0");
+
+        const existing = await prisma.user.findUnique({
+          where: { email },
+          select: { id: true },
+        });
+
+        let userId: string;
+        if (existing) {
+          userId = existing.id;
+        } else {
+          const discardedPassword = randomBytes(24).toString("base64url");
+          const created = await prisma.user.create({
+            data: {
+              name: barberName,
+              email,
+              password: await hash(discardedPassword, BCRYPT_COST),
+              emailVerified: new Date(),
+            },
+            select: { id: true },
+          });
+          userId = created.id;
+          createdBarbers++;
+        }
+
+        const member = await prisma.barbershopMember.findUnique({
+          where: { userId },
+          select: { barbershopId: true, role: true },
+        });
+        if (!member) {
+          await prisma.barbershopMember.create({
+            data: {
+              userId,
+              barbershopId: barbershop.id,
+              role: "BARBER",
+              takesBookings: true,
+              phone: `(11) 9${digits}0${slot}-0${digits}${slot}`,
+            },
+          });
+          linkedBarbers++;
+          barberIds.push(userId);
+        } else if (
+          member.barbershopId === barbershop.id &&
+          member.role === "BARBER"
+        ) {
+          barberIds.push(userId);
+        } else {
+          skippedBarbers++;
+        }
+      }
+
+      if (barberIds.length === 0) continue;
+
+      const pendingBookings = await prisma.booking.findMany({
+        where: { barbershopId: barbershop.id, barberId: null },
+        select: { id: true },
+      });
+      for (const booking of pendingBookings) {
+        await prisma.booking.update({
+          where: { id: booking.id },
+          data: {
+            barberId: barberIds[Math.floor(Math.random() * barberIds.length)],
+          },
+        });
+        filledBookings++;
+      }
     }
 
-    // Fechar a conexão com o banco de dados
-    await prisma.$disconnect();
+    console.log(
+      `Seed concluído: ${createdBarbershops} barbearias criadas, ${createdBarbers} barbeiros criados, ${linkedBarbers} vínculos criados, ${filledBookings} reservas preenchidas, ${skippedBarbers} barbeiros ignorados.`,
+    );
   } catch (error) {
-    console.error("Erro ao criar as barbearias:", error);
+    const reason =
+      error instanceof Prisma.PrismaClientKnownRequestError
+        ? error.code
+        : error instanceof Error
+          ? error.name
+          : "falha inesperada";
+    console.error(`Erro ao criar as barbearias (${reason}).`);
+    process.exitCode = 1;
+  } finally {
+    await prisma.$disconnect();
   }
 }
 

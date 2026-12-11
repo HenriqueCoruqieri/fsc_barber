@@ -1,4 +1,4 @@
-import { BarbershopRole, PrismaClient } from "@prisma/client";
+import { BarbershopRole, Prisma, PrismaClient } from "@prisma/client";
 import { hash } from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { readdir, unlink } from "node:fs/promises";
@@ -28,6 +28,12 @@ const QA_USERS: {
     name: "QA Barber",
     role: "BARBER",
     phone: "(11) 92222-2222",
+  },
+  {
+    email: "qa-barber-2@fsc-barber.test",
+    name: "QA Barber 2",
+    role: "BARBER",
+    phone: "(11) 93333-3333",
   },
 ];
 
@@ -294,7 +300,12 @@ async function main() {
     await ensureQaBarbershop(prisma, false);
     console.error("Barbearia QA pronta");
 
-    const users = [];
+    const users: {
+      id: string;
+      email: string;
+      name: string;
+      password: string;
+    }[] = [];
     for (const qa of QA_USERS) {
       const password = `${randomBytes(12).toString("base64url")}a1`;
       const passwordHash = await hash(password, BCRYPT_COST);
@@ -318,13 +329,16 @@ async function main() {
           update: {
             barbershopId: QA_BARBERSHOP_ID,
             role: qa.role,
-            ...(reset ? { phone: qa.phone } : {}),
+            ...(reset
+              ? { phone: qa.phone, takesBookings: qa.role === "BARBER" }
+              : {}),
           },
           create: {
             userId: user.id,
             barbershopId: QA_BARBERSHOP_ID,
             role: qa.role,
             phone: qa.phone,
+            takesBookings: qa.role === "BARBER",
           },
         });
       }
@@ -373,7 +387,10 @@ async function main() {
 
       const { count } = await prisma.booking.deleteMany({
         where: {
-          userId: { in: [...qaUserIds, ...signupIds, ...inviteIds] },
+          OR: [
+            { userId: { in: [...qaUserIds, ...signupIds, ...inviteIds] } },
+            { barberId: { in: [...signupIds, ...inviteIds] } },
+          ],
         },
       });
       console.error(`Reservas dos usuários QA removidas: ${count}`);
@@ -416,6 +433,13 @@ async function main() {
 
     if (panelFixtures) {
       const qa2 = users.find((user) => user.email === "qa2@fsc-barber.test");
+      const fixtureBarberIds = [
+        "qa-barber@fsc-barber.test",
+        "qa-barber-2@fsc-barber.test",
+      ].flatMap((email) => {
+        const barber = users.find((user) => user.email === email);
+        return barber ? [barber.id] : [];
+      });
       const services = await prisma.barbershopService.findMany({
         where: { barbershopId: QA_BARBERSHOP_ID, active: true },
         orderBy: { name: "asc" },
@@ -448,6 +472,7 @@ async function main() {
               userId: qa2.id,
               barbershopId: QA_BARBERSHOP_ID,
               serviceId: service.id,
+              barberId: fixtureBarberIds[index % fixtureBarberIds.length],
               date,
               priceAtBooking: service.price,
             };
@@ -510,6 +535,12 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error("Erro ao criar sessões de teste:", error);
+  const reason =
+    error instanceof Prisma.PrismaClientKnownRequestError
+      ? error.code
+      : error instanceof Error
+        ? error.name
+        : "falha inesperada";
+  console.error(`Erro ao criar sessões de teste (${reason}).`);
   process.exit(1);
 });
