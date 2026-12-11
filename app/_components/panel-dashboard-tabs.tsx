@@ -3,11 +3,18 @@
 import Link from "next/link"
 import { CalendarCheckIcon, ScissorsIcon } from "lucide-react"
 import { Button } from "./ui/button"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
+import { Tabs, TabsContent } from "./ui/tabs"
+import PanelTabsList from "./panel-tabs-list"
 import PanelServiceRanking from "./panel-service-ranking"
 import PanelUpcomingBookingItem from "./panel-upcoming-booking-item"
 import PanelWeekChart from "./panel-week-chart"
 import type { PanelDashboard } from "../_lib/panel-dashboard"
+
+const PANEL_DASHBOARD_TABS = [
+  { value: "agendamentos", label: "Agendamentos" },
+  { value: "semana", label: "Semana" },
+  { value: "servicos", label: "Serviços" },
+]
 
 interface PanelDashboardTabsProps {
   upcoming: PanelDashboard["upcoming"]
@@ -28,17 +35,7 @@ const PanelDashboardTabs = ({
 }: PanelDashboardTabsProps) => {
   return (
     <Tabs defaultValue="agendamentos" className="mt-2 gap-3">
-      <TabsList className="w-full group-data-horizontal/tabs:h-10">
-        <TabsTrigger value="agendamentos" className="px-1 text-[13px]">
-          <span className="truncate">Agendamentos</span>
-        </TabsTrigger>
-        <TabsTrigger value="semana" className="px-1 text-[13px]">
-          <span className="truncate">Semana</span>
-        </TabsTrigger>
-        <TabsTrigger value="servicos" className="px-1 text-[13px]">
-          <span className="truncate">Serviços</span>
-        </TabsTrigger>
-      </TabsList>
+      <PanelTabsList items={PANEL_DASHBOARD_TABS} />
 
       <TabsContent value="agendamentos" tabIndex={-1}>
         <h2 className={sectionTitleClass}>Próximos agendamentos</h2>

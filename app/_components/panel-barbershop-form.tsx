@@ -15,10 +15,11 @@ import { updatePanelBarbershopSettings } from "../_actions/update-panel-barbersh
 import { PANEL_BARBERSHOP_MESSAGES } from "../_constants/panel"
 import PanelBarbershopDataFields from "./panel-barbershop-data-fields"
 import PanelBarbershopHoursFields from "./panel-barbershop-hours-fields"
+import PanelTabsList from "./panel-tabs-list"
 import PanelBarbershopSoonCard from "./panel-barbershop-soon-card"
 import { Button } from "./ui/button"
 import { Form } from "./ui/form"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
+import { Tabs, TabsContent } from "./ui/tabs"
 import {
   panelBarbershopSettingsSchema,
   type PanelBarbershopFormInput,
@@ -30,6 +31,13 @@ import {
 } from "../_lib/panel-barbershop-settings"
 
 type PanelBarbershopTab = "dados" | "horarios" | "regras" | "fechados"
+
+const PANEL_BARBERSHOP_TABS = [
+  { value: "dados", label: "Dados" },
+  { value: "horarios", label: "Horários" },
+  { value: "regras", label: "Regras" },
+  { value: "fechados", label: "Fechados" },
+]
 
 const DATA_FIELDS = ["imageUrl", "name", "description", "address"] as const
 
@@ -130,20 +138,7 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
           onValueChange={(value) => setTab(value as PanelBarbershopTab)}
           className="gap-4"
         >
-          <TabsList className="grid h-9 w-full grid-cols-4">
-            <TabsTrigger value="dados" className="text-[13px]">
-              Dados
-            </TabsTrigger>
-            <TabsTrigger value="horarios" className="text-[13px]">
-              Horários
-            </TabsTrigger>
-            <TabsTrigger value="regras" className="text-[13px]">
-              Regras
-            </TabsTrigger>
-            <TabsTrigger value="fechados" className="text-[13px]">
-              Fechados
-            </TabsTrigger>
-          </TabsList>
+          <PanelTabsList items={PANEL_BARBERSHOP_TABS} />
           <TabsContent
             value="dados"
             forceMount

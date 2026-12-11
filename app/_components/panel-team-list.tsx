@@ -5,10 +5,11 @@ import { MailIcon, UserPlusIcon } from "lucide-react"
 import PanelTeamInviteItem from "./panel-team-invite-item"
 import PanelTeamInviteSheet from "./panel-team-invite-sheet"
 import PanelTeamMemberItem from "./panel-team-member-item"
+import PanelTabsList from "./panel-tabs-list"
 import PanelTeamPhoneDialog from "./panel-team-phone-dialog"
 import PanelTeamRemoveDialog from "./panel-team-remove-dialog"
 import { Button } from "./ui/button"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
+import { Tabs, TabsContent } from "./ui/tabs"
 import type { PanelTeamInvite, PanelTeamMember } from "../_lib/panel-team"
 
 type PanelTeamTab = "ativos" | "convites"
@@ -109,14 +110,12 @@ const PanelTeamList = ({
         onValueChange={(value) => setTab(value as PanelTeamTab)}
         className="gap-4"
       >
-        <TabsList className="w-full group-data-horizontal/tabs:h-10">
-          <TabsTrigger value="ativos" className="px-1 text-[13px]">
-            <span className="truncate">Ativos ({members.length})</span>
-          </TabsTrigger>
-          <TabsTrigger value="convites" className="px-1 text-[13px]">
-            <span className="truncate">Convites ({invites.length})</span>
-          </TabsTrigger>
-        </TabsList>
+        <PanelTabsList
+          items={[
+            { value: "ativos", label: `Ativos (${members.length})` },
+            { value: "convites", label: `Convites (${invites.length})` },
+          ]}
+        />
         <TabsContent value={tab} tabIndex={-1} className="mt-0">
           <p className="sr-only" aria-live="polite">
             {summary}

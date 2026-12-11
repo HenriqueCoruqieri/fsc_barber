@@ -4,7 +4,8 @@ import { useRef, useState } from "react"
 import { PlusIcon, ScissorsIcon, SearchIcon } from "lucide-react"
 import { Button } from "./ui/button"
 import { Input } from "./ui/input"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
+import { Tabs, TabsContent } from "./ui/tabs"
+import PanelTabsList from "./panel-tabs-list"
 import PanelServiceItem from "./panel-service-item"
 import PanelServiceSheet from "./panel-service-sheet"
 import {
@@ -92,17 +93,13 @@ const PanelServicesList = ({
         }}
         className="gap-4"
       >
-        <TabsList className="w-full group-data-horizontal/tabs:h-10">
-          <TabsTrigger value="todos" className="px-1 text-[13px]">
-            <span className="truncate">Todos ({counts.todos})</span>
-          </TabsTrigger>
-          <TabsTrigger value="ativos" className="px-1 text-[13px]">
-            <span className="truncate">Ativos ({counts.ativos})</span>
-          </TabsTrigger>
-          <TabsTrigger value="inativos" className="px-1 text-[13px]">
-            <span className="truncate">Inativos ({counts.inativos})</span>
-          </TabsTrigger>
-        </TabsList>
+        <PanelTabsList
+          items={[
+            { value: "todos", label: `Todos (${counts.todos})` },
+            { value: "ativos", label: `Ativos (${counts.ativos})` },
+            { value: "inativos", label: `Inativos (${counts.inativos})` },
+          ]}
+        />
         <TabsContent value={tab} tabIndex={-1} className="mt-0">
           <p className="sr-only" aria-live="polite">
             {visible.length === 0 ? emptyMessage : foundMessage}
