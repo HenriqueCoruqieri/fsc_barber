@@ -1,6 +1,9 @@
 import { Prisma } from "@prisma/client"
 
-const BOOKING_SLOT_INDEX_NAME = "Booking_barbershopId_date_key"
+const BOOKING_SLOT_INDEX_NAMES = [
+  "Booking_barberId_date_key",
+  "Booking_barbershopId_date_key",
+]
 
 const toStringList = (value: unknown): string[] => {
   if (Array.isArray(value)) {
@@ -17,9 +20,11 @@ export const isSlotTakenError = (error: unknown): boolean => {
     return false
   }
   const target = toStringList(error.meta?.target)
-  const hasFields = target.includes("barbershopId") && target.includes("date")
+  const hasFields =
+    target.includes("date") &&
+    (target.includes("barberId") || target.includes("barbershopId"))
   const hasIndexName = target.some((item) =>
-    item.includes(BOOKING_SLOT_INDEX_NAME),
+    BOOKING_SLOT_INDEX_NAMES.some((name) => item.includes(name)),
   )
   return hasFields || hasIndexName
 }

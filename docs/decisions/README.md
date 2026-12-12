@@ -44,7 +44,7 @@ Registro das decisões técnicas relevantes do projeto, uma por arquivo (`NNNN-<
 | [0013](0013-auth-tokens-in-verification-token.md) | Tokens de verificação e redefinição na `VerificationToken` (hash SHA-256, uso único, rate limit no banco) | aceita | 2026-11-30 |
 | [0014](0014-session-revocation-after-password-reset.md) | Revogação de sessões JWT após redefinir a senha (`authTime` × `passwordChangedAt`, fail-open) | aceita | 2026-11-30 |
 | [0015](0015-configurable-email-provider-resend-or-smtp.md) | Provedor de e-mail configurável (`EMAIL_PROVIDER`: outbox, Resend ou SMTP com Nodemailer) e caixa de saída local em dev | aceita | 2026-12-01 |
-| [0016](0016-booking-unique-per-barbershop.md) | Unicidade e disponibilidade de reserva por barbearia e horário (`@@unique([barbershopId, date])`, FK composta; provisória) | aceita | 2026-12-01 |
+| [0016](0016-booking-unique-per-barbershop.md) | Unicidade e disponibilidade de reserva por barbearia e horário (`@@unique([barbershopId, date])`, FK composta; provisória) | substituída por 0028 | 2026-12-01 |
 | [0017](0017-live-search-on-home.md) | Busca ao vivo na home por `searchParams` + `router.replace`, com debounce no handler | aceita | 2026-12-04 |
 | [0018](0018-barbershop-member-roles.md) | Papéis do painel por vínculo `BarbershopMember` (OWNER/BARBER), banco como fonte de verdade, vínculos por script | aceita | 2026-12-08 |
 | [0019](0019-panel-access-authorization.md) | Autorização do painel: guard no banco (`requirePanelMember`), proxy otimista, `panelRole` só para UI e `/post-login` com `next` sanitizado | aceita | 2026-12-08 |
@@ -56,3 +56,4 @@ Registro das decisões técnicas relevantes do projeto, uma por arquivo (`NNNN-<
 | [0025](0025-panel-barbershop-settings.md) | Configurações da barbearia no painel: `requireOwner()` (redirect do BARBER), formulário único com abas e Salvar transacional, telefones formatados comparados por dígitos e horário só para exibição | aceita | 2026-12-09 |
 | [0026](0026-setup-token-and-first-access.md) | Token `setup` (5 dias, uso único) e primeiro acesso por convite em `/set-password`, só para conta sem senha e sem `Account`, com login automático (complementa o 0013) | aceita | 2026-12-10 |
 | [0027](0027-panel-team.md) | Equipe do painel: pendente derivado do `User`, convite com classificação em transação, limite de 10 pendentes com `FOR UPDATE` e risco de `OTHER_BARBERSHOP` | aceita | 2026-12-10 |
+| [0028](0028-booking-per-barber.md) | Reserva por barbeiro: único `(barberId, date)` no lugar do por barbearia (substitui o 0016), `bookableBarberWhere` como elegibilidade única, locks `FOR SHARE` serviço → vínculo e `BARBER_UNAVAILABLE` | aceita | 2026-12-12 |

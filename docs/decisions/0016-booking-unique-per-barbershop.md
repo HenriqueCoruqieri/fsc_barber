@@ -1,6 +1,6 @@
 # 0016 — Unicidade e disponibilidade de reserva por barbearia e horário (provisória)
 
-- Status: aceita (provisória; será substituída quando existir agenda por barbeiro com duração de serviço)
+- Status: substituída por [0028](0028-booking-per-barber.md) (era provisória, até existir a agenda por barbeiro)
 - Data: 2026-12-01
 
 ## Contexto

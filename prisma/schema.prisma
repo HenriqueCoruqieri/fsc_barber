@@ -140,6 +140,6 @@ model Booking {
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
 
-  @@unique([barbershopId, date])
   @@unique([barberId, date])
+  @@index([barbershopId, date])
 }

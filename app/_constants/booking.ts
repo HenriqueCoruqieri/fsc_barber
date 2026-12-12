@@ -10,6 +10,7 @@ export const BOOKING_ERROR_CODES = {
   PAST_DATE: "PAST_DATE",
   OUTSIDE_SCHEDULE: "OUTSIDE_SCHEDULE",
   SLOT_TAKEN: "SLOT_TAKEN",
+  BARBER_UNAVAILABLE: "BARBER_UNAVAILABLE",
   SERVICE_NOT_FOUND: "SERVICE_NOT_FOUND",
   SERVICE_UNAVAILABLE: "SERVICE_UNAVAILABLE",
   UNKNOWN: "UNKNOWN",
@@ -24,7 +25,9 @@ export const BOOKING_MESSAGES: Record<BookingErrorCode, string> = {
   INVALID_INPUT: "Dados da reserva inválidos.",
   PAST_DATE: "Não é possível reservar um horário que já passou.",
   OUTSIDE_SCHEDULE: "Horário fora do funcionamento da barbearia.",
-  SLOT_TAKEN: "Este horário acabou de ser reservado. Escolha outro horário.",
+  SLOT_TAKEN:
+    "Este horário acabou de ser reservado com esse barbeiro. Escolha outro horário ou barbeiro.",
+  BARBER_UNAVAILABLE: "Este barbeiro não está mais disponível. Escolha outro.",
   SERVICE_NOT_FOUND: "Serviço não encontrado.",
   SERVICE_UNAVAILABLE: "Este serviço não está mais disponível.",
   UNKNOWN: "Erro ao criar reserva",

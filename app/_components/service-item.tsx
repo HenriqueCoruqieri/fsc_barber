@@ -40,6 +40,7 @@ import {
   barbershopDayToLocalDate,
   getBarbershopNow,
 } from "../_lib/booking-schedule"
+import { getFreeBarbersAt } from "../_lib/booking-barbers"
 import {
   BOOKING_ERROR_CODES,
   BOOKING_MESSAGES,
@@ -61,8 +62,12 @@ interface ServiceItemProps {
   emailVerificationRequired: boolean
 }
 
-const RELOAD_TIMES_CODES: BookingErrorCode[] = [
+const RELOAD_BARBERS_CODES: BookingErrorCode[] = [
   BOOKING_ERROR_CODES.SLOT_TAKEN,
+  BOOKING_ERROR_CODES.BARBER_UNAVAILABLE,
+]
+
+const RELOAD_TIMES_CODES: BookingErrorCode[] = [
   BOOKING_ERROR_CODES.PAST_DATE,
   BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE,
 ]
@@ -183,6 +188,7 @@ const ServiceItem = ({
     try {
       const result = await createBooking({
         serviceId: service.id,
+        barberId: selectedBarber.id,
         date: selectedDate,
       })
       if ("error" in result) {
@@ -196,6 +202,27 @@ const ServiceItem = ({
         if (result.code === BOOKING_ERROR_CODES.SERVICE_UNAVAILABLE) {
           handleBookingSheetOpenChange()
           router.refresh()
+          return
+        }
+        if (RELOAD_BARBERS_CODES.includes(result.code)) {
+          if (!isSelectedDay(daySnapshot)) return
+          const timeSnapshot = selectedTime
+          setSelectedBarberId(undefined)
+          const loaded = await reloadTimes(daySnapshot)
+          if (!isSelectedDay(daySnapshot)) return
+          const stillFree =
+            loaded && timeSnapshot ? getFreeBarbersAt(loaded, timeSnapshot) : []
+          if (stillFree.length > 0) {
+            announce(
+              stillFree.length === 1
+                ? `Barbeiros atualizados. 1 barbeiro disponível às ${timeSnapshot}.`
+                : `Barbeiros atualizados. ${stillFree.length} barbeiros disponíveis às ${timeSnapshot}.`,
+            )
+            barberListRef.current?.focus()
+            return
+          }
+          setSelectedTime(undefined)
+          timeListRef.current?.focus()
           return
         }
         if (!RELOAD_TIMES_CODES.includes(result.code)) return

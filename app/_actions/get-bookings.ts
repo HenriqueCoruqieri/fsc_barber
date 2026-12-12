@@ -3,10 +3,17 @@
 import { getServerSession } from "next-auth"
 import { z } from "zod"
 import { authOptions } from "../_lib/auth"
+import { bookableBarberWhere } from "../_lib/bookable-barbers"
+import {
+  EMPTY_DAY_AVAILABILITY,
+  type DayAvailability,
+} from "../_lib/booking-barbers"
 import {
   getBarbershopDayRange,
+  getBarbershopTime,
   isValidBarbershopDay,
 } from "../_lib/booking-schedule"
+import { getPanelInitials } from "../_lib/panel-dashboard"
 import { db } from "../_lib/prisma"
 
 const getBookingsSchema = z.object({
@@ -19,11 +26,15 @@ interface GetBookingsProps {
   day: string
 }
 
-export const getBookings = async (input: GetBookingsProps) => {
+const DEFAULT_BARBER_NAME = "Barbeiro"
+
+export const getBookings = async (
+  input: GetBookingsProps,
+): Promise<DayAvailability> => {
   const session = await getServerSession(authOptions)
   const userId = (session?.user as { id?: string } | undefined)?.id
   if (!userId) {
-    return []
+    return EMPTY_DAY_AVAILABILITY
   }
 
   const parsed = getBookingsSchema.safeParse(input)
@@ -38,17 +49,41 @@ export const getBookings = async (input: GetBookingsProps) => {
     select: { barbershopId: true },
   })
   if (!service) {
-    return []
+    return EMPTY_DAY_AVAILABILITY
   }
 
-  return db.booking.findMany({
-    where: {
-      date: {
-        gte: start,
-        lt: end,
+  const [members, bookings] = await Promise.all([
+    db.barbershopMember.findMany({
+      where: bookableBarberWhere(service.barbershopId),
+      select: { user: { select: { id: true, name: true, image: true } } },
+    }),
+    db.booking.findMany({
+      where: {
+        date: { gte: start, lt: end },
+        barbershopId: service.barbershopId,
+        barberId: { not: null },
       },
-      barbershopId: service.barbershopId,
-    },
-    select: { date: true },
-  })
+      select: { barberId: true, date: true },
+    }),
+  ])
+
+  const barbers = members
+    .map(({ user }) => {
+      const name = user.name?.trim() || DEFAULT_BARBER_NAME
+      return {
+        id: user.id,
+        name,
+        image: user.image,
+        initials: getPanelInitials(name),
+      }
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+
+  const busy = bookings.flatMap((booking) =>
+    booking.barberId
+      ? [{ barberId: booking.barberId, time: getBarbershopTime(booking.date) }]
+      : [],
+  )
+
+  return { barbers, busy }
 }

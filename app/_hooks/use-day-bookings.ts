@@ -1,63 +1,26 @@
 import { useMemo, useRef, useState } from "react"
 import { format, isSameDay } from "date-fns"
-import { Booking } from "@prisma/client"
 import { getBookings } from "../_actions/get-bookings"
-import {
-  getBarbershopNow,
-  getBarbershopTime,
-  getBookingTimeList,
-} from "../_lib/booking-schedule"
-import type { BookingBarber } from "../_lib/booking-barbers"
+import { getBarbershopNow, getBookingTimeList } from "../_lib/booking-schedule"
+import { getFreeBarbersAt, type DayAvailability } from "../_lib/booking-barbers"
 
 interface UseDayBookingsOptions {
   serviceId: string
 }
 
 interface GetTimeListProps {
-  bookings: Pick<Booking, "date">[]
+  availability: DayAvailability
   selectedDay: Date
 }
 
 const TIME_LIST = getBookingTimeList()
 
-const MOCK_NO_BARBERS = false
-
-const MOCK_BARBERS: BookingBarber[] = [
-  {
-    id: "mock-barber-1",
-    name: "Lucas Rosa",
-    image: "/logo.png",
-    initials: "LR",
-  },
-  { id: "mock-barber-2", name: "Bruno", image: null, initials: "B" },
-  {
-    id: "mock-barber-3",
-    name: "Carlos Eduardo Albuquerque",
-    image: "/logo.png",
-    initials: "CA",
-  },
-]
-
-const MOCK_BUSY_BY_SLOT: string[][] = [
-  [],
-  ["mock-barber-1"],
-  ["mock-barber-1", "mock-barber-3"],
-  ["mock-barber-1", "mock-barber-2", "mock-barber-3"],
-]
-
 const NO_BARBERS_MESSAGE = "Nenhum barbeiro disponível nesta barbearia"
-
-const getMockFreeBarbers = (time: string) => {
-  if (MOCK_NO_BARBERS) return []
-  const busy =
-    MOCK_BUSY_BY_SLOT[TIME_LIST.indexOf(time) % MOCK_BUSY_BY_SLOT.length]
-  return MOCK_BARBERS.filter((barber) => !busy.includes(barber.id))
-}
 
 const LOAD_TIMES_ERROR_MESSAGE =
   "Não foi possível carregar os horários. Tente novamente."
 
-const getTimeList = ({ bookings, selectedDay }: GetTimeListProps) => {
+const getTimeList = ({ availability, selectedDay }: GetTimeListProps) => {
   const now = getBarbershopNow()
   const isTodayInBarbershop = format(selectedDay, "yyyy-MM-dd") === now.day
 
@@ -66,15 +29,13 @@ const getTimeList = ({ bookings, selectedDay }: GetTimeListProps) => {
       return false
     }
 
-    if (getMockFreeBarbers(time).length === 0) return false
-
-    return !bookings.some((booking) => getBarbershopTime(booking.date) === time)
+    return getFreeBarbersAt(availability, time).length > 0
   })
 }
 
 const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
   const [selectedDay, setSelectedDay] = useState<Date | undefined>(undefined)
-  const [dayBookings, setDayBookings] = useState<Pick<Booking, "date">[]>([])
+  const [availability, setAvailability] = useState<DayAvailability | null>(null)
   const [isLoadingTimes, setIsLoadingTimes] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [statusMessage, setStatusMessage] = useState("")
@@ -87,14 +48,15 @@ const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
     setLoadError(false)
     setIsLoadingTimes(true)
     try {
-      const bookings = await getBookings({
+      const loaded = await getBookings({
         day: format(day, "yyyy-MM-dd"),
         serviceId,
       })
       if (requestId !== requestIdRef.current) return
-      setDayBookings(bookings)
+      setAvailability(loaded)
       setLoadError(false)
-      return bookings
+      if (loaded.barbers.length === 0) setStatusMessage(NO_BARBERS_MESSAGE)
+      return loaded
     } catch {
       if (requestId === requestIdRef.current) {
         setLoadError(true)
@@ -109,9 +71,9 @@ const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
   const selectDay = (date: Date | undefined) => {
     selectedDayRef.current = date
     requestIdRef.current += 1
-    setStatusMessage(date && MOCK_NO_BARBERS ? NO_BARBERS_MESSAGE : "")
+    setStatusMessage("")
     setSelectedDay(date)
-    setDayBookings([])
+    setAvailability(null)
     setLoadError(false)
     if (!date) {
       setIsLoadingTimes(false)
@@ -133,7 +95,7 @@ const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
     setIsLoadingTimes(false)
     setLoadError(false)
     setSelectedDay(undefined)
-    setDayBookings([])
+    setAvailability(null)
     setStatusMessage("")
   }
 
@@ -143,35 +105,45 @@ const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
   }
 
   const reloadTimes = async (day: Date) => {
-    const bookings = await loadDayBookingsWithLoading(day)
-    if (!bookings) return
-    const available = getTimeList({ bookings, selectedDay: day }).length
+    const loaded = await loadDayBookingsWithLoading(day)
+    if (!loaded) return loaded
+    if (loaded.barbers.length === 0) return loaded
+    const available = getTimeList({
+      availability: loaded,
+      selectedDay: day,
+    }).length
     if (available === 0) {
       setStatusMessage(
         "Horários atualizados. Não há horários disponíveis para este dia.",
       )
-      return
+      return loaded
     }
     setStatusMessage(
       available === 1
         ? "Horários atualizados. 1 horário disponível."
         : `Horários atualizados. ${available} horários disponíveis.`,
     )
+    return loaded
   }
 
   const clearStatusMessage = () => setStatusMessage("")
 
   const announce = (message: string) => setStatusMessage(message)
 
-  const getFreeBarbers = (time: string) => getMockFreeBarbers(time)
+  const getFreeBarbers = (time: string) =>
+    availability ? getFreeBarbersAt(availability, time) : []
 
   const timeList = useMemo(() => {
-    if (!selectedDay) return []
-    return getTimeList({
-      bookings: dayBookings,
-      selectedDay,
-    })
-  }, [dayBookings, selectedDay])
+    if (!selectedDay || !availability) return []
+    return getTimeList({ availability, selectedDay })
+  }, [availability, selectedDay])
+
+  const noBarbers =
+    !!selectedDay &&
+    !isLoadingTimes &&
+    !loadError &&
+    availability !== null &&
+    availability.barbers.length === 0
 
   return {
     selectedDay,
@@ -187,7 +159,7 @@ const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
     clearStatusMessage,
     announce,
     getFreeBarbers,
-    noBarbers: MOCK_NO_BARBERS,
+    noBarbers,
   }
 }
 
