@@ -28,7 +28,9 @@ const PanelStatusCard = ({ status }: PanelStatusCardProps) => {
       </div>
       {status.isOpen ? (
         <p className="text-muted-foreground text-[13px]">
-          {status.nextFreeTime ? (
+          {status.noBarbers ? (
+            "Nenhum barbeiro atendendo"
+          ) : status.nextFreeTime ? (
             <>
               Próximo horário livre:{" "}
               <span className="text-foreground font-medium">

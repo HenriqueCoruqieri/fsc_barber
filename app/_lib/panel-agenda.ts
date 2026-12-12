@@ -18,6 +18,7 @@ export interface PanelAgendaBooking {
   serviceName: string
   clientName: string
   clientInitials: string
+  barberName: string
   status: PanelAgendaBookingStatus
   price: number
   dateLabel: string

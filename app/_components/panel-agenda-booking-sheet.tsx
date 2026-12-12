@@ -92,6 +92,7 @@ const PanelAgendaBookingSheet = ({
 
   const details = [
     { label: "Serviço", value: booking.serviceName },
+    { label: "Barbeiro", value: booking.barberName },
     { label: "Data", value: booking.dateLabel },
     {
       label: "Horário",

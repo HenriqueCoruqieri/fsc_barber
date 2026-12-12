@@ -96,6 +96,14 @@ const PanelAgendaBookingItem = ({ booking }: PanelAgendaBookingItemProps) => {
             >
               {booking.serviceName}
             </span>
+            <span
+              className={cn(
+                "block w-full truncate text-[13px]",
+                serviceClass[booking.status],
+              )}
+            >
+              Barbeiro: {booking.barberName}
+            </span>
           </button>
         </SheetTrigger>
         <PanelAgendaBookingSheet

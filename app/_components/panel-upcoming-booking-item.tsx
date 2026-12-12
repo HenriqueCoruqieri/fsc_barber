@@ -34,6 +34,9 @@ const PanelUpcomingBookingItem = ({
           </Avatar>
           <span className="truncate text-sm">{booking.clientName}</span>
         </div>
+        <p className="text-muted-foreground truncate text-xs">
+          Barbeiro: {booking.barberName}
+        </p>
       </div>
       <div className="border-border flex shrink-0 flex-col items-center justify-center gap-0.5 border-l-[3px] px-4">
         <span className="text-xl font-medium tabular-nums">{booking.time}</span>

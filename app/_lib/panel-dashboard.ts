@@ -17,6 +17,7 @@ export interface PanelDashboard {
     isOpen: boolean
     hoursLabel: string | null
     nextFreeTime: string | null
+    noBarbers: boolean
   }
   metrics: PanelMetric[]
   upcoming: {
@@ -25,6 +26,7 @@ export interface PanelDashboard {
     serviceName: string
     clientName: string
     clientInitials: string
+    barberName: string
     status: PanelBookingStatus
     price: number
   }[]

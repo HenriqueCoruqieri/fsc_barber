@@ -51,6 +51,7 @@ export const getPanelAgenda = cache(
           date: true,
           priceAtBooking: true,
           user: { select: { name: true } },
+          barber: { select: { name: true } },
           service: { select: { name: true, durationMinutes: true } },
         },
       }),
@@ -77,6 +78,7 @@ export const getPanelAgenda = cache(
         serviceName: booking.service.name,
         clientName,
         clientInitials: getPanelInitials(clientName),
+        barberName: booking.barber?.name?.trim() || "Sem barbeiro",
         status:
           getPanelBookingStatus(startMs, durationMinutes, nowMs) ?? "DONE",
         price: Number(booking.priceAtBooking),

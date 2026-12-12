@@ -25,6 +25,7 @@ import {
   type PanelDashboard,
 } from "../_lib/panel-dashboard"
 import capitalize from "../_lib/capitalize"
+import { bookableBarberWhere } from "../_lib/bookable-barbers"
 import { db } from "../_lib/prisma"
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000
@@ -53,6 +54,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
     weekBookings,
     services,
     monthGroups,
+    bookableBarbers,
   ] = await Promise.all([
     db.barbershopOpeningHour.findUnique({
       where: { barbershopId_weekday: { barbershopId, weekday } },
@@ -68,7 +70,9 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
         id: true,
         date: true,
         priceAtBooking: true,
+        barberId: true,
         user: { select: { name: true } },
+        barber: { select: { name: true } },
         service: { select: { name: true, durationMinutes: true } },
       },
     }),
@@ -99,6 +103,10 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       },
       _count: { _all: true },
     }),
+    db.barbershopMember.findMany({
+      where: bookableBarberWhere(barbershopId),
+      select: { userId: true },
+    }),
   ])
 
   const nowMinutes = toMinutes(nowTime)
@@ -114,16 +122,24 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       ? `${formatTime(opensAt)} – ${formatTime(closesAt)}`
       : null
 
-  const occupiedTimes = new Set(
-    todayBookings.map((booking) => getBarbershopTime(booking.date)),
-  )
+  const noBarbers = bookableBarbers.length === 0
+  const busyBarbersByTime = new Map<string, Set<string>>()
+  for (const booking of todayBookings) {
+    if (!booking.barberId) continue
+    const time = getBarbershopTime(booking.date)
+    const busy = busyBarbersByTime.get(time) ?? new Set<string>()
+    busy.add(booking.barberId)
+    busyBarbersByTime.set(time, busy)
+  }
+  const hasFreeBarber = (time: string) => {
+    const busy = busyBarbersByTime.get(time)
+    return bookableBarbers.some((barber) => !busy?.has(barber.userId))
+  }
   const nextFreeTime =
-    isOpen && closesAt !== null
+    isOpen && closesAt !== null && !noBarbers
       ? (getBookingTimeList().find(
           (time) =>
-            time > nowTime &&
-            toMinutes(time) < closesAt &&
-            !occupiedTimes.has(time),
+            time > nowTime && toMinutes(time) < closesAt && hasFreeBarber(time),
         ) ?? null)
       : null
 
@@ -142,6 +158,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
         serviceName: booking.service.name,
         clientName,
         clientInitials: getPanelInitials(clientName),
+        barberName: booking.barber?.name?.trim() || "Sem barbeiro",
         status,
         price: Number(booking.priceAtBooking),
       },
@@ -194,7 +211,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       roleLabel: PANEL_ROLE_LABELS[access.role],
       todayLabel: capitalize(todayLabel),
     },
-    status: { isOpen, hoursLabel, nextFreeTime },
+    status: { isOpen, hoursLabel, nextFreeTime, noBarbers },
     metrics: [
       {
         id: "today",

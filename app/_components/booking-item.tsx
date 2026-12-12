@@ -47,6 +47,7 @@ import BookingSummary from "./booking-summary"
 interface BookingItemProps {
   booking: Prisma.BookingGetPayload<{
     include: {
+      barber: { select: { name: true } }
       service: {
         include: {
           barbershop: true
@@ -65,6 +66,7 @@ const BookingItem = ({ booking }: BookingItemProps) => {
   } = booking
   const barbershopDay = barbershopDayToLocalDate(getBarbershopDay(booking.date))
   const isConfirmed = isFuture(booking.date)
+  const barberName = booking.barber?.name?.trim() || "Sem barbeiro"
   const handleCancelBooking = async () => {
     try {
       const result = await deleteBooking(booking.id)
@@ -111,6 +113,9 @@ const BookingItem = ({ booking }: BookingItemProps) => {
                 </Avatar>
                 <p className="text-sm">{booking.service.barbershop.name}</p>
               </div>
+              <p className="text-muted-foreground text-left text-xs">
+                Barbeiro: {barberName}
+              </p>
             </div>
 
             {/* DIREITA */}
@@ -170,6 +175,7 @@ const BookingItem = ({ booking }: BookingItemProps) => {
                 price: Number(booking.service.price),
               }}
               selectedDate={booking.date}
+              barberName={barberName}
             />
           </div>
 

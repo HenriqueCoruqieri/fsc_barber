@@ -17,6 +17,7 @@ export const getConcludedBookings = async () => {
       },
     },
     include: {
+      barber: { select: { name: true } },
       service: {
         include: {
           barbershop: true,
