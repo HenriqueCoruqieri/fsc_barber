@@ -7,6 +7,7 @@ interface BookingTimeSlotsProps {
   selectedTime: string | undefined
   isLoading: boolean
   hasError: boolean
+  noBarbers: boolean
   disabled: boolean
   onSelectTime: (time: string) => void
   onRetry: () => void
@@ -18,6 +19,7 @@ const BookingTimeSlots = ({
   selectedTime,
   isLoading,
   hasError,
+  noBarbers,
   disabled,
   onSelectTime,
   onRetry,
@@ -25,9 +27,11 @@ const BookingTimeSlots = ({
 }: BookingTimeSlotsProps) => {
   return (
     <>
-      <p className="text-muted-foreground mt-3 px-2 text-xs">
-        Horários disponíveis
-      </p>
+      {!noBarbers && (
+        <p className="text-muted-foreground mt-3 px-2 text-xs">
+          Horários disponíveis
+        </p>
+      )}
 
       <div
         ref={ref}
@@ -51,6 +55,10 @@ const BookingTimeSlots = ({
               Tentar novamente
             </Button>
           </div>
+        ) : noBarbers ? (
+          <p className="mb-3 text-xs">
+            Nenhum barbeiro disponível nesta barbearia
+          </p>
         ) : times.length > 0 ? (
           times.map((time) => (
             <Button

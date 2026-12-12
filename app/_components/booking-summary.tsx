@@ -17,12 +17,14 @@ interface BookingSummaryProps {
   }
   barbershop: Pick<Barbershop, "name">
   selectedDate: Date
+  barberName?: string
 }
 
 const BookingSummary = ({
   service,
   barbershop,
   selectedDate,
+  barberName,
 }: BookingSummaryProps) => {
   const barbershopDay = barbershopDayToLocalDate(getBarbershopDay(selectedDate))
 
@@ -52,6 +54,13 @@ const BookingSummary = ({
           <h2 className="text-sm text-gray-400">Horário</h2>
           <p className="text-sm">{getBarbershopTime(selectedDate)}</p>
         </div>
+
+        {barberName && (
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-sm text-gray-400">Barbeiro</h2>
+            <p className="min-w-0 truncate text-sm">{barberName}</p>
+          </div>
+        )}
 
         <div className="flex items-center justify-between">
           <h2 className="text-sm text-gray-400">Barbearia</h2>

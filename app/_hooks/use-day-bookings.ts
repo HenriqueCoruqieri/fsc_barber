@@ -7,6 +7,7 @@ import {
   getBarbershopTime,
   getBookingTimeList,
 } from "../_lib/booking-schedule"
+import type { BookingBarber } from "../_lib/booking-barbers"
 
 interface UseDayBookingsOptions {
   serviceId: string
@@ -19,6 +20,40 @@ interface GetTimeListProps {
 
 const TIME_LIST = getBookingTimeList()
 
+const MOCK_NO_BARBERS = false
+
+const MOCK_BARBERS: BookingBarber[] = [
+  {
+    id: "mock-barber-1",
+    name: "Lucas Rosa",
+    image: "/logo.png",
+    initials: "LR",
+  },
+  { id: "mock-barber-2", name: "Bruno", image: null, initials: "B" },
+  {
+    id: "mock-barber-3",
+    name: "Carlos Eduardo Albuquerque",
+    image: "/logo.png",
+    initials: "CA",
+  },
+]
+
+const MOCK_BUSY_BY_SLOT: string[][] = [
+  [],
+  ["mock-barber-1"],
+  ["mock-barber-1", "mock-barber-3"],
+  ["mock-barber-1", "mock-barber-2", "mock-barber-3"],
+]
+
+const NO_BARBERS_MESSAGE = "Nenhum barbeiro disponível nesta barbearia"
+
+const getMockFreeBarbers = (time: string) => {
+  if (MOCK_NO_BARBERS) return []
+  const busy =
+    MOCK_BUSY_BY_SLOT[TIME_LIST.indexOf(time) % MOCK_BUSY_BY_SLOT.length]
+  return MOCK_BARBERS.filter((barber) => !busy.includes(barber.id))
+}
+
 const LOAD_TIMES_ERROR_MESSAGE =
   "Não foi possível carregar os horários. Tente novamente."
 
@@ -30,6 +65,8 @@ const getTimeList = ({ bookings, selectedDay }: GetTimeListProps) => {
     if (isTodayInBarbershop && time <= now.time) {
       return false
     }
+
+    if (getMockFreeBarbers(time).length === 0) return false
 
     return !bookings.some((booking) => getBarbershopTime(booking.date) === time)
   })
@@ -72,7 +109,7 @@ const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
   const selectDay = (date: Date | undefined) => {
     selectedDayRef.current = date
     requestIdRef.current += 1
-    setStatusMessage("")
+    setStatusMessage(date && MOCK_NO_BARBERS ? NO_BARBERS_MESSAGE : "")
     setSelectedDay(date)
     setDayBookings([])
     setLoadError(false)
@@ -124,6 +161,10 @@ const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
 
   const clearStatusMessage = () => setStatusMessage("")
 
+  const announce = (message: string) => setStatusMessage(message)
+
+  const getFreeBarbers = (time: string) => getMockFreeBarbers(time)
+
   const timeList = useMemo(() => {
     if (!selectedDay) return []
     return getTimeList({
@@ -144,6 +185,9 @@ const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
     isSelectedDay,
     reloadTimes,
     clearStatusMessage,
+    announce,
+    getFreeBarbers,
+    noBarbers: MOCK_NO_BARBERS,
   }
 }
 

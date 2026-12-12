@@ -30,6 +30,7 @@ import {
 } from "./ui/dialog"
 import SignInDialog from "./sign-in-dialog"
 import ResendVerificationButton from "./resend-verification-button"
+import BookingBarberPicker from "./booking-barber-picker"
 import BookingSummary from "./booking-summary"
 import BookingTimeSlots from "./booking-time-slots"
 import useDayBookings from "../_hooks/use-day-bookings"
@@ -78,6 +79,9 @@ const ServiceItem = ({
   const [selectedTime, setSelectedTime] = useState<string | undefined>(
     undefined,
   )
+  const [selectedBarberId, setSelectedBarberId] = useState<string | undefined>(
+    undefined,
+  )
   const [bookingSheetIsOpen, setBookingSheetIsOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const {
@@ -92,6 +96,9 @@ const ServiceItem = ({
     isSelectedDay,
     reloadTimes,
     clearStatusMessage,
+    announce,
+    getFreeBarbers,
+    noBarbers,
   } = useDayBookings({ serviceId: service.id })
   const bookingButtonRef = useRef<HTMLButtonElement>(null)
   const returnFocusToBookingButton = (event: Event) => {
@@ -99,6 +106,7 @@ const ServiceItem = ({
     bookingButtonRef.current?.focus()
   }
   const timeListRef = useRef<HTMLDivElement>(null)
+  const barberListRef = useRef<HTMLDivElement>(null)
   const isSubmittingRef = useRef(false)
 
   const selectedDate = useMemo(() => {
@@ -108,6 +116,11 @@ const ServiceItem = ({
       selectedTime,
     )
   }, [selectedDay, selectedTime])
+
+  const freeBarbers = selectedTime ? getFreeBarbers(selectedTime) : []
+  const selectedBarber = freeBarbers.find(
+    (barber) => barber.id === selectedBarberId,
+  )
 
   const handleBookingClick = () => {
     if (!data?.user) {
@@ -122,6 +135,7 @@ const ServiceItem = ({
   const handleBookingSheetOpenChange = () => {
     reset()
     setSelectedTime(undefined)
+    setSelectedBarberId(undefined)
     setBookingSheetIsOpen(false)
   }
 
@@ -132,6 +146,7 @@ const ServiceItem = ({
 
   const handleDateSelect = (date: Date | undefined) => {
     setSelectedTime(undefined)
+    setSelectedBarberId(undefined)
     selectDay(date)
   }
 
@@ -143,10 +158,24 @@ const ServiceItem = ({
 
   const handleTimeSelect = (time: string) => {
     setSelectedTime(time)
+    const free = getFreeBarbers(time)
+    if (free.length === 1) {
+      setSelectedBarberId(free[0].id)
+      announce(`${free[0].name} selecionado automaticamente às ${time}.`)
+      return
+    }
+    setSelectedBarberId(undefined)
+    announce(`${free.length} barbeiros disponíveis às ${time}. Escolha um.`)
   }
 
   const handleCreateBooking = async () => {
-    if (!selectedDate || !selectedDay || isSubmittingRef.current) return
+    if (
+      !selectedDate ||
+      !selectedDay ||
+      !selectedBarber ||
+      isSubmittingRef.current
+    )
+      return
     isSubmittingRef.current = true
     const daySnapshot = selectedDay
     clearStatusMessage()
@@ -172,6 +201,7 @@ const ServiceItem = ({
         if (!RELOAD_TIMES_CODES.includes(result.code)) return
         if (!isSelectedDay(daySnapshot)) return
         setSelectedTime(undefined)
+        setSelectedBarberId(undefined)
         timeListRef.current?.focus()
         void reloadTimes(daySnapshot)
         return
@@ -265,18 +295,31 @@ const ServiceItem = ({
                         selectedTime={selectedTime}
                         isLoading={isLoadingTimes}
                         hasError={loadError}
+                        noBarbers={noBarbers}
                         disabled={isSubmitting}
                         onSelectTime={handleTimeSelect}
                         onRetry={handleRetryLoadTimes}
                       />
                     )}
 
-                    {selectedDate && (
+                    {selectedTime && !noBarbers && (
+                      <BookingBarberPicker
+                        ref={barberListRef}
+                        barbers={freeBarbers}
+                        selectedBarberId={selectedBarberId}
+                        time={selectedTime}
+                        disabled={isSubmitting}
+                        onSelectBarber={setSelectedBarberId}
+                      />
+                    )}
+
+                    {selectedDate && selectedBarber && (
                       <div className="mt-6 p-5">
                         <BookingSummary
                           barbershop={barbershop}
                           service={service}
                           selectedDate={selectedDate}
+                          barberName={selectedBarber.name}
                         />
                       </div>
                     )}
@@ -285,24 +328,28 @@ const ServiceItem = ({
                       {statusMessage}
                     </p>
 
-                    <SheetFooter className="mb-2 px-5">
-                      <Button
-                        onClick={handleCreateBooking}
-                        disabled={!selectedDay || !selectedTime}
-                        aria-busy={isSubmitting}
-                        aria-disabled={isSubmitting}
-                        className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
-                      >
-                        {isSubmitting ? (
-                          <>
-                            <Loader2Icon className="animate-spin" aria-hidden />
-                            Confirmando...
-                          </>
-                        ) : (
-                          "Confirmar"
-                        )}
-                      </Button>
-                    </SheetFooter>
+                    {selectedDay && selectedTime && selectedBarber && (
+                      <SheetFooter className="mb-2 px-5">
+                        <Button
+                          onClick={handleCreateBooking}
+                          aria-busy={isSubmitting}
+                          aria-disabled={isSubmitting}
+                          className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                        >
+                          {isSubmitting ? (
+                            <>
+                              <Loader2Icon
+                                className="animate-spin"
+                                aria-hidden
+                              />
+                              Confirmando...
+                            </>
+                          ) : (
+                            "Confirmar"
+                          )}
+                        </Button>
+                      </SheetFooter>
+                    )}
                   </div>
                 </SheetContent>
               </Sheet>
