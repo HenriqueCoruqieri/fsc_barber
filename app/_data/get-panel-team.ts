@@ -23,6 +23,7 @@ export const getPanelTeam = cache(async (): Promise<PanelTeam> => {
       id: true,
       role: true,
       phone: true,
+      takesBookings: true,
       createdAt: true,
       user: {
         select: {
@@ -74,6 +75,21 @@ export const getPanelTeam = cache(async (): Promise<PanelTeam> => {
     }
   }
 
+  const futureGroups =
+    activeRows.length > 0
+      ? await db.booking.groupBy({
+          by: ["barberId"],
+          where: {
+            barberId: { in: activeRows.map((row) => row.user.id) },
+            date: { gt: now },
+          },
+          _count: { _all: true },
+        })
+      : []
+  const futureByBarber = new Map(
+    futureGroups.map((group) => [group.barberId, group._count._all]),
+  )
+
   const members: PanelTeamMember[] = activeRows
     .map((row) => {
       const displayName = row.user.name?.trim() || row.user.email || "Usuário"
@@ -88,6 +104,8 @@ export const getPanelTeam = cache(async (): Promise<PanelTeam> => {
         emailUnverified:
           passwordIds.has(row.user.id) && row.user.emailVerified === null,
         canRemove: row.role === "BARBER",
+        takesBookings: row.takesBookings,
+        futureBookingsCount: futureByBarber.get(row.user.id) ?? 0,
       }
     })
     .sort(comparePanelTeamMembers)

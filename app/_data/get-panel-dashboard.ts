@@ -24,6 +24,7 @@ import {
   getPanelInitials,
   type PanelDashboard,
 } from "../_lib/panel-dashboard"
+import { NO_BARBER_LABEL } from "../_constants/booking"
 import capitalize from "../_lib/capitalize"
 import { bookableBarberWhere } from "../_lib/bookable-barbers"
 import { db } from "../_lib/prisma"
@@ -158,7 +159,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
         serviceName: booking.service.name,
         clientName,
         clientInitials: getPanelInitials(clientName),
-        barberName: booking.barber?.name?.trim() || "Sem barbeiro",
+        barberName: booking.barber?.name?.trim() || NO_BARBER_LABEL,
         status,
         price: Number(booking.priceAtBooking),
       },

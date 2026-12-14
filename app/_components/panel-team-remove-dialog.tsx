@@ -14,7 +14,10 @@ import {
   AlertDialogTitle,
 } from "./ui/alert-dialog"
 import { removeTeamMember } from "../_actions/remove-team-member"
-import { PANEL_TEAM_MESSAGES } from "../_constants/panel"
+import {
+  PANEL_TEAM_MESSAGES,
+  formatPanelTeamFutureBookings,
+} from "../_constants/panel"
 
 export interface PanelTeamRemoveTarget {
   id: string
@@ -58,8 +61,19 @@ const PanelTeamRemoveDialog = ({
             : PANEL_TEAM_MESSAGES.REMOVED,
         )
       } else {
-        toast.error(PANEL_TEAM_MESSAGES[result.code])
-        if (result.code === "NOT_FOUND") router.refresh()
+        toast.error(
+          result.code === "HAS_FUTURE_BOOKINGS" && result.futureBookingsCount
+            ? formatPanelTeamFutureBookings(
+                result.futureBookingsCount,
+                "remove",
+              )
+            : PANEL_TEAM_MESSAGES[result.code],
+        )
+        if (
+          result.code === "NOT_FOUND" ||
+          result.code === "HAS_FUTURE_BOOKINGS"
+        )
+          router.refresh()
       }
       onOpenChange(false)
     } catch (error) {

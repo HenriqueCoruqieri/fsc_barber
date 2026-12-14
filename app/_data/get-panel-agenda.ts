@@ -14,6 +14,7 @@ import {
   isValidBarbershopDay,
   toMinutes,
 } from "../_lib/booking-schedule"
+import { NO_BARBER_LABEL } from "../_constants/booking"
 import capitalize from "../_lib/capitalize"
 import {
   formatPanelDuration,
@@ -78,7 +79,7 @@ export const getPanelAgenda = cache(
         serviceName: booking.service.name,
         clientName,
         clientInitials: getPanelInitials(clientName),
-        barberName: booking.barber?.name?.trim() || "Sem barbeiro",
+        barberName: booking.barber?.name?.trim() || NO_BARBER_LABEL,
         status:
           getPanelBookingStatus(startMs, durationMinutes, nowMs) ?? "DONE",
         price: Number(booking.priceAtBooking),

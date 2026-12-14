@@ -10,6 +10,8 @@ export interface PanelTeamMember {
   roleLabel: string
   emailUnverified: boolean
   canRemove: boolean
+  takesBookings: boolean
+  futureBookingsCount: number
 }
 
 export interface PanelTeamInvite {

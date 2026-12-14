@@ -17,7 +17,7 @@ O [ADR 0016](0016-booking-unique-per-barbershop.md) limitava a barbearia a uma r
 
 ## Consequências
 
-- **Risco conhecido (apontado no review) e correção prevista:** hoje `removeTeamMember` trava tokens → `User` sem travar antes o vínculo, enquanto o `createBooking` trava serviço → vínculo. Uma remoção concorrente com uma reserva do mesmo barbeiro pode formar um ciclo de locks; o Postgres aborta uma das transações (deadlock) e o usuário vê um erro genérico (`UNKNOWN` ou "Erro ao ..."). A correção fica para a etapa 5: travar primeiro o vínculo `FOR UPDATE`, depois os tokens e por último o `User` (a ordem do `setInitialPassword`, ADR 0026, não envolve o vínculo e não muda).
+- **Deadlock com a remoção de membro (resolvido na etapa 5):** `removeTeamMember` travava tokens → `User` sem travar antes o vínculo, enquanto o `createBooking` trava serviço → vínculo, o que podia formar um ciclo de locks. Agora a remoção trava o vínculo `FOR UPDATE` → tokens → `User` (`app/_actions/remove-team-member.ts:33,57-69`) e o desligar de "Atende clientes" trava só o vínculo `FOR UPDATE` (`app/_actions/update-team-member-takes-bookings.ts:35`); ambos bloqueiam com `HAS_FUTURE_BOOKINGS` se há reserva futura do barbeiro. A ordem do `setInitialPassword` (ADR 0026) não envolve o vínculo e não muda. Ordem geral: serviço → vínculo → tokens → `User`.
 - A barbearia aceita várias reservas no mesmo horário, uma por barbeiro livre. Reservas antigas com `barberId` nulo continuam existindo (o seed as preencheu nas barbearias de demonstração) e não bloqueiam horários na grade.
 - A duração do serviço ainda não bloqueia horários seguintes (fora de escopo).
 - Barbearia sem barbeiro elegível mostra "Nenhum barbeiro disponível nesta barbearia" e não oferece horários.

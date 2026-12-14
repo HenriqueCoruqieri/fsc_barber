@@ -3,6 +3,8 @@ export const BOOKING_CLOSING_TIME = "18:00"
 export const BOOKING_SLOT_INTERVAL_MINUTES = 30
 export const BARBERSHOP_TIMEZONE = "America/Sao_Paulo"
 
+export const NO_BARBER_LABEL = "Sem barbeiro"
+
 export const BOOKING_ERROR_CODES = {
   UNAUTHENTICATED: "UNAUTHENTICATED",
   EMAIL_NOT_VERIFIED: "EMAIL_NOT_VERIFIED",

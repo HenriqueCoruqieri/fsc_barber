@@ -90,6 +90,7 @@ export const PANEL_TEAM_ERROR_CODES = {
   NOT_PENDING: "NOT_PENDING",
   RATE_LIMITED: "RATE_LIMITED",
   EMAIL_FAILED: "EMAIL_FAILED",
+  HAS_FUTURE_BOOKINGS: "HAS_FUTURE_BOOKINGS",
 } as const
 
 export type PanelTeamErrorCode =
@@ -101,9 +102,23 @@ export type PanelTeamInviteResult =
 
 export type PanelTeamActionResult =
   | { ok: true; wasPending?: boolean }
-  | { ok: false; code: PanelTeamErrorCode }
+  | { ok: false; code: PanelTeamErrorCode; futureBookingsCount?: number }
+
+export const formatPanelTeamFutureBookings = (
+  count: number,
+  action: "disable" | "remove",
+) => {
+  const tail = action === "disable" ? "deixar de atender" : "remover"
+  return count === 1
+    ? `Este barbeiro tem 1 reserva futura. Cancele-a na Agenda antes de ${tail}.`
+    : `Este barbeiro tem ${count} reservas futuras. Cancele-as na Agenda antes de ${tail}.`
+}
 
 export const PANEL_TEAM_MESSAGES = {
+  HAS_FUTURE_BOOKINGS:
+    "Este barbeiro tem reservas futuras. Cancele-as na Agenda antes de continuar.",
+  TAKES_BOOKINGS_ON: "Barbeiro passou a atender clientes.",
+  TAKES_BOOKINGS_OFF: "Barbeiro deixou de atender clientes.",
   NOT_FOUND: "Barbeiro não encontrado.",
   NOT_PENDING: "Este convite já foi aceito.",
   RATE_LIMITED: "Aguarde alguns instantes antes de reenviar o convite.",

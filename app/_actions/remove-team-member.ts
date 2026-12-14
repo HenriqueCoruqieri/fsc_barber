@@ -30,6 +30,8 @@ export const removeTeamMember = async (
 
   const outcome = await db.$transaction(
     async (tx): Promise<PanelTeamActionResult> => {
+      await tx.$queryRaw`SELECT 1 FROM "BarbershopMember" WHERE "id" = ${id} AND "barbershopId" = ${barbershopId} FOR UPDATE`
+
       const member = await tx.barbershopMember.findFirst({
         where: { id, barbershopId },
         select: { userId: true, role: true },
@@ -39,6 +41,17 @@ export const removeTeamMember = async (
       }
       if (member.role === "OWNER") {
         return { ok: false, code: PANEL_TEAM_ERROR_CODES.FORBIDDEN }
+      }
+
+      const futureBookingsCount = await tx.booking.count({
+        where: { barberId: member.userId, date: { gt: new Date() } },
+      })
+      if (futureBookingsCount > 0) {
+        return {
+          ok: false,
+          code: PANEL_TEAM_ERROR_CODES.HAS_FUTURE_BOOKINGS,
+          futureBookingsCount,
+        }
       }
 
       const lockedUser = await tx.user.findUnique({

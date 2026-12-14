@@ -40,6 +40,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import {
   CANCEL_BOOKING_ERROR_CODES,
+  NO_BARBER_LABEL,
   CANCEL_BOOKING_MESSAGES,
 } from "../_constants/booking"
 import BookingSummary from "./booking-summary"
@@ -66,7 +67,7 @@ const BookingItem = ({ booking }: BookingItemProps) => {
   } = booking
   const barbershopDay = barbershopDayToLocalDate(getBarbershopDay(booking.date))
   const isConfirmed = isFuture(booking.date)
-  const barberName = booking.barber?.name?.trim() || "Sem barbeiro"
+  const barberName = booking.barber?.name?.trim() || NO_BARBER_LABEL
   const handleCancelBooking = async () => {
     try {
       const result = await deleteBooking(booking.id)
