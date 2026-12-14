@@ -31,6 +31,7 @@ O [ADR 0011](0011-booking-unique-service-date.md) garantia um horário por **ser
 
 - Provisória: o caminho definitivo é a agenda por barbeiro com duração do serviço (painel da barbearia), em que o conflito vira sobreposição de intervalos por barbeiro, provavelmente por exclusion constraint com `tstzrange`. Este ADR será substituído então.
 - Sem índice começando por `serviceId` em `Booking`, apagar um `BarbershopService` faz varredura da tabela na checagem RESTRICT (apontado pelo reviewer). Irrelevante no volume atual; `@@index([serviceId, barbershopId])` numa migration futura resolve.
+  - **Nota (obsoleta):** a consequência `@@index([serviceId, barbershopId])` ficou obsoleta. Desde o [ADR 0024](0024-panel-services-catalog.md) o serviço não é apagado, só desativado, e as consultas usam `Booking_barbershopId_date_idx`. Não houve migration, por decisão do usuário.
 - Reservas e serviços continuam impedindo apagar o serviço ou a barbearia (RESTRICT).
 - Na tela, um horário reservado para qualquer serviço da barbearia some da lista de todos os serviços dela (RN-DI-04); horários de outras barbearias não mudam.
 - Migrations já aplicadas não são editadas; aplicar migrations no banco real é passo do usuário (`npx prisma migrate deploy`, com o dev server parado).

@@ -243,14 +243,20 @@ async function seedDatabase() {
         where: { barbershopId: barbershop.id, barberId: null },
         select: { id: true },
       });
+      const idsByBarber = new Map<string, string[]>();
       for (const booking of pendingBookings) {
-        await prisma.booking.update({
-          where: { id: booking.id },
-          data: {
-            barberId: barberIds[Math.floor(Math.random() * barberIds.length)],
-          },
+        const barberId =
+          barberIds[Math.floor(Math.random() * barberIds.length)];
+        const ids = idsByBarber.get(barberId) ?? [];
+        ids.push(booking.id);
+        idsByBarber.set(barberId, ids);
+      }
+      for (const [barberId, ids] of idsByBarber) {
+        const result = await prisma.booking.updateMany({
+          where: { id: { in: ids }, barberId: null },
+          data: { barberId },
         });
-        filledBookings++;
+        filledBookings += result.count;
       }
     }
 

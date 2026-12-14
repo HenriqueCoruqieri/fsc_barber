@@ -120,7 +120,7 @@ Usadas para enviar e-mails (confirmação de e-mail e redefinição de senha). `
 
 ```bash
 npx prisma migrate dev   # cria as tabelas
-npx ts-node prisma/seed.ts  # (não use `npx prisma db seed`: exigiria `migrations.seed` no `prisma.config.ts`) popula barbearias, serviços e 2 barbeiros de demonstração por barbearia (idempotente)
+npx prisma db seed   # lê `migrations.seed` do `prisma.config.ts`; popula barbearias, serviços e 2 barbeiros de demonstração por barbearia (idempotente)
 ```
 
 ### 4. Rodar

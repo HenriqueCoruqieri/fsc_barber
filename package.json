@@ -11,9 +11,6 @@
     "panel:link-member": "ts-node prisma/panel-link-member.ts",
     "prepare": "husky && prisma generate"
   },
-  "prisma": {
-    "seed": "ts-node prisma/seed.ts"
-  },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
     "@next-auth/prisma-adapter": "^1.0.7",
