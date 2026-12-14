@@ -1,3 +1,5 @@
+import { getBarbershopDay } from "./booking-schedule"
+
 export const PANEL_TEAM_PENDING_LIMIT = 10
 
 export interface PanelTeamMember {
@@ -31,19 +33,31 @@ export interface PanelTeam {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
+const getCalendarDayDiff = (fromDay: string, toDay: string) => {
+  const [fromYear, fromMonth, fromDate] = fromDay.split("-").map(Number)
+  const [toYear, toMonth, toDate] = toDay.split("-").map(Number)
+  return Math.round(
+    (Date.UTC(toYear, toMonth - 1, toDate) -
+      Date.UTC(fromYear, fromMonth - 1, fromDate)) /
+      DAY_MS,
+  )
+}
+
 export const getPanelTeamExpiresLabel = (expires: Date | null, now: Date) => {
   if (!expires || expires.getTime() <= now.getTime()) {
     return { expiresLabel: "Convite expirado", expired: true }
   }
-  const remainingMs = expires.getTime() - now.getTime()
-  if (remainingMs < DAY_MS) {
-    return { expiresLabel: "expira hoje", expired: false }
-  }
-  const days = Math.ceil(remainingMs / DAY_MS)
-  return {
-    expiresLabel: days === 1 ? "expira em 1 dia" : `expira em ${days} dias`,
-    expired: false,
-  }
+  const days = getCalendarDayDiff(
+    getBarbershopDay(now),
+    getBarbershopDay(expires),
+  )
+  const expiresLabel =
+    days <= 0
+      ? "expira hoje"
+      : days === 1
+        ? "expira amanhã"
+        : `expira em ${days} dias`
+  return { expiresLabel, expired: false }
 }
 
 export const comparePanelTeamMembers = (
