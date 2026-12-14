@@ -311,7 +311,7 @@ const ServiceItem = ({
                   </SheetHeader>
 
                   <div className="scrollbar-none flex-1 overflow-x-hidden overflow-y-auto">
-                    <div className="border-b border-solid px-2">
+                    <div className="border-b border-solid px-2 max-sm:px-1">
                       <Calendar
                         variant="booking"
                         mode="single"
