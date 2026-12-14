@@ -71,7 +71,7 @@ const Home = async ({ searchParams }: HomeProps) => {
         <span> de {format(new Date(), "MMMM", { locale: ptBR })}</span>
 
         <div className="mt-6">
-          <Search defaultValue={title} liveSearch />
+          <Search defaultValue={title} liveSearchPath="/" />
           <SearchResultsStatus count={title ? searchResults.length : null} />
         </div>
 

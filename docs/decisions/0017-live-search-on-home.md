@@ -1,6 +1,6 @@
 # 0017 — Busca ao vivo na home por `searchParams` e `router.replace`
 
-- Status: aceita
+- Status: aceita (parcialmente substituída por [0029](0029-live-search-on-barbershops.md): a busca ao vivo também existe em `/barbershops`)
 - Data: 2026-12-04
 
 ## Contexto

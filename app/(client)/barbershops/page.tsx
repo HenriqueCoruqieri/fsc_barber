@@ -23,7 +23,7 @@ const BarbershopPage = async ({ searchParams }: BarbershopPageProps) => {
     <div className="mb-4">
       <Header />
       <div className="my-6 px-5">
-        <Search defaultValue={title} />
+        <Search defaultValue={title} liveSearchPath="/barbershops" />
         <SearchResultsStatus count={barbershops.length} />
       </div>
 

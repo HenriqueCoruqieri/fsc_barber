@@ -11,10 +11,10 @@ const SEARCH_DEBOUNCE_MS = 300
 
 interface SearchProps {
   defaultValue?: string
-  liveSearch?: boolean
+  liveSearchPath?: "/" | "/barbershops"
 }
 
-const Search = ({ defaultValue = "", liveSearch = false }: SearchProps) => {
+const Search = ({ defaultValue = "", liveSearchPath }: SearchProps) => {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [value, setValue] = useState(defaultValue)
@@ -22,12 +22,15 @@ const Search = ({ defaultValue = "", liveSearch = false }: SearchProps) => {
 
   const applyLiveSearch = (term: string) => {
     const title = term.trim()
-    if (title === appliedValue) return
+    if (!liveSearchPath || title === appliedValue) return
     setAppliedValue(title)
     startTransition(() => {
-      router.replace(title ? `/?${new URLSearchParams({ title })}` : "/", {
-        scroll: false,
-      })
+      router.replace(
+        title
+          ? `${liveSearchPath}?${new URLSearchParams({ title })}`
+          : liveSearchPath,
+        { scroll: false },
+      )
     })
   }
 
@@ -44,12 +47,16 @@ const Search = ({ defaultValue = "", liveSearch = false }: SearchProps) => {
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setValue(event.target.value)
-    if (liveSearch) schedule(event.target.value)
+    if (liveSearchPath) schedule(event.target.value)
   }
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     cancel()
+    if (liveSearchPath === "/barbershops") {
+      applyLiveSearch(value)
+      return
+    }
     const title = value.trim()
     if (!title) return
     setAppliedValue(title)
