@@ -41,7 +41,6 @@ const Home = async ({ searchParams }: HomeProps) => {
   const emailVerificationRequired = await getEmailVerificationRequired()
   const searchResults = title ? await searchBarbershops({ title }) : []
   const barbershops = title ? [] : await db.barbershop.findMany({})
-  //TODO: Criar uma lógica para as avaliações das barbearias
   const popularBarbershops = title
     ? []
     : await db.barbershop.findMany({
@@ -54,7 +53,6 @@ const Home = async ({ searchParams }: HomeProps) => {
 
   return (
     <div>
-      {/* HEADER */}
       <Header />
       <div className="p-4">
         <AuthErrorAlert code={authError} />
@@ -81,8 +79,7 @@ const Home = async ({ searchParams }: HomeProps) => {
 
         {!title && (
           <>
-            {/* BUSCA RÁPIDA */}
-            <div className="mt-6 flex gap-3 overflow-x-scroll [&::-webkit-scrollbar]:hidden">
+            <div className="scrollbar-none mt-6 flex gap-3 overflow-x-scroll">
               {quickSearchOptions.map((option) => (
                 <Button
                   className="gap-2"
@@ -102,8 +99,7 @@ const Home = async ({ searchParams }: HomeProps) => {
               ))}
             </div>
 
-            {/* BANNER */}
-            <div className="relative mt-6 h-[150px] w-full">
+            <div className="relative mt-6 h-37.5 w-full">
               <Image
                 alt="Agende nos melhores com FSC Barber"
                 src="/banner-01.png"
@@ -112,14 +108,13 @@ const Home = async ({ searchParams }: HomeProps) => {
               />
             </div>
 
-            {/* AGENDAMENTOS */}
             {confirmedBookings.length > 0 && (
               <>
                 <h2 className="mt-6 mb-3 text-xs font-bold text-gray-400 uppercase">
                   Agendamentos
                 </h2>
 
-                <div className="flex flex-nowrap gap-3 overflow-x-auto [&::-webkit-scrollbar]:hidden">
+                <div className="scrollbar-none flex flex-nowrap gap-3 overflow-x-auto">
                   {confirmedBookings.map((booking) => (
                     <div
                       key={JSON.parse(JSON.stringify(booking.id))}
@@ -138,7 +133,7 @@ const Home = async ({ searchParams }: HomeProps) => {
               Recomendados
             </h2>
 
-            <div className="flex gap-4 overflow-auto [&::-webkit-scrollbar]:hidden">
+            <div className="scrollbar-none flex gap-4 overflow-auto">
               {barbershops.map((barbershop) => (
                 <BarbershopItem key={barbershop.id} barbershop={barbershop} />
               ))}
@@ -148,7 +143,7 @@ const Home = async ({ searchParams }: HomeProps) => {
               Populares
             </h2>
 
-            <div className="flex gap-4 overflow-auto [&::-webkit-scrollbar]:hidden">
+            <div className="scrollbar-none flex gap-4 overflow-auto">
               {popularBarbershops.map((barbershop) => (
                 <BarbershopItem key={barbershop.id} barbershop={barbershop} />
               ))}

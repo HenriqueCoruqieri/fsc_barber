@@ -35,7 +35,7 @@ const BarbershopPage = async ({ params }: BarbershopPageProps) => {
 
   return (
     <div>
-      <div className="relative h-[250px] w-full">
+      <div className="relative h-62.5 w-full">
         <Image
           alt={barbershop.name}
           src={barbershop.imageUrl}

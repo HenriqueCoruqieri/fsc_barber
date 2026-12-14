@@ -39,7 +39,7 @@ const BookingTimeSlots = ({
         role="group"
         aria-label="Horários disponíveis"
         aria-busy={isLoading}
-        className="focus-visible:ring-ring mt-1 flex flex-nowrap gap-3 overflow-x-auto border-b border-solid p-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset [&::-webkit-scrollbar]:hidden"
+        className="focus-visible:ring-ring scrollbar-none mt-1 flex flex-nowrap gap-3 overflow-x-auto border-b border-solid p-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
       >
         {isLoading ? (
           <p className="text-muted-foreground mb-3 flex items-center gap-2 text-xs">

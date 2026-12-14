@@ -33,7 +33,7 @@ const BookingBarberPicker = ({
         tabIndex={-1}
         role="group"
         aria-label={`Barbeiros disponíveis às ${time}`}
-        className="focus-visible:ring-ring mt-1 flex flex-nowrap gap-3 overflow-x-auto border-b border-solid p-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset [&::-webkit-scrollbar]:hidden"
+        className="focus-visible:ring-ring scrollbar-none mt-1 flex flex-nowrap gap-3 overflow-x-auto border-b border-solid p-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
       >
         {barbers.map((barber) => {
           const selected = selectedBarberId === barber.id
