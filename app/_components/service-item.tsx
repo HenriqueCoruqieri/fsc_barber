@@ -173,6 +173,14 @@ const ServiceItem = ({
     announce(`${free.length} barbeiros disponíveis às ${time}. Escolha um.`)
   }
 
+  const handleBarberSelect = (barberId: string) => {
+    if (barberId === selectedBarberId) return
+    const barber = freeBarbers.find((item) => item.id === barberId)
+    if (!barber) return
+    setSelectedBarberId(barberId)
+    announce(`${barber.name} selecionado às ${selectedTime}.`)
+  }
+
   const handleCreateBooking = async () => {
     if (
       !selectedDate ||
@@ -336,7 +344,7 @@ const ServiceItem = ({
                         selectedBarberId={selectedBarberId}
                         time={selectedTime}
                         disabled={isSubmitting}
-                        onSelectBarber={setSelectedBarberId}
+                        onSelectBarber={handleBarberSelect}
                       />
                     )}
 
