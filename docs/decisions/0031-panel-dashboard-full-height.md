@@ -33,5 +33,5 @@ Medidas reais do QA (com `--panel-fixtures`, aba Agendamentos):
 ## Consequências
 
 - Quantos cards aparecem depende da altura da tela; o último pode ficar cortado pela rolagem, o que é esperado.
-- A aba Semana já ocupa o resto da tela (etapa 2: card `flex-1` com piso `min-h-40`, barras em porcentagem da trilha). A aba Serviços segue com o comportamento anterior até a etapa 3 do plano `panel-dashboard-fill` (ranking ocupando o resto da tela).
+- A aba Semana já ocupa o resto da tela (etapa 2: card `flex-1` com piso `min-h-40`, barras em porcentagem da trilha). A aba Serviços também (etapa 3: região `min-h-32 flex-1 overflow-y-auto`, cards de 64 px com `h-16`; medidas do QA com 7 serviços: 263 px em 390x844, 180 px em 375x667 e 319 px em 1440x900). Sem pendências: as três abas seguem o padrão.
 - Mudar a altura do header exige alterar só `--panel-header-height` no layout (ADR 0023).

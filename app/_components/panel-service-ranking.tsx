@@ -14,14 +14,14 @@ const PanelServiceRanking = ({ ranking }: PanelServiceRankingProps) => {
       role="region"
       aria-label="Serviços mais agendados no mês"
       tabIndex={0}
-      className="scrollbar-none focus-visible:outline-ring max-h-[calc(var(--item-h)*3.5+var(--item-gap)*3)] overflow-y-auto overscroll-contain rounded-xl px-px outline-offset-2 [--item-gap:0.75rem] [--item-h:4rem] focus-visible:outline-2"
+      className="scrollbar-none focus-visible:outline-ring min-h-32 flex-1 overflow-y-auto overscroll-contain rounded-xl px-px py-px outline-offset-2 focus-visible:outline-2"
     >
-      <ul className="flex flex-col gap-(--item-gap)">
+      <ul className="flex flex-col gap-3">
         {ranking.map((service) => {
           const pct = top > 0 ? (service.count / top) * 100 : 0
           return (
-            <li key={service.serviceId} className="h-(--item-h) shrink-0">
-              <Card className="h-full justify-center gap-2 px-4 py-0">
+            <li key={service.serviceId} className="shrink-0">
+              <Card className="h-16 justify-center gap-2 px-4 py-0">
                 <div className="flex items-center justify-between gap-3">
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="min-w-0 truncate text-sm font-medium">
