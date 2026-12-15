@@ -11,8 +11,8 @@ const PanelPage = async () => {
     await getPanelDashboard()
 
   return (
-    <div className="flex flex-col gap-3 px-4 pt-5 pb-8">
-      <div>
+    <div className="scrollbar-none flex h-[calc(100dvh-var(--panel-header-height))] flex-col gap-3 overflow-y-auto overscroll-contain px-4 pt-5 pb-4">
+      <div className="shrink-0">
         <div className="flex items-center justify-between gap-3">
           <h1 className="min-w-0 truncate text-xl font-bold">
             {header.firstName ? `Olá, ${header.firstName}!` : "Olá!"}
@@ -28,10 +28,10 @@ const PanelPage = async () => {
           {header.todayLabel}
         </p>
       </div>
-      <div className="mt-2">
+      <div className="mt-2 shrink-0">
         <PanelStatusCard status={status} />
       </div>
-      <dl className="grid grid-cols-2 gap-3">
+      <dl className="grid shrink-0 grid-cols-2 gap-3">
         {metrics.map((metric) => (
           <PanelMetricCard key={metric.id} metric={metric} />
         ))}

@@ -1,6 +1,6 @@
 # 0022 — Painel mobile first: dashboard com abas, áreas de scroll e gráficos em CSS
 
-- Status: aceita
+- Status: aceita (parcialmente substituída por [0031](0031-panel-dashboard-full-height.md): as áreas de scroll de 3,5 cards de altura fixa viraram altura cheia)
 - Data: 2026-12-09
 
 ## Contexto

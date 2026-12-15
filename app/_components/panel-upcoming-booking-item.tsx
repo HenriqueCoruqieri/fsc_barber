@@ -17,10 +17,10 @@ const PanelUpcomingBookingItem = ({
   const status = PANEL_BOOKING_STATUS[booking.status]
 
   return (
-    <Card className="h-full flex-row items-stretch gap-0 py-0">
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 py-2.5 pr-2 pl-4">
+    <Card className="flex-row items-stretch gap-0 py-0">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 py-2.5 pr-2 pl-4">
         <Badge variant={status.variant}>{status.label}</Badge>
-        <p className="truncate text-[15px] font-semibold">
+        <p className="truncate text-[15px] leading-5 font-semibold">
           {booking.serviceName}
         </p>
         <div className="flex min-w-0 items-center gap-2">
