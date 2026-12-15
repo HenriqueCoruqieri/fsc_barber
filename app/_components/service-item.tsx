@@ -78,7 +78,8 @@ const ServiceItem = ({
   emailVerificationRequired,
 }: ServiceItemProps) => {
   const router = useRouter()
-  const { data } = useSession()
+  const { data, status } = useSession()
+  const sessionIsLoading = status === "loading"
   const [signInDialogIsOpen, setSignInDialogIsOpen] = useState(false)
   const [verifyDialogIsOpen, setVerifyDialogIsOpen] = useState(false)
   const [selectedTime, setSelectedTime] = useState<string | undefined>(
@@ -128,6 +129,7 @@ const ServiceItem = ({
   )
 
   const handleBookingClick = () => {
+    if (sessionIsLoading) return
     if (!data?.user) {
       return setSignInDialogIsOpen(true)
     }
@@ -293,6 +295,9 @@ const ServiceItem = ({
                   variant="secondary"
                   size="sm"
                   onClick={handleBookingClick}
+                  aria-busy={sessionIsLoading}
+                  aria-disabled={sessionIsLoading}
+                  className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
                 >
                   Reservar
                 </Button>
