@@ -6,11 +6,13 @@ import type { PanelBarbershopOpeningDay as PanelBarbershopOpeningDayData } from 
 interface PanelBarbershopHoursFieldsProps {
   form: UseFormReturn<PanelBarbershopFormInput>
   days: PanelBarbershopOpeningDayData[]
+  disabled: boolean
 }
 
 const PanelBarbershopHoursFields = ({
   form,
   days,
+  disabled,
 }: PanelBarbershopHoursFieldsProps) => {
   return (
     <div className="bg-card rounded-xl border p-4">
@@ -25,6 +27,8 @@ const PanelBarbershopHoursFields = ({
             form={form}
             index={index}
             label={day.label}
+            weekday={day.weekday}
+            disabled={disabled}
           />
         ))}
       </ul>

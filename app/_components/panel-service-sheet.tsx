@@ -9,9 +9,9 @@ import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { InfoIcon, Loader2Icon } from "lucide-react"
 import DescribedFormControl from "./described-form-control"
-import PanelServiceImagePreview, {
-  PANEL_SERVICE_IMAGE_SUPPORT_ID,
-} from "./panel-service-image-preview"
+import PanelImagePreview, {
+  PANEL_IMAGE_SUPPORT_ID,
+} from "./panel-image-preview"
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert"
 import { Button } from "./ui/button"
 import {
@@ -172,7 +172,7 @@ const PanelServiceForm = ({
             className="m-0 flex min-w-0 flex-col gap-5 border-0 p-4"
           >
             <div className="flex flex-col gap-3">
-              <PanelServiceImagePreview
+              <PanelImagePreview
                 key={imageUrl}
                 url={imageUrl}
                 valid={imageUrl.length <= 500 && isAllowedImageUrl(imageUrl)}
@@ -185,9 +185,7 @@ const PanelServiceForm = ({
                     <FormLabel className="text-sm font-medium">
                       URL da imagem (opcional)
                     </FormLabel>
-                    <DescribedFormControl
-                      hintId={PANEL_SERVICE_IMAGE_SUPPORT_ID}
-                    >
+                    <DescribedFormControl hintId={PANEL_IMAGE_SUPPORT_ID}>
                       <Input
                         {...field}
                         type="text"

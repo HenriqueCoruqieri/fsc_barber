@@ -1,7 +1,7 @@
 import { useFieldArray, useWatch, type UseFormReturn } from "react-hook-form"
 import { PlusIcon, StoreIcon, XIcon } from "lucide-react"
 import DescribedFormControl from "./described-form-control"
-import PanelServiceImagePreview from "./panel-service-image-preview"
+import PanelImagePreview from "./panel-image-preview"
 import { Button } from "./ui/button"
 import {
   FormControl,
@@ -40,8 +40,6 @@ const PanelBarbershopDataFields = ({
     if (names.length > 0) void form.trigger(names)
   }
 
-  const handlePhoneChange = () => revalidatePhones()
-
   const handleRemovePhone = (index: number) => {
     phones.remove(index)
     form.setFocus(`phones.${Math.max(index - 1, 0)}.value`)
@@ -50,7 +48,7 @@ const PanelBarbershopDataFields = ({
   return (
     <div className="bg-card flex flex-col gap-5 rounded-xl border p-4">
       <div className="flex flex-col gap-3">
-        <PanelServiceImagePreview
+        <PanelImagePreview
           key={imageUrl}
           url={imageUrl}
           valid={imageUrl.length <= 500 && isAllowedImageUrl(imageUrl)}
@@ -148,7 +146,7 @@ const PanelBarbershopDataFields = ({
                       {...field}
                       onChange={(event) => {
                         field.onChange(event)
-                        handlePhoneChange()
+                        revalidatePhones()
                       }}
                       inputMode="tel"
                       autoComplete="tel"

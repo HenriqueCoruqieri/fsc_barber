@@ -4,9 +4,9 @@ import { useState, type ReactNode } from "react"
 import Image from "next/image"
 import { ScissorsIcon } from "lucide-react"
 
-export const PANEL_SERVICE_IMAGE_SUPPORT_ID = "service-image-support"
+export const PANEL_IMAGE_SUPPORT_ID = "service-image-support"
 
-interface PanelServiceImagePreviewProps {
+interface PanelImagePreviewProps {
   url: string
   valid: boolean
   title?: string
@@ -14,13 +14,13 @@ interface PanelServiceImagePreviewProps {
   icon?: ReactNode
 }
 
-const PanelServiceImagePreview = ({
+const PanelImagePreview = ({
   url,
   valid,
   title = "Imagem do serviço",
-  supportId = PANEL_SERVICE_IMAGE_SUPPORT_ID,
+  supportId = PANEL_IMAGE_SUPPORT_ID,
   icon = <ScissorsIcon className="size-8" aria-hidden="true" />,
-}: PanelServiceImagePreviewProps) => {
+}: PanelImagePreviewProps) => {
   const [failed, setFailed] = useState(false)
   const showImage = valid && !failed
 
@@ -60,4 +60,4 @@ const PanelServiceImagePreview = ({
   )
 }
 
-export default PanelServiceImagePreview
+export default PanelImagePreview

@@ -15,8 +15,8 @@ import { updatePanelBarbershopSettings } from "../_actions/update-panel-barbersh
 import { PANEL_BARBERSHOP_MESSAGES } from "../_constants/panel"
 import PanelBarbershopDataFields from "./panel-barbershop-data-fields"
 import PanelBarbershopHoursFields from "./panel-barbershop-hours-fields"
-import PanelTabsList from "./panel-tabs-list"
 import PanelBarbershopSoonCard from "./panel-barbershop-soon-card"
+import PanelTabsList from "./panel-tabs-list"
 import { Button } from "./ui/button"
 import { Form } from "./ui/form"
 import { Tabs, TabsContent } from "./ui/tabs"
@@ -65,6 +65,8 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
       })),
     },
   })
+
+  const isBusy = isPending || form.formState.isSubmitting
 
   const showFirstErrorTab = (errors: FieldErrors<PanelBarbershopFormInput>) => {
     let target: {
@@ -129,7 +131,7 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
     <Form {...form}>
       <form
         noValidate
-        aria-busy={isPending}
+        aria-busy={isBusy}
         onSubmit={form.handleSubmit(handleValid, showFirstErrorTab)}
         className="mt-4 flex flex-col gap-4"
       >
@@ -144,7 +146,7 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
             forceMount
             className="data-[state=inactive]:hidden"
           >
-            <fieldset disabled={isPending} className="m-0 min-w-0 border-0 p-0">
+            <fieldset disabled={isBusy} className="m-0 min-w-0 border-0 p-0">
               <PanelBarbershopDataFields form={form} />
             </fieldset>
           </TabsContent>
@@ -153,10 +155,11 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
             forceMount
             className="data-[state=inactive]:hidden"
           >
-            <fieldset disabled={isPending} className="m-0 min-w-0 border-0 p-0">
+            <fieldset disabled={isBusy} className="m-0 min-w-0 border-0 p-0">
               <PanelBarbershopHoursFields
                 form={form}
                 days={settings.openingDays}
+                disabled={isBusy}
               />
             </fieldset>
           </TabsContent>
@@ -197,8 +200,8 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
                 Ver como cliente
               </a>
             </Button>
-            <Button type="submit" className="h-10" disabled={isPending}>
-              {isPending ? (
+            <Button type="submit" className="h-10" disabled={isBusy}>
+              {isBusy ? (
                 <>
                   <Loader2Icon className="animate-spin" aria-hidden="true" />
                   Salvando...

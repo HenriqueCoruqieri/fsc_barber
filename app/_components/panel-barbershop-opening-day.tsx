@@ -15,17 +15,23 @@ interface PanelBarbershopOpeningDayProps {
   form: UseFormReturn<PanelBarbershopFormInput>
   index: number
   label: string
+  weekday: number
+  disabled: boolean
 }
 
 const PanelBarbershopOpeningDay = ({
   form,
   index,
   label,
+  weekday,
+  disabled,
 }: PanelBarbershopOpeningDayProps) => {
   const open = useWatch({
     control: form.control,
     name: `openingDays.${index}.open`,
   })
+
+  const preposition = weekday === 0 || weekday === 6 ? "no" : "na"
 
   return (
     <li className="flex flex-col gap-2.5 border-t py-3 first:mt-3">
@@ -40,11 +46,12 @@ const PanelBarbershopOpeningDay = ({
                 {field.value ? "Aberto" : "Fechado"}
               </span>
               <Switch
-                aria-label={`Aberto na ${label}`}
+                aria-label={`Aberto ${preposition} ${label}`}
                 checked={field.value}
                 onCheckedChange={field.onChange}
                 onBlur={field.onBlur}
                 ref={field.ref}
+                disabled={disabled}
               />
             </div>
           )}
@@ -72,9 +79,10 @@ const PanelBarbershopOpeningDay = ({
                   <FormControl>
                     <SelectTrigger
                       className="w-full"
-                      aria-label={`Abre na ${label}`}
+                      aria-label={`Abre ${preposition} ${label}`}
                       onBlur={field.onBlur}
                       ref={field.ref}
+                      disabled={disabled}
                     >
                       <SelectValue placeholder="Abre" />
                     </SelectTrigger>
@@ -110,9 +118,10 @@ const PanelBarbershopOpeningDay = ({
                   <FormControl>
                     <SelectTrigger
                       className="w-full"
-                      aria-label={`Fecha na ${label}`}
+                      aria-label={`Fecha ${preposition} ${label}`}
                       onBlur={field.onBlur}
                       ref={field.ref}
+                      disabled={disabled}
                     >
                       <SelectValue placeholder="Fecha" />
                     </SelectTrigger>
