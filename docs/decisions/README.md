@@ -58,3 +58,4 @@ Registro das decisões técnicas relevantes do projeto, uma por arquivo (`NNNN-<
 | [0027](0027-panel-team.md) | Equipe do painel: pendente derivado do `User`, convite com classificação em transação, limite de 10 pendentes com `FOR UPDATE` e risco de `OTHER_BARBERSHOP` | aceita | 2026-12-10 |
 | [0028](0028-booking-per-barber.md) | Reserva por barbeiro: único `(barberId, date)` no lugar do por barbearia (substitui o 0016), `bookableBarberWhere` como elegibilidade única, locks `FOR SHARE` serviço → vínculo e `BARBER_UNAVAILABLE` | aceita | 2026-12-12 |
 | [0029](0029-live-search-on-barbershops.md) | Busca ao vivo também em `/barbershops` (`liveSearchPath`), Enter por `replace` ali e descarte do `service` ao digitar (substitui parcialmente o 0017) | aceita | 2026-12-14 |
+| [0030](0030-client-booking-dto.md) | DTO `ClientBooking` mapeado no servidor (sem round-trip JSON) e `app/_data` sem `"use server"` | aceita | 2026-12-15 |

@@ -51,7 +51,7 @@ const barbershopDateTimeFormatter = new Intl.DateTimeFormat("en-US", {
 const DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/
 
-const toValidDate = (instant: Date | string): Date => {
+const toValidDate = (instant: Date): Date => {
   const date = new Date(instant)
   if (Number.isNaN(date.getTime())) {
     throw new Error("Data inválida")
@@ -59,7 +59,7 @@ const toValidDate = (instant: Date | string): Date => {
   return date
 }
 
-const getBarbershopParts = (instant: Date | string) => {
+const getBarbershopParts = (instant: Date) => {
   const parts = barbershopDateTimeFormatter.formatToParts(toValidDate(instant))
   const read = (type: Intl.DateTimeFormatPartTypes) =>
     Number(parts.find((part) => part.type === type)?.value)
@@ -108,12 +108,12 @@ export const barbershopDateTimeToDate = (day: string, time: string): Date => {
   return new Date(result)
 }
 
-export const getBarbershopDay = (instant: Date | string): string => {
+export const getBarbershopDay = (instant: Date): string => {
   const p = getBarbershopParts(instant)
   return `${pad(p.year, 4)}-${pad(p.month)}-${pad(p.day)}`
 }
 
-export const getBarbershopTime = (instant: Date | string): string => {
+export const getBarbershopTime = (instant: Date): string => {
   const p = getBarbershopParts(instant)
   return `${pad(p.hour)}:${pad(p.minute)}`
 }

@@ -1,6 +1,5 @@
 "use client"
 
-import { Prisma } from "@prisma/client"
 import { Avatar, AvatarImage } from "./ui/avatar"
 import { Badge } from "./ui/badge"
 import { Card, CardContent } from "./ui/card"
@@ -44,30 +43,20 @@ import {
   CANCEL_BOOKING_MESSAGES,
 } from "../_constants/booking"
 import BookingSummary from "./booking-summary"
+import type { ClientBooking } from "../_lib/client-booking"
 
 interface BookingItemProps {
-  booking: Prisma.BookingGetPayload<{
-    include: {
-      barber: { select: { name: true } }
-      service: {
-        include: {
-          barbershop: true
-        }
-      }
-    }
-  }>
+  booking: ClientBooking
 }
 
 const BookingItem = ({ booking }: BookingItemProps) => {
   const router = useRouter()
   const [isSheetOpen, setIsSheetOpen] = useState(false)
 
-  const {
-    service: { barbershop },
-  } = booking
+  const { barbershop } = booking
   const barbershopDay = barbershopDayToLocalDate(getBarbershopDay(booking.date))
   const isConfirmed = isFuture(booking.date)
-  const barberName = booking.barber?.name?.trim() || NO_BARBER_LABEL
+  const barberName = booking.barberName?.trim() || NO_BARBER_LABEL
   const handleCancelBooking = async () => {
     try {
       const result = await deleteBooking(booking.id)
@@ -112,7 +101,7 @@ const BookingItem = ({ booking }: BookingItemProps) => {
                 <Avatar className="h-6 w-6">
                   <AvatarImage src={booking.service.imageUrl ?? undefined} />
                 </Avatar>
-                <p className="text-sm">{booking.service.barbershop.name}</p>
+                <p className="text-sm">{barbershop.name}</p>
               </div>
               <p className="text-muted-foreground text-left text-xs">
                 Barbeiro: {barberName}
@@ -141,7 +130,7 @@ const BookingItem = ({ booking }: BookingItemProps) => {
 
         <div className="relative flex h-45 w-full items-end">
           <Image
-            alt={`Mapa da barbearia ${booking.service.barbershop.name}`}
+            alt={`Mapa da barbearia ${barbershop.name}`}
             src="/map.png"
             fill
             className="rounded-xl object-cover p-2"
@@ -173,7 +162,7 @@ const BookingItem = ({ booking }: BookingItemProps) => {
               barbershop={barbershop}
               service={{
                 name: booking.service.name,
-                price: Number(booking.service.price),
+                price: booking.service.price,
               }}
               selectedDate={booking.date}
               barberName={barberName}

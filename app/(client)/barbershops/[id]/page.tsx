@@ -85,17 +85,15 @@ const BarbershopPage = async ({ params }: BarbershopPageProps) => {
             <ServiceItem
               key={service.id}
               emailVerificationRequired={emailVerificationRequired}
-              barbershop={JSON.parse(JSON.stringify(barbershop))}
-              service={JSON.parse(
-                JSON.stringify({
-                  id: service.id,
-                  name: service.name,
-                  description: service.description,
-                  imageUrl: service.imageUrl,
-                  barbershopId: service.barbershopId,
-                  price: service.price.toNumber(),
-                }),
-              )}
+              barbershop={{ name: barbershop.name }}
+              service={{
+                id: service.id,
+                name: service.name,
+                description: service.description,
+                imageUrl: service.imageUrl,
+                barbershopId: service.barbershopId,
+                price: service.price.toNumber(),
+              }}
             />
           ))}
         </div>

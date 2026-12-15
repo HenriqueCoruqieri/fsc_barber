@@ -116,13 +116,8 @@ const Home = async ({ searchParams }: HomeProps) => {
 
                 <div className="scrollbar-none flex flex-nowrap gap-3 overflow-x-auto">
                   {confirmedBookings.map((booking) => (
-                    <div
-                      key={JSON.parse(JSON.stringify(booking.id))}
-                      className="w-[75%] flex-none"
-                    >
-                      <BookingItem
-                        booking={JSON.parse(JSON.stringify(booking))}
-                      />
+                    <div key={booking.id} className="w-[75%] flex-none">
+                      <BookingItem booking={booking} />
                     </div>
                   ))}
                 </div>
