@@ -60,3 +60,4 @@ Registro das decisões técnicas relevantes do projeto, uma por arquivo (`NNNN-<
 | [0029](0029-live-search-on-barbershops.md) | Busca ao vivo também em `/barbershops` (`liveSearchPath`), Enter por `replace` ali e descarte do `service` ao digitar (substitui parcialmente o 0017) | aceita | 2026-12-14 |
 | [0030](0030-client-booking-dto.md) | DTO `ClientBooking` mapeado no servidor (sem round-trip JSON) e `app/_data` sem `"use server"` | aceita | 2026-12-15 |
 | [0031](0031-panel-dashboard-full-height.md) | Dashboard do painel em altura cheia: áreas ocupam o resto da tela, cards com altura natural e wrapper com `overflow-y-auto` para telas baixas (substitui parcialmente o 0022) | aceita | 2026-12-15 |
+| [0032](0032-booking-duration-and-buffer-snapshot.md) | Duração e folga gravadas na reserva (`durationAtBooking`, `bufferAtBooking`) e `slotIntervalMinutes` por barbearia; complementa 0021 e 0028 e substitui parcialmente o 0024 (em implementação) | aceita | 2026-12-16 |

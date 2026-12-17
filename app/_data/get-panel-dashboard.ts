@@ -74,7 +74,8 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
         barberId: true,
         user: { select: { name: true } },
         barber: { select: { name: true } },
-        service: { select: { name: true, durationMinutes: true } },
+        durationAtBooking: true,
+        service: { select: { name: true } },
       },
     }),
     db.booking.findFirst({
@@ -147,7 +148,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
   const upcoming = todayBookings.flatMap((booking) => {
     const status = getPanelBookingStatus(
       booking.date.getTime(),
-      booking.service.durationMinutes,
+      booking.durationAtBooking,
       nowMs,
     )
     if (!status) return []

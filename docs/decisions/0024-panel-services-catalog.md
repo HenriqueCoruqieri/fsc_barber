@@ -25,7 +25,7 @@ A tela "Serviços e preços" (`/panel/services`) precisa de serviços desativáv
 - Fixtures do QA (`--panel-fixtures`) usam só serviços ativos.
 - "Barbearia QA" aparece na listagem pública do banco de dev (risco aceito, necessário para testar o filtro público nas próximas etapas).
 - O `qa-session.ts` replica as constantes (sem imports de `app/`, limitação do ts-node ESM).
-- A duração alterada vale para as reservas existentes (sem snapshot de duração; fica para o `barber-schedule`); o preço fica preservado em `priceAtBooking`.
+- A duração alterada vale para as reservas existentes (sem snapshot de duração; fica para o `barber-schedule`) — **substituído parcialmente pelo [ADR 0032](0032-booking-duration-and-buffer-snapshot.md)**: a duração agora é gravada na reserva (`durationAtBooking`) e editar o serviço não afeta as existentes; o preço fica preservado em `priceAtBooking`.
 - Reativar serviço é sempre permitido; para desativar, o OWNER cancela antes as reservas futuras pela Agenda.
 
 ## Risco aceito

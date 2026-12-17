@@ -73,7 +73,13 @@ export const createBooking = async (
         await tx.$queryRaw`SELECT 1 FROM "BarbershopService" WHERE "id" = ${serviceId} FOR SHARE`
         const service = await tx.barbershopService.findUnique({
           where: { id: serviceId },
-          select: { barbershopId: true, price: true, active: true },
+          select: {
+            barbershopId: true,
+            price: true,
+            active: true,
+            durationMinutes: true,
+            barbershop: { select: { slotIntervalMinutes: true } },
+          },
         })
         if (!service) return BOOKING_ERROR_CODES.SERVICE_NOT_FOUND
         if (!service.active) return BOOKING_ERROR_CODES.SERVICE_UNAVAILABLE
@@ -93,6 +99,8 @@ export const createBooking = async (
             date,
             userId,
             priceAtBooking: service.price,
+            durationAtBooking: service.durationMinutes,
+            bufferAtBooking: service.barbershop.slotIntervalMinutes,
           },
           select: { id: true },
         })

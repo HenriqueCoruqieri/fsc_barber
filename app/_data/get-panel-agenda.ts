@@ -53,7 +53,8 @@ export const getPanelAgenda = cache(
           priceAtBooking: true,
           user: { select: { name: true } },
           barber: { select: { name: true } },
-          service: { select: { name: true, durationMinutes: true } },
+          durationAtBooking: true,
+          service: { select: { name: true } },
         },
       }),
       db.barbershopOpeningHour.findMany({
@@ -68,7 +69,7 @@ export const getPanelAgenda = cache(
 
     const bookings: PanelAgendaBooking[] = dayBookings.map((booking) => {
       const startMs = booking.date.getTime()
-      const { durationMinutes } = booking.service
+      const durationMinutes = booking.durationAtBooking
       const time = getBarbershopTime(booking.date)
       const clientName = booking.user.name?.trim() || "Cliente"
       return {

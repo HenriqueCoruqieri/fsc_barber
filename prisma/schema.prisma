@@ -66,18 +66,19 @@ model VerificationToken {
 }
 
 model Barbershop {
-  id           String                  @id @default(uuid())
-  name         String
-  address      String
-  phones       String[]
-  description  String
-  imageUrl     String
-  createdAt    DateTime                @default(now())
-  updatedAt    DateTime                @updatedAt
-  services     BarbershopService[]
-  bookings     Booking[]
-  members      BarbershopMember[]
-  openingHours BarbershopOpeningHour[]
+  id                  String                  @id @default(uuid())
+  name                String
+  address             String
+  phones              String[]
+  description         String
+  imageUrl            String
+  slotIntervalMinutes Int                     @default(10)
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+  services            BarbershopService[]
+  bookings            Booking[]
+  members             BarbershopMember[]
+  openingHours        BarbershopOpeningHour[]
 }
 
 model BarbershopOpeningHour {
@@ -126,19 +127,21 @@ model BarbershopService {
 }
 
 model Booking {
-  id             String            @id @default(uuid())
-  userId         String
-  user           User              @relation("BookingClient", fields: [userId], references: [id])
-  barberId       String?
-  barber         User?             @relation("BookingBarber", fields: [barberId], references: [id], onDelete: Restrict)
-  serviceId      String
-  barbershopId   String
-  service        BarbershopService @relation(fields: [serviceId, barbershopId], references: [id, barbershopId])
-  barbershop     Barbershop        @relation(fields: [barbershopId], references: [id])
-  date           DateTime
-  priceAtBooking Decimal           @db.Decimal(10, 2)
-  createdAt      DateTime          @default(now())
-  updatedAt      DateTime          @updatedAt
+  id                String            @id @default(uuid())
+  userId            String
+  user              User              @relation("BookingClient", fields: [userId], references: [id])
+  barberId          String?
+  barber            User?             @relation("BookingBarber", fields: [barberId], references: [id], onDelete: Restrict)
+  serviceId         String
+  barbershopId      String
+  service           BarbershopService @relation(fields: [serviceId, barbershopId], references: [id, barbershopId])
+  barbershop        Barbershop        @relation(fields: [barbershopId], references: [id])
+  date              DateTime
+  priceAtBooking    Decimal           @db.Decimal(10, 2)
+  durationAtBooking Int
+  bufferAtBooking   Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 
   @@unique([barberId, date])
   @@index([barbershopId, date])

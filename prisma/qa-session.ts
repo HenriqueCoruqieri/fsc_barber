@@ -72,6 +72,7 @@ const QA_BARBERSHOP = {
   description:
     "Barbearia de testes usada pelo fluxo de QA. Os dados desta barbearia são restaurados pelo qa:session --reset.",
   imageUrl: "https://utfs.io/f/c97a2dc9-cf62-468b-a851-bfd2bdde775f-16p.png",
+  slotIntervalMinutes: 10,
 };
 
 const QA_SERVICES: {
@@ -443,7 +444,7 @@ async function main() {
       const services = await prisma.barbershopService.findMany({
         where: { barbershopId: QA_BARBERSHOP_ID, active: true },
         orderBy: { name: "asc" },
-        select: { id: true, price: true },
+        select: { id: true, price: true, durationMinutes: true },
       });
       if (!qa2 || services.length === 0) {
         console.error("Fixtures do painel: 0 criadas, 0 puladas");
@@ -475,6 +476,8 @@ async function main() {
               barberId: fixtureBarberIds[index % fixtureBarberIds.length],
               date,
               priceAtBooking: service.price,
+              durationAtBooking: service.durationMinutes,
+              bufferAtBooking: QA_BARBERSHOP.slotIntervalMinutes,
             };
           }),
           skipDuplicates: true,
