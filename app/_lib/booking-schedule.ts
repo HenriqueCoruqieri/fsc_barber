@@ -2,7 +2,6 @@ import {
   BARBERSHOP_TIMEZONE,
   BOOKING_CLOSING_TIME,
   BOOKING_OPENING_TIME,
-  BOOKING_SLOT_INTERVAL_MINUTES,
 } from "../_constants/booking"
 
 export const toMinutes = (time: string) => {
@@ -16,15 +15,11 @@ export const formatTime = (totalMinutes: number) => {
   return `${hours}:${minutes}`
 }
 
-export const getBookingTimeList = (): string[] => {
+export const getBookingTimeList = (intervalMinutes: number): string[] => {
   const opening = toMinutes(BOOKING_OPENING_TIME)
   const closing = toMinutes(BOOKING_CLOSING_TIME)
   const times: string[] = []
-  for (
-    let current = opening;
-    current <= closing;
-    current += BOOKING_SLOT_INTERVAL_MINUTES
-  ) {
+  for (let current = opening; current <= closing; current += intervalMinutes) {
     times.push(formatTime(current))
   }
   return times
@@ -180,7 +175,10 @@ export const getBarbershopNow = (now: Date = new Date()) => ({
   time: getBarbershopTime(now),
 })
 
-export const isWithinBookingSchedule = (date: Date): boolean => {
+export const isWithinBookingSchedule = (
+  date: Date,
+  intervalMinutes: number,
+): boolean => {
   if (Number.isNaN(date.getTime())) return false
   if (date.getUTCSeconds() !== 0 || date.getUTCMilliseconds() !== 0) {
     return false
@@ -198,6 +196,6 @@ export const isWithinBookingSchedule = (date: Date): boolean => {
   return (
     total >= opening &&
     total <= closing &&
-    (total - opening) % BOOKING_SLOT_INTERVAL_MINUTES === 0
+    (total - opening) % intervalMinutes === 0
   )
 }

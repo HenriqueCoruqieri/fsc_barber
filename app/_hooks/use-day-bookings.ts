@@ -13,8 +13,6 @@ interface GetTimeListProps {
   selectedDay: Date
 }
 
-const TIME_LIST = getBookingTimeList()
-
 const NO_BARBERS_MESSAGE = "Nenhum barbeiro disponível nesta barbearia"
 
 const LOAD_TIMES_ERROR_MESSAGE =
@@ -24,7 +22,7 @@ const getTimeList = ({ availability, selectedDay }: GetTimeListProps) => {
   const now = getBarbershopNow()
   const isTodayInBarbershop = format(selectedDay, "yyyy-MM-dd") === now.day
 
-  return TIME_LIST.filter((time) => {
+  return getBookingTimeList(availability.slotIntervalMinutes).filter((time) => {
     if (isTodayInBarbershop && time <= now.time) {
       return false
     }

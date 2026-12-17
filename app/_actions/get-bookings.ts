@@ -12,6 +12,7 @@ import {
   getBarbershopDayRange,
   getBarbershopTime,
   isValidBarbershopDay,
+  toMinutes,
 } from "../_lib/booking-schedule"
 import { getPanelInitials } from "../_lib/panel-dashboard"
 import { db } from "../_lib/prisma"
@@ -46,7 +47,11 @@ export const getBookings = async (
 
   const service = await db.barbershopService.findUnique({
     where: { id: serviceId },
-    select: { barbershopId: true },
+    select: {
+      barbershopId: true,
+      durationMinutes: true,
+      barbershop: { select: { slotIntervalMinutes: true } },
+    },
   })
   if (!service) {
     return EMPTY_DAY_AVAILABILITY
@@ -63,7 +68,12 @@ export const getBookings = async (
         barbershopId: service.barbershopId,
         barberId: { not: null },
       },
-      select: { barberId: true, date: true },
+      select: {
+        barberId: true,
+        date: true,
+        durationAtBooking: true,
+        bufferAtBooking: true,
+      },
     }),
   ])
 
@@ -79,11 +89,22 @@ export const getBookings = async (
     })
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
 
-  const busy = bookings.flatMap((booking) =>
-    booking.barberId
-      ? [{ barberId: booking.barberId, time: getBarbershopTime(booking.date) }]
-      : [],
-  )
+  const busy = bookings.flatMap((booking) => {
+    if (!booking.barberId) return []
+    const startMinute = toMinutes(getBarbershopTime(booking.date))
+    return [
+      {
+        barberId: booking.barberId,
+        start: startMinute,
+        end: startMinute + booking.durationAtBooking + booking.bufferAtBooking,
+      },
+    ]
+  })
 
-  return { barbers, busy }
+  return {
+    barbers,
+    busy,
+    slotIntervalMinutes: service.barbershop.slotIntervalMinutes,
+    serviceDurationMinutes: service.durationMinutes,
+  }
 }

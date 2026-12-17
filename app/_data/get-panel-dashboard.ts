@@ -24,7 +24,11 @@ import {
   getPanelInitials,
   type PanelDashboard,
 } from "../_lib/panel-dashboard"
-import { NO_BARBER_LABEL } from "../_constants/booking"
+import {
+  DEFAULT_BOOKING_SLOT_INTERVAL_MINUTES,
+  NO_BARBER_LABEL,
+} from "../_constants/booking"
+import { isBarberBusyAt } from "../_lib/booking-barbers"
 import capitalize from "../_lib/capitalize"
 import { bookableBarberWhere } from "../_lib/bookable-barbers"
 import { db } from "../_lib/prisma"
@@ -56,6 +60,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
     services,
     monthGroups,
     bookableBarbers,
+    barbershop,
   ] = await Promise.all([
     db.barbershopOpeningHour.findUnique({
       where: { barbershopId_weekday: { barbershopId, weekday } },
@@ -75,6 +80,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
         user: { select: { name: true } },
         barber: { select: { name: true } },
         durationAtBooking: true,
+        bufferAtBooking: true,
         service: { select: { name: true } },
       },
     }),
@@ -109,6 +115,10 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       where: bookableBarberWhere(barbershopId),
       select: { userId: true },
     }),
+    db.barbershop.findUnique({
+      where: { id: barbershopId },
+      select: { slotIntervalMinutes: true },
+    }),
   ])
 
   const nowMinutes = toMinutes(nowTime)
@@ -125,21 +135,29 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       : null
 
   const noBarbers = bookableBarbers.length === 0
-  const busyBarbersByTime = new Map<string, Set<string>>()
-  for (const booking of todayBookings) {
-    if (!booking.barberId) continue
-    const time = getBarbershopTime(booking.date)
-    const busy = busyBarbersByTime.get(time) ?? new Set<string>()
-    busy.add(booking.barberId)
-    busyBarbersByTime.set(time, busy)
-  }
+  const busySlots = todayBookings.flatMap((booking) => {
+    if (!booking.barberId) return []
+    const start = toMinutes(getBarbershopTime(booking.date))
+    return [
+      {
+        barberId: booking.barberId,
+        start,
+        end: start + booking.durationAtBooking + booking.bufferAtBooking,
+      },
+    ]
+  })
   const hasFreeBarber = (time: string) => {
-    const busy = busyBarbersByTime.get(time)
-    return bookableBarbers.some((barber) => !busy?.has(barber.userId))
+    const minute = toMinutes(time)
+    return bookableBarbers.some(
+      (barber) => !isBarberBusyAt(busySlots, barber.userId, minute),
+    )
   }
   const nextFreeTime =
     isOpen && closesAt !== null && !noBarbers
-      ? (getBookingTimeList().find(
+      ? (getBookingTimeList(
+          barbershop?.slotIntervalMinutes ??
+            DEFAULT_BOOKING_SLOT_INTERVAL_MINUTES,
+        ).find(
           (time) =>
             time > nowTime && toMinutes(time) < closesAt && hasFreeBarber(time),
         ) ?? null)

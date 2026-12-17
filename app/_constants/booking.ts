@@ -1,6 +1,6 @@
 export const BOOKING_OPENING_TIME = "08:00"
 export const BOOKING_CLOSING_TIME = "18:00"
-export const BOOKING_SLOT_INTERVAL_MINUTES = 30
+export const MAX_BOOKING_OCCUPANCY_MINUTES = 300
 export const DEFAULT_BOOKING_SLOT_INTERVAL_MINUTES = 10
 export const BOOKING_SLOT_INTERVAL_OPTIONS = [10, 15, 20, 30, 60] as const
 export const BARBERSHOP_TIMEZONE = "America/Sao_Paulo"

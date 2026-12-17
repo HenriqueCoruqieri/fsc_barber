@@ -6,6 +6,7 @@ import { z } from "zod"
 import { db } from "../_lib/prisma"
 import { authOptions } from "../_lib/auth"
 import { bookableBarberWhere } from "../_lib/bookable-barbers"
+import { overlaps } from "../_lib/booking-barbers"
 import { isWithinBookingSchedule } from "../_lib/booking-schedule"
 import {
   isServiceNotFoundError,
@@ -15,7 +16,10 @@ import {
   BOOKING_ERROR_CODES,
   BOOKING_MESSAGES,
   BookingErrorCode,
+  MAX_BOOKING_OCCUPANCY_MINUTES,
 } from "../_constants/booking"
+
+const MINUTE_MS = 60 * 1000
 
 const createBookingSchema = z.object({
   serviceId: z.uuid(),
@@ -63,10 +67,6 @@ export const createBooking = async (
     return fail(BOOKING_ERROR_CODES.PAST_DATE)
   }
 
-  if (!isWithinBookingSchedule(date)) {
-    return fail(BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE)
-  }
-
   try {
     const failure = await db.$transaction(
       async (tx): Promise<BookingErrorCode | null> => {
@@ -83,7 +83,11 @@ export const createBooking = async (
         })
         if (!service) return BOOKING_ERROR_CODES.SERVICE_NOT_FOUND
         if (!service.active) return BOOKING_ERROR_CODES.SERVICE_UNAVAILABLE
-        await tx.$queryRaw`SELECT 1 FROM "BarbershopMember" WHERE "userId" = ${barberId} AND "barbershopId" = ${service.barbershopId} FOR SHARE`
+        const interval = service.barbershop.slotIntervalMinutes
+        if (!isWithinBookingSchedule(date, interval)) {
+          return BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE
+        }
+        await tx.$queryRaw`SELECT 1 FROM "BarbershopMember" WHERE "userId" = ${barberId} AND "barbershopId" = ${service.barbershopId} FOR UPDATE`
         const eligible = await tx.barbershopMember.count({
           where: {
             userId: barberId,
@@ -91,6 +95,32 @@ export const createBooking = async (
           },
         })
         if (eligible === 0) return BOOKING_ERROR_CODES.BARBER_UNAVAILABLE
+        const startMs = date.getTime()
+        const endMs = startMs + (service.durationMinutes + interval) * MINUTE_MS
+        const candidates = await tx.booking.findMany({
+          where: {
+            barberId,
+            date: {
+              gte: new Date(
+                startMs - MAX_BOOKING_OCCUPANCY_MINUTES * MINUTE_MS,
+              ),
+              lt: new Date(endMs),
+            },
+          },
+          select: {
+            date: true,
+            durationAtBooking: true,
+            bufferAtBooking: true,
+          },
+        })
+        const conflict = candidates.some((existing) => {
+          const existingStart = existing.date.getTime()
+          const existingEnd =
+            existingStart +
+            (existing.durationAtBooking + existing.bufferAtBooking) * MINUTE_MS
+          return overlaps(startMs, endMs, existingStart, existingEnd)
+        })
+        if (conflict) return BOOKING_ERROR_CODES.SLOT_TAKEN
         await tx.booking.create({
           data: {
             serviceId,
@@ -100,7 +130,7 @@ export const createBooking = async (
             userId,
             priceAtBooking: service.price,
             durationAtBooking: service.durationMinutes,
-            bufferAtBooking: service.barbershop.slotIntervalMinutes,
+            bufferAtBooking: interval,
           },
           select: { id: true },
         })
