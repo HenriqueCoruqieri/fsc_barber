@@ -477,7 +477,6 @@ async function main() {
               date,
               priceAtBooking: service.price,
               durationAtBooking: service.durationMinutes,
-              bufferAtBooking: QA_BARBERSHOP.slotIntervalMinutes,
             };
           }),
           skipDuplicates: true,

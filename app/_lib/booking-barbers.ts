@@ -50,10 +50,7 @@ export const getFreeBarbersAt = (
   time: string,
 ): BookingBarber[] => {
   const start = toMinutes(time)
-  const end =
-    start +
-    availability.serviceDurationMinutes +
-    availability.slotIntervalMinutes
+  const end = start + availability.serviceDurationMinutes
   const busyIds = new Set(
     availability.busy
       .filter((slot) => overlaps(start, end, slot.start, slot.end))

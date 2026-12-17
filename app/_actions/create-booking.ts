@@ -96,7 +96,7 @@ export const createBooking = async (
         })
         if (eligible === 0) return BOOKING_ERROR_CODES.BARBER_UNAVAILABLE
         const startMs = date.getTime()
-        const endMs = startMs + (service.durationMinutes + interval) * MINUTE_MS
+        const endMs = startMs + service.durationMinutes * MINUTE_MS
         const candidates = await tx.booking.findMany({
           where: {
             barberId,
@@ -107,17 +107,12 @@ export const createBooking = async (
               lt: new Date(endMs),
             },
           },
-          select: {
-            date: true,
-            durationAtBooking: true,
-            bufferAtBooking: true,
-          },
+          select: { date: true, durationAtBooking: true },
         })
         const conflict = candidates.some((existing) => {
           const existingStart = existing.date.getTime()
           const existingEnd =
-            existingStart +
-            (existing.durationAtBooking + existing.bufferAtBooking) * MINUTE_MS
+            existingStart + existing.durationAtBooking * MINUTE_MS
           return overlaps(startMs, endMs, existingStart, existingEnd)
         })
         if (conflict) return BOOKING_ERROR_CODES.SLOT_TAKEN
@@ -130,7 +125,6 @@ export const createBooking = async (
             userId,
             priceAtBooking: service.price,
             durationAtBooking: service.durationMinutes,
-            bufferAtBooking: interval,
           },
           select: { id: true },
         })

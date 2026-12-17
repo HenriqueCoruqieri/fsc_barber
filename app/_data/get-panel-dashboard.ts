@@ -80,7 +80,6 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
         user: { select: { name: true } },
         barber: { select: { name: true } },
         durationAtBooking: true,
-        bufferAtBooking: true,
         service: { select: { name: true } },
       },
     }),
@@ -142,7 +141,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       {
         barberId: booking.barberId,
         start,
-        end: start + booking.durationAtBooking + booking.bufferAtBooking,
+        end: start + booking.durationAtBooking,
       },
     ]
   })

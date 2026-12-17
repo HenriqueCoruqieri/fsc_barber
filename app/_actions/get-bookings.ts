@@ -72,7 +72,6 @@ export const getBookings = async (
         barberId: true,
         date: true,
         durationAtBooking: true,
-        bufferAtBooking: true,
       },
     }),
   ])
@@ -96,7 +95,7 @@ export const getBookings = async (
       {
         barberId: booking.barberId,
         start: startMinute,
-        end: startMinute + booking.durationAtBooking + booking.bufferAtBooking,
+        end: startMinute + booking.durationAtBooking,
       },
     ]
   })

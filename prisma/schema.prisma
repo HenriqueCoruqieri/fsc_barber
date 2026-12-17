@@ -139,7 +139,6 @@ model Booking {
   date              DateTime
   priceAtBooking    Decimal           @db.Decimal(10, 2)
   durationAtBooking Int
-  bufferAtBooking   Int
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
