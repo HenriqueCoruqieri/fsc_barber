@@ -1,6 +1,7 @@
 import { Ref } from "react"
 import { Loader2Icon } from "lucide-react"
 import { Button } from "./ui/button"
+import { scrollInlineIntoViewOnMount } from "../_lib/scroll-inline-into-view-on-mount"
 
 interface BookingTimeSlotsProps {
   times: string[]
@@ -39,7 +40,7 @@ const BookingTimeSlots = ({
         role="group"
         aria-label="Horários disponíveis"
         aria-busy={isLoading}
-        className="focus-visible:ring-ring scrollbar-none mt-1 flex flex-nowrap gap-3 overflow-x-auto border-b border-solid p-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+        className="focus-visible:ring-ring scrollbar-none mt-1 flex flex-nowrap gap-3 overflow-x-auto overscroll-x-contain border-b border-solid p-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
       >
         {isLoading ? (
           <p className="text-muted-foreground mb-3 flex items-center gap-2 text-xs">
@@ -67,7 +68,16 @@ const BookingTimeSlots = ({
               aria-pressed={selectedTime === time}
               disabled={disabled}
               className="mb-3 shrink-0 rounded-full whitespace-nowrap"
-              onClick={() => onSelectTime(time)}
+              ref={
+                selectedTime === time ? scrollInlineIntoViewOnMount : undefined
+              }
+              onClick={(event) => {
+                event.currentTarget.scrollIntoView({
+                  block: "nearest",
+                  inline: "center",
+                })
+                onSelectTime(time)
+              }}
             >
               {time}
             </Button>

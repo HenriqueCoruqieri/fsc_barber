@@ -93,6 +93,7 @@ const BarbershopPage = async ({ params }: BarbershopPageProps) => {
                 imageUrl: service.imageUrl,
                 barbershopId: service.barbershopId,
                 price: service.price.toNumber(),
+                durationMinutes: service.durationMinutes,
               }}
             />
           ))}

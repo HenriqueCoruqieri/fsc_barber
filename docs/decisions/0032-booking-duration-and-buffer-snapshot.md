@@ -1,6 +1,6 @@
 # 0032 — Ocupação por duração e folga, grade configurável por barbearia
 
-- Status: aceita (etapas 1 a 4 implementadas; a duração no sheet do cliente entra na etapa seguinte)
+- Status: aceita (implementada; etapas 1 a 5 concluídas)
 - Data: 2026-12-16
 
 ## Contexto
@@ -24,7 +24,7 @@ A duração do serviço (`BarbershopService.durationMinutes`, ADR 0021) não ocu
 - **`MAX_BOOKING_OCCUPANCY_MINUTES` (300)** precisa cobrir a maior duração de `PANEL_SERVICE_DURATION_OPTIONS` (240, `app/_lib/panel-service-schemas.ts`) mais o maior valor de `BOOKING_SLOT_INTERVAL_OPTIONS` (60), e **muda junto com essas listas**: se uma delas crescer sem o valor, a janela de conflito fica curta, sem erro. Com 300, a última reserva do dia (início às 18:00) termina às 23:00, então a leitura de um dia em `getBookings` não precisa do dia seguinte.
 - **Dashboard:** o "próximo horário livre" usa a grade da barbearia e `isBarberBusyAt`: um barbeiro está livre em `t` quando nenhuma ocupação dele contém `t` (`s <= t < s + dAt + bAt`).
 
-**Persistência do intervalo (etapa 3, implementada):** `slotIntervalMinutes` entra em `PanelBarbershopSettings` e é gravado por `updatePanelBarbershopSettings` (só OWNER, `barbershopId` do vínculo, mesma transação), validado por zod contra `BOOKING_SLOT_INTERVAL_OPTIONS` (RN-PA-79). **UI do intervalo (etapa 4, implementada):** a aba Regras das configurações tem o `Select` "Intervalo entre horários" (`app/_components/panel-barbershop-rules-fields.tsx`), com ajuda dinâmica que avisa que a mudança vale só para reservas novas. Previsto, **ainda não implementado**: a duração no resumo da reserva do cliente.
+**Persistência do intervalo (etapa 3, implementada):** `slotIntervalMinutes` entra em `PanelBarbershopSettings` e é gravado por `updatePanelBarbershopSettings` (só OWNER, `barbershopId` do vínculo, mesma transação), validado por zod contra `BOOKING_SLOT_INTERVAL_OPTIONS` (RN-PA-79). **UI do intervalo (etapa 4, implementada):** a aba Regras das configurações tem o `Select` "Intervalo entre horários" (`app/_components/panel-barbershop-rules-fields.tsx`), com ajuda dinâmica que avisa que a mudança vale só para reservas novas. **Sheet do cliente (etapa 5, implementada):** o resumo da reserva mostra a linha "Duração" (`BookingSummary`, prop opcional `durationMinutes`, `formatPanelDuration`), só no sheet de reserva; a faixa horizontal de até 61 horários foi mantida (decisão do usuário, sem grade), com `overscroll-x-contain` e o helper `scrollInlineIntoViewOnMount` (irmão de `scrollIntoViewOnMount`) para centralizar o horário selecionado. Todas as etapas do plano estão concluídas.
 
 ## Alternativas consideradas
 

@@ -54,6 +54,7 @@ export type ServiceItemService = {
   imageUrl: string | null
   barbershopId: string
   price: number
+  durationMinutes: number
 }
 
 interface ServiceItemProps {
@@ -360,6 +361,7 @@ const ServiceItem = ({
                           service={service}
                           selectedDate={selectedDate}
                           barberName={selectedBarber.name}
+                          durationMinutes={service.durationMinutes}
                         />
                       </div>
                     )}
