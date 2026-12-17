@@ -27,4 +27,4 @@ O [ADR 0032](0032-booking-duration-and-buffer-snapshot.md) fez cada reserva ocup
 - Com uma reserva de 30 min às 9:00 e grade de 10, o barbeiro volta a aparecer às 8:30 e às 9:30; 9:00 a 9:20 continuam bloqueados.
 - O "próximo horário livre" do Dashboard pode ficar mais cedo (o término exato fica livre).
 - Permanecem do 0032: snapshot `durationAtBooking`, `slotIntervalMinutes` por barbearia, conflito por sobreposição e `FOR UPDATE` no vínculo.
-- O texto de ajuda da aba Regras ainda menciona folga e será ajustado em etapa seguinte do plano.
+- O texto de ajuda da aba Regras (`getIntervalHelp`) deixou de mencionar folga (etapa 2 do plano, concluída): diz que cada atendimento ocupa o barbeiro só pela duração do serviço.

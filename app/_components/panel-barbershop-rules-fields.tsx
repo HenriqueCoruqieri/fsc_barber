@@ -36,10 +36,10 @@ const getIntervalHelp = (value: string) => {
     (option) => String(option) === value,
   )
   if (!minutes) {
-    return `O intervalo define os horários oferecidos e a folga depois de cada serviço. ${NEW_BOOKINGS_NOTE}`
+    return `O intervalo define os horários oferecidos na agenda. ${NEW_BOOKINGS_NOTE}`
   }
   const spoken = getIntervalSpoken(minutes)
-  return `Os horários são oferecidos a cada ${spoken}, e cada atendimento reserva também ${spoken} de folga depois do serviço. ${NEW_BOOKINGS_NOTE}`
+  return `Os horários são oferecidos a cada ${spoken}. Cada atendimento ocupa o barbeiro só pela duração do serviço. ${NEW_BOOKINGS_NOTE}`
 }
 
 const PanelBarbershopRulesFields = ({
