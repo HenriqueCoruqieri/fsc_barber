@@ -36,6 +36,7 @@ export const updatePanelBarbershopSettings = async (
         address: data.address,
         imageUrl: data.imageUrl,
         phones: data.phones,
+        slotIntervalMinutes: data.slotIntervalMinutes,
       },
       select: { id: true },
     })

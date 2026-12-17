@@ -13,6 +13,7 @@ export interface PanelBarbershopSettings {
   address: string
   imageUrl: string
   phones: string[]
+  slotIntervalMinutes: number
   openingDays: PanelBarbershopOpeningDay[]
 }
 

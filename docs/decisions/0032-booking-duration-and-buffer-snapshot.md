@@ -1,6 +1,6 @@
 # 0032 — Ocupação por duração e folga, grade configurável por barbearia
 
-- Status: aceita (etapas 1 e 2 implementadas; o campo do intervalo no painel e a duração no sheet do cliente entram nas etapas seguintes)
+- Status: aceita (etapas 1 a 3 implementadas; o campo do intervalo na aba Regras e a duração no sheet do cliente entram nas etapas seguintes)
 - Data: 2026-12-16
 
 ## Contexto
@@ -24,7 +24,7 @@ A duração do serviço (`BarbershopService.durationMinutes`, ADR 0021) não ocu
 - **`MAX_BOOKING_OCCUPANCY_MINUTES` (300)** precisa cobrir a maior duração de `PANEL_SERVICE_DURATION_OPTIONS` (240, `app/_lib/panel-service-schemas.ts`) mais o maior valor de `BOOKING_SLOT_INTERVAL_OPTIONS` (60), e **muda junto com essas listas**: se uma delas crescer sem o valor, a janela de conflito fica curta, sem erro. Com 300, a última reserva do dia (início às 18:00) termina às 23:00, então a leitura de um dia em `getBookings` não precisa do dia seguinte.
 - **Dashboard:** o "próximo horário livre" usa a grade da barbearia e `isBarberBusyAt`: um barbeiro está livre em `t` quando nenhuma ocupação dele contém `t` (`s <= t < s + dAt + bAt`).
 
-Previsto, **ainda não implementado**: campo "Intervalo entre horários" nas configurações do painel e a duração no resumo da reserva do cliente.
+**Persistência do intervalo (etapa 3, implementada):** `slotIntervalMinutes` entra em `PanelBarbershopSettings` e é gravado por `updatePanelBarbershopSettings` (só OWNER, `barbershopId` do vínculo, mesma transação), validado por zod contra `BOOKING_SLOT_INTERVAL_OPTIONS` (RN-PA-79). Previsto, **ainda não implementado**: o campo visível "Intervalo entre horários" na aba Regras (UI) e a duração no resumo da reserva do cliente.
 
 ## Alternativas consideradas
 

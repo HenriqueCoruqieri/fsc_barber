@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { BOOKING_SLOT_INTERVAL_OPTIONS } from "../_constants/booking"
 import { isAllowedImageUrl } from "./image-url"
 import {
   PANEL_BARBERSHOP_TIME_OPTIONS,
@@ -27,7 +28,10 @@ export const PANEL_BARBERSHOP_VALIDATION_MESSAGES = {
   TIME_INVALID: "Selecione um horário válido.",
   CLOSING_AFTER_OPENING: "O fechamento deve ser depois da abertura.",
   DAYS_INVALID: "Horários de funcionamento inválidos.",
+  SLOT_INTERVAL_INVALID: "Selecione um intervalo válido.",
 } as const
+
+const slotIntervalValues: string[] = BOOKING_SLOT_INTERVAL_OPTIONS.map(String)
 
 const messages = PANEL_BARBERSHOP_VALIDATION_MESSAGES
 
@@ -84,6 +88,12 @@ export const panelBarbershopSettingsSchema = z.object({
         seen.add(digits)
       })
     }),
+  slotIntervalMinutes: z
+    .string()
+    .refine(
+      (value) => slotIntervalValues.includes(value),
+      messages.SLOT_INTERVAL_INVALID,
+    ),
   openingDays: z
     .array(
       z.object({
@@ -130,6 +140,7 @@ export const toPanelBarbershopSettingsData = (
   phones: parsed.phones.map((phone) =>
     formatPanelPhone(normalizePanelPhoneDigits(phone.value)),
   ),
+  slotIntervalMinutes: Number(parsed.slotIntervalMinutes),
   openingDays: parsed.openingDays.map((day) => ({
     weekday: day.weekday,
     opensAt: day.open ? toMinutes(day.opensAt) : null,
