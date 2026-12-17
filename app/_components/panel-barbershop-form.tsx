@@ -4,17 +4,13 @@ import { useState } from "react"
 import { flushSync } from "react-dom"
 import { useForm, type FieldErrors, type FieldPath } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import {
-  CalendarOffIcon,
-  ClockIcon,
-  ExternalLinkIcon,
-  Loader2Icon,
-} from "lucide-react"
+import { CalendarOffIcon, ExternalLinkIcon, Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { updatePanelBarbershopSettings } from "../_actions/update-panel-barbershop-settings"
 import { PANEL_BARBERSHOP_MESSAGES } from "../_constants/panel"
 import PanelBarbershopDataFields from "./panel-barbershop-data-fields"
 import PanelBarbershopHoursFields from "./panel-barbershop-hours-fields"
+import PanelBarbershopRulesFields from "./panel-barbershop-rules-fields"
 import PanelBarbershopSoonCard from "./panel-barbershop-soon-card"
 import PanelTabsList from "./panel-tabs-list"
 import { Button } from "./ui/button"
@@ -99,6 +95,10 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
       }
     }
 
+    if (!target && errors.slotIntervalMinutes) {
+      target = { tab: "regras", field: "slotIntervalMinutes" }
+    }
+
     if (!target) return
     const { tab: targetTab, field } = target
     flushSync(() => setTab(targetTab))
@@ -164,17 +164,14 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
               />
             </fieldset>
           </TabsContent>
-          <TabsContent value="regras">
-            <PanelBarbershopSoonCard
-              title="Regras de agendamento"
-              description="Regras de agendamento chegam em breve."
-              icon={
-                <ClockIcon
-                  className="text-muted-foreground size-8"
-                  aria-hidden="true"
-                />
-              }
-            />
+          <TabsContent
+            value="regras"
+            forceMount
+            className="data-[state=inactive]:hidden"
+          >
+            <fieldset disabled={isBusy} className="m-0 min-w-0 border-0 p-0">
+              <PanelBarbershopRulesFields form={form} disabled={isBusy} />
+            </fieldset>
           </TabsContent>
           <TabsContent value="fechados">
             <PanelBarbershopSoonCard
