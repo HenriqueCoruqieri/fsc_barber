@@ -1,5 +1,9 @@
 import { DEFAULT_BOOKING_SLOT_INTERVAL_MINUTES } from "../_constants/booking"
-import { toMinutes } from "./booking-schedule"
+import {
+  getBarbershopNow,
+  getBookingTimeList,
+  toMinutes,
+} from "./booking-schedule"
 
 export interface BookingBarber {
   id: string
@@ -45,16 +49,38 @@ export const isBarberBusyAt = (
       slot.barberId === barberId && slot.start <= minute && minute < slot.end,
   )
 
+export const isBarberFreeAt = (
+  availability: DayAvailability,
+  barberId: string,
+  time: string,
+) => {
+  const start = toMinutes(time)
+  const end = start + availability.serviceDurationMinutes
+  return !availability.busy.some(
+    (slot) =>
+      slot.barberId === barberId && overlaps(start, end, slot.start, slot.end),
+  )
+}
+
 export const getFreeBarbersAt = (
   availability: DayAvailability,
   time: string,
-): BookingBarber[] => {
-  const start = toMinutes(time)
-  const end = start + availability.serviceDurationMinutes
-  const busyIds = new Set(
-    availability.busy
-      .filter((slot) => overlaps(start, end, slot.start, slot.end))
-      .map((slot) => slot.barberId),
+): BookingBarber[] =>
+  availability.barbers.filter((barber) =>
+    isBarberFreeAt(availability, barber.id, time),
   )
-  return availability.barbers.filter((barber) => !busyIds.has(barber.id))
+
+export const getBarberTimeList = (
+  availability: DayAvailability,
+  day: string,
+  barberId: string,
+) => {
+  const now = getBarbershopNow()
+  const isToday = day === now.day
+
+  return getBookingTimeList(availability.slotIntervalMinutes).filter(
+    (time) =>
+      !(isToday && time <= now.time) &&
+      isBarberFreeAt(availability, barberId, time),
+  )
 }

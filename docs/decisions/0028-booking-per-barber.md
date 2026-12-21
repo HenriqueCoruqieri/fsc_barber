@@ -1,6 +1,6 @@
 # 0028 — Reserva por barbeiro: único `(barberId, date)`, elegibilidade e ordem de locks
 
-- Status: aceita
+- Status: aceita (parcialmente substituída por 0034: ordem da UI e pré-seleção)
 - Data: 2026-12-12
 
 ## Contexto

@@ -34,13 +34,17 @@ import BookingBarberPicker from "./booking-barber-picker"
 import BookingSummary from "./booking-summary"
 import BookingTimeSlots from "./booking-time-slots"
 import useDayBookings from "../_hooks/use-day-bookings"
+import { cn } from "../_lib/utils"
 import { useRouter } from "next/navigation"
 import {
   barbershopDateTimeToDate,
   barbershopDayToLocalDate,
   getBarbershopNow,
 } from "../_lib/booking-schedule"
-import { getFreeBarbersAt } from "../_lib/booking-barbers"
+import {
+  getBarberTimeList,
+  type DayAvailability,
+} from "../_lib/booking-barbers"
 import {
   BOOKING_ERROR_CODES,
   BOOKING_MESSAGES,
@@ -63,15 +67,14 @@ interface ServiceItemProps {
   emailVerificationRequired: boolean
 }
 
-const RELOAD_BARBERS_CODES: BookingErrorCode[] = [
-  BOOKING_ERROR_CODES.SLOT_TAKEN,
-  BOOKING_ERROR_CODES.BARBER_UNAVAILABLE,
-]
-
 const RELOAD_TIMES_CODES: BookingErrorCode[] = [
+  BOOKING_ERROR_CODES.SLOT_TAKEN,
   BOOKING_ERROR_CODES.PAST_DATE,
   BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE,
 ]
+
+const formatAvailableTimes = (count: number) =>
+  count === 1 ? "1 horário disponível" : `${count} horários disponíveis`
 
 const ServiceItem = ({
   service,
@@ -93,7 +96,7 @@ const ServiceItem = ({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const {
     selectedDay,
-    timeList,
+    barbers,
     isLoadingTimes,
     loadError,
     statusMessage,
@@ -104,7 +107,7 @@ const ServiceItem = ({
     reloadTimes,
     clearStatusMessage,
     announce,
-    getFreeBarbers,
+    getTimesForBarber,
     noBarbers,
   } = useDayBookings({ serviceId: service.id })
   const bookingButtonRef = useRef<HTMLButtonElement>(null)
@@ -124,10 +127,12 @@ const ServiceItem = ({
     )
   }, [selectedDay, selectedTime])
 
-  const freeBarbers = selectedTime ? getFreeBarbers(selectedTime) : []
-  const selectedBarber = freeBarbers.find(
+  const selectedBarber = barbers.find(
     (barber) => barber.id === selectedBarberId,
   )
+  const barberTimes = selectedBarber ? getTimesForBarber(selectedBarber.id) : []
+  const allBarbersWithoutTimes =
+    barbers.length > 0 && barbers.every((barber) => !barber.hasTimes)
 
   const handleBookingClick = () => {
     if (sessionIsLoading) return
@@ -152,36 +157,101 @@ const ServiceItem = ({
     handleBookingSheetOpenChange()
   }
 
-  const handleDateSelect = (date: Date | undefined) => {
-    setSelectedTime(undefined)
-    setSelectedBarberId(undefined)
-    selectDay(date)
+  const getDayKey = (day: Date) => format(day, "yyyy-MM-dd")
+
+  const getDayLabel = (day: Date) =>
+    format(day, "d 'de' MMMM", { locale: ptBR })
+
+  const applyLoadedDay = (
+    loaded: DayAvailability | undefined,
+    day: Date,
+    previousBarber: { id: string; name: string } | undefined,
+  ) => {
+    if (!loaded || !isSelectedDay(day) || loaded.barbers.length === 0) return
+    const dayKey = getDayKey(day)
+    const withTimes = loaded.barbers.filter(
+      (barber) => getBarberTimeList(loaded, dayKey, barber.id).length > 0,
+    )
+    if (withTimes.length === 0) {
+      announce("Não há horários disponíveis para este dia.")
+      return
+    }
+    const kept = previousBarber
+      ? withTimes.find((barber) => barber.id === previousBarber.id)
+      : undefined
+    if (kept) {
+      const count = getBarberTimeList(loaded, dayKey, kept.id).length
+      setSelectedBarberId(kept.id)
+      announce(
+        `Dia atualizado. ${formatAvailableTimes(count)} com ${kept.name}.`,
+      )
+      return
+    }
+    const lost = previousBarber
+      ? `${previousBarber.name} não tem horários neste dia. `
+      : ""
+    if (withTimes.length === 1) {
+      const only = withTimes[0]
+      const count = getBarberTimeList(loaded, dayKey, only.id).length
+      setSelectedBarberId(only.id)
+      announce(
+        `${lost}${only.name} selecionado automaticamente. ${formatAvailableTimes(count)}.`,
+      )
+      return
+    }
+    announce(
+      `${lost}${withTimes.length} barbeiros com horários em ${getDayLabel(day)}. Escolha um barbeiro.`,
+    )
   }
 
-  const handleRetryLoadTimes = () => {
+  const handleDateSelect = async (date: Date | undefined) => {
+    const previousBarber = selectedBarber
+      ? { id: selectedBarber.id, name: selectedBarber.name }
+      : undefined
+    setSelectedTime(undefined)
+    setSelectedBarberId(undefined)
+    const loaded = await selectDay(date)
+    if (date) applyLoadedDay(loaded, date, previousBarber)
+  }
+
+  const handleRetryLoadTimes = async () => {
     if (!selectedDay) return
-    timeListRef.current?.focus()
-    retry()
+    const day = selectedDay
+    barberListRef.current?.focus()
+    const loaded = await retry()
+    applyLoadedDay(loaded, day, undefined)
   }
 
   const handleTimeSelect = (time: string) => {
     setSelectedTime(time)
-    const free = getFreeBarbers(time)
-    if (free.length === 1) {
-      setSelectedBarberId(free[0].id)
-      announce(`${free[0].name} selecionado automaticamente às ${time}.`)
-      return
-    }
-    setSelectedBarberId(undefined)
-    announce(`${free.length} barbeiros disponíveis às ${time}. Escolha um.`)
   }
 
   const handleBarberSelect = (barberId: string) => {
     if (barberId === selectedBarberId) return
-    const barber = freeBarbers.find((item) => item.id === barberId)
-    if (!barber) return
-    setSelectedBarberId(barberId)
-    announce(`${barber.name} selecionado às ${selectedTime}.`)
+    const barber = barbers.find((item) => item.id === barberId)
+    if (!barber || !barber.hasTimes) return
+    const times = getTimesForBarber(barber.id)
+    setSelectedBarberId(barber.id)
+    if (!selectedTime) {
+      announce(
+        `${barber.name} selecionado. ${formatAvailableTimes(times.length)}.`,
+      )
+      return
+    }
+    if (times.includes(selectedTime)) {
+      announce(
+        `${barber.name} selecionado. O horário ${selectedTime} continua livre.`,
+      )
+      return
+    }
+    setSelectedTime(undefined)
+    announce(
+      `O horário ${selectedTime} não está livre com ${barber.name}. Escolha outro.`,
+    )
+  }
+
+  const handleUnavailableBarber = (barber: { name: string }) => {
+    announce(`${barber.name} não tem horários neste dia.`)
   }
 
   const handleCreateBooking = async () => {
@@ -215,33 +285,53 @@ const ServiceItem = ({
           router.refresh()
           return
         }
-        if (RELOAD_BARBERS_CODES.includes(result.code)) {
+        if (result.code === BOOKING_ERROR_CODES.BARBER_UNAVAILABLE) {
           if (!isSelectedDay(daySnapshot)) return
-          const timeSnapshot = selectedTime
           setSelectedBarberId(undefined)
+          setSelectedTime(undefined)
           const loaded = await reloadTimes(daySnapshot)
           if (!isSelectedDay(daySnapshot)) return
-          const stillFree =
-            loaded && timeSnapshot ? getFreeBarbersAt(loaded, timeSnapshot) : []
-          if (stillFree.length > 0) {
-            announce(
-              stillFree.length === 1
-                ? `Barbeiros atualizados. 1 barbeiro disponível às ${timeSnapshot}.`
-                : `Barbeiros atualizados. ${stillFree.length} barbeiros disponíveis às ${timeSnapshot}.`,
-            )
-            barberListRef.current?.focus()
-            return
+          barberListRef.current?.focus()
+          if (loaded && loaded.barbers.length > 0) {
+            announce("Barbeiros atualizados. Escolha um barbeiro.")
           }
-          setSelectedTime(undefined)
-          timeListRef.current?.focus()
           return
         }
         if (!RELOAD_TIMES_CODES.includes(result.code)) return
         if (!isSelectedDay(daySnapshot)) return
+        const barberSnapshot = selectedBarber
         setSelectedTime(undefined)
+        const loaded = await reloadTimes(daySnapshot)
+        if (!isSelectedDay(daySnapshot)) return
+        if (!loaded || loaded.barbers.length === 0 || !barberSnapshot) {
+          setSelectedBarberId(undefined)
+          barberListRef.current?.focus()
+          return
+        }
+        const dayKey = getDayKey(daySnapshot)
+        const stillListed = loaded.barbers.some(
+          (barber) => barber.id === barberSnapshot.id,
+        )
+        const count = stillListed
+          ? getBarberTimeList(loaded, dayKey, barberSnapshot.id).length
+          : 0
+        if (count > 0) {
+          announce(
+            `Horários atualizados. ${formatAvailableTimes(count)} com ${barberSnapshot.name}.`,
+          )
+          timeListRef.current?.focus()
+          return
+        }
         setSelectedBarberId(undefined)
-        timeListRef.current?.focus()
-        void reloadTimes(daySnapshot)
+        const anyWithTimes = loaded.barbers.some(
+          (barber) => getBarberTimeList(loaded, dayKey, barber.id).length > 0,
+        )
+        announce(
+          anyWithTimes
+            ? `${barberSnapshot.name} ficou sem horários neste dia. Escolha outro barbeiro.`
+            : "Horários atualizados. Não há horários disponíveis para este dia.",
+        )
+        barberListRef.current?.focus()
         return
       }
       handleBookingSheetOpenChange()
@@ -312,7 +402,7 @@ const ServiceItem = ({
                       Fazer Reserva
                     </SheetTitle>
                     <SheetDescription className="sr-only">
-                      Escolha o dia e o horário do serviço.
+                      Escolha o dia, o barbeiro e o horário do serviço.
                     </SheetDescription>
                   </SheetHeader>
 
@@ -330,29 +420,48 @@ const ServiceItem = ({
                     </div>
 
                     {selectedDay && (
-                      <BookingTimeSlots
-                        ref={timeListRef}
-                        times={timeList}
-                        selectedTime={selectedTime}
+                      <BookingBarberPicker
+                        ref={barberListRef}
+                        barbers={barbers}
+                        selectedBarberId={selectedBarberId}
+                        dayLabel={getDayLabel(selectedDay)}
                         isLoading={isLoadingTimes}
                         hasError={loadError}
                         noBarbers={noBarbers}
-                        disabled={isSubmitting}
-                        onSelectTime={handleTimeSelect}
+                        disabled={isSubmitting || isLoadingTimes}
+                        onSelectBarber={handleBarberSelect}
+                        onUnavailableBarber={handleUnavailableBarber}
                         onRetry={handleRetryLoadTimes}
                       />
                     )}
 
-                    {selectedTime && !noBarbers && (
-                      <BookingBarberPicker
-                        ref={barberListRef}
-                        barbers={freeBarbers}
-                        selectedBarberId={selectedBarberId}
-                        time={selectedTime}
-                        disabled={isSubmitting}
-                        onSelectBarber={handleBarberSelect}
-                      />
-                    )}
+                    {selectedDay &&
+                      !loadError &&
+                      barbers.length > 0 &&
+                      (selectedBarber ? (
+                        <BookingTimeSlots
+                          ref={timeListRef}
+                          barberName={selectedBarber.name}
+                          times={barberTimes}
+                          selectedTime={selectedTime}
+                          isLoading={isLoadingTimes}
+                          disabled={isSubmitting || isLoadingTimes}
+                          onSelectTime={handleTimeSelect}
+                        />
+                      ) : (
+                        <p
+                          className={cn(
+                            "border-b border-solid px-2 py-3 text-xs",
+                            allBarbersWithoutTimes
+                              ? "text-foreground"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {allBarbersWithoutTimes
+                            ? "Não há horários disponíveis para este dia"
+                            : "Escolha um barbeiro para ver os horários."}
+                        </p>
+                      ))}
 
                     {selectedDate && selectedBarber && (
                       <div className="mt-6 p-5">

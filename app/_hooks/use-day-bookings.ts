@@ -1,35 +1,24 @@
 import { useMemo, useRef, useState } from "react"
 import { format, isSameDay } from "date-fns"
 import { getBookings } from "../_actions/get-bookings"
-import { getBarbershopNow, getBookingTimeList } from "../_lib/booking-schedule"
-import { getFreeBarbersAt, type DayAvailability } from "../_lib/booking-barbers"
+import {
+  getBarberTimeList,
+  type BookingBarber,
+  type DayAvailability,
+} from "../_lib/booking-barbers"
 
 interface UseDayBookingsOptions {
   serviceId: string
 }
 
-interface GetTimeListProps {
-  availability: DayAvailability
-  selectedDay: Date
+export interface DayBarber extends BookingBarber {
+  hasTimes: boolean
 }
 
 const NO_BARBERS_MESSAGE = "Nenhum barbeiro disponível nesta barbearia"
 
 const LOAD_TIMES_ERROR_MESSAGE =
   "Não foi possível carregar os horários. Tente novamente."
-
-const getTimeList = ({ availability, selectedDay }: GetTimeListProps) => {
-  const now = getBarbershopNow()
-  const isTodayInBarbershop = format(selectedDay, "yyyy-MM-dd") === now.day
-
-  return getBookingTimeList(availability.slotIntervalMinutes).filter((time) => {
-    if (isTodayInBarbershop && time <= now.time) {
-      return false
-    }
-
-    return getFreeBarbersAt(availability, time).length > 0
-  })
-}
 
 const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
   const [selectedDay, setSelectedDay] = useState<Date | undefined>(undefined)
@@ -75,16 +64,16 @@ const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
     setLoadError(false)
     if (!date) {
       setIsLoadingTimes(false)
-      return
+      return Promise.resolve(undefined)
     }
-    void loadDayBookingsWithLoading(date)
+    return loadDayBookingsWithLoading(date)
   }
 
   const retry = () => {
     const current = selectedDayRef.current
-    if (!current) return
+    if (!current) return Promise.resolve(undefined)
     setStatusMessage("")
-    void loadDayBookingsWithLoading(current)
+    return loadDayBookingsWithLoading(current)
   }
 
   const reset = () => {
@@ -102,39 +91,29 @@ const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
     return !!current && isSameDay(current, day)
   }
 
-  const reloadTimes = async (day: Date) => {
-    const loaded = await loadDayBookingsWithLoading(day)
-    if (!loaded) return loaded
-    if (loaded.barbers.length === 0) return loaded
-    const available = getTimeList({
-      availability: loaded,
-      selectedDay: day,
-    }).length
-    if (available === 0) {
-      setStatusMessage(
-        "Horários atualizados. Não há horários disponíveis para este dia.",
-      )
-      return loaded
-    }
-    setStatusMessage(
-      available === 1
-        ? "Horários atualizados. 1 horário disponível."
-        : `Horários atualizados. ${available} horários disponíveis.`,
-    )
-    return loaded
-  }
+  const reloadTimes = (day: Date) => loadDayBookingsWithLoading(day)
 
   const clearStatusMessage = () => setStatusMessage("")
 
   const announce = (message: string) => setStatusMessage(message)
 
-  const getFreeBarbers = (time: string) =>
-    availability ? getFreeBarbersAt(availability, time) : []
-
-  const timeList = useMemo(() => {
+  const barbers = useMemo<DayBarber[]>(() => {
     if (!selectedDay || !availability) return []
-    return getTimeList({ availability, selectedDay })
+    const day = format(selectedDay, "yyyy-MM-dd")
+    return availability.barbers.map((barber) => ({
+      ...barber,
+      hasTimes: getBarberTimeList(availability, day, barber.id).length > 0,
+    }))
   }, [availability, selectedDay])
+
+  const getTimesForBarber = (barberId: string) => {
+    if (!selectedDay || !availability) return []
+    return getBarberTimeList(
+      availability,
+      format(selectedDay, "yyyy-MM-dd"),
+      barberId,
+    )
+  }
 
   const noBarbers =
     !!selectedDay &&
@@ -145,7 +124,7 @@ const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
 
   return {
     selectedDay,
-    timeList,
+    barbers,
     isLoadingTimes,
     loadError,
     statusMessage,
@@ -156,7 +135,7 @@ const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
     reloadTimes,
     clearStatusMessage,
     announce,
-    getFreeBarbers,
+    getTimesForBarber,
     noBarbers,
   }
 }
