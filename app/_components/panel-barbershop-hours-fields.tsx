@@ -18,7 +18,8 @@ const PanelBarbershopHoursFields = ({
     <div className="bg-card rounded-xl border p-4">
       <h2 className="text-base font-semibold">Horário de funcionamento</h2>
       <p className="text-muted-foreground mt-0.5 text-[13px]">
-        Exibido no painel; em breve aplicado às reservas
+        Os clientes só reservam dentro deste horário. Dias fechados ficam
+        indisponíveis.
       </p>
       <ul>
         {days.map((day, index) => (

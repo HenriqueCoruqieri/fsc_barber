@@ -14,6 +14,7 @@ interface BookingBarberPickerProps {
   isLoading: boolean
   hasError: boolean
   noBarbers: boolean
+  closed: boolean
   disabled: boolean
   onSelectBarber: (barberId: string) => void
   onUnavailableBarber: (barber: DayBarber) => void
@@ -28,6 +29,7 @@ const BookingBarberPicker = ({
   isLoading,
   hasError,
   noBarbers,
+  closed,
   disabled,
   onSelectBarber,
   onUnavailableBarber,
@@ -36,7 +38,7 @@ const BookingBarberPicker = ({
 }: BookingBarberPickerProps) => {
   return (
     <div ref={scrollIntoViewOnMount}>
-      {!noBarbers && (
+      {!noBarbers && !closed && (
         <p className="text-muted-foreground mt-3 px-2 text-xs">
           Escolha o barbeiro
         </p>
@@ -63,6 +65,10 @@ const BookingBarberPicker = ({
           <p className="text-muted-foreground mb-3 flex items-center gap-2 text-xs">
             <Loader2Icon className="size-4 animate-spin" aria-hidden />
             Carregando barbeiros...
+          </p>
+        ) : closed ? (
+          <p className="text-foreground mb-3 text-xs">
+            Barbearia fechada neste dia
           </p>
         ) : noBarbers ? (
           <p className="mb-3 text-xs">

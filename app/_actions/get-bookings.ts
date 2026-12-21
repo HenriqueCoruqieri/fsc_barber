@@ -78,6 +78,7 @@ export const getBookings = async (
       serviceDurationMinutes: service.durationMinutes,
       opensAt: null,
       closesAt: null,
+      closed: true,
     }
   }
 
@@ -131,5 +132,6 @@ export const getBookings = async (
     serviceDurationMinutes: service.durationMinutes,
     opensAt,
     closesAt,
+    closed: false,
   }
 }

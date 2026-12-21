@@ -29,6 +29,7 @@ export interface DayAvailability {
   serviceDurationMinutes: number
   opensAt: number | null
   closesAt: number | null
+  closed: boolean
 }
 
 export const EMPTY_DAY_AVAILABILITY: DayAvailability = {
@@ -38,6 +39,7 @@ export const EMPTY_DAY_AVAILABILITY: DayAvailability = {
   serviceDurationMinutes: 0,
   opensAt: null,
   closesAt: null,
+  closed: false,
 }
 
 export const overlaps = (

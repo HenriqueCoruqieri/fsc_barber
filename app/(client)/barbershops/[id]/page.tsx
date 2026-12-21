@@ -2,6 +2,7 @@ import PhoneItem from "@/app/_components/phone-item"
 import ServiceItem from "@/app/_components/service-item"
 import MenuSheet from "@/app/_components/menu-sheet"
 import { Button } from "@/app/_components/ui/button"
+import { getBarbershopOpenWeekdays } from "@/app/_data/get-barbershop-open-weekdays"
 import { getEmailVerificationRequired } from "@/app/_data/get-email-verification-status"
 import { db } from "@/app/_lib/prisma"
 import { ChevronLeftIcon, MapPinIcon, StarIcon } from "lucide-react"
@@ -32,6 +33,7 @@ const BarbershopPage = async ({ params }: BarbershopPageProps) => {
   }
 
   const emailVerificationRequired = await getEmailVerificationRequired()
+  const openWeekdays = await getBarbershopOpenWeekdays(barbershop.id)
 
   return (
     <div>
@@ -85,6 +87,7 @@ const BarbershopPage = async ({ params }: BarbershopPageProps) => {
             <ServiceItem
               key={service.id}
               emailVerificationRequired={emailVerificationRequired}
+              openWeekdays={openWeekdays}
               barbershop={{ name: barbershop.name }}
               service={{
                 id: service.id,

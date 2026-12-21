@@ -65,6 +65,7 @@ interface ServiceItemProps {
   service: ServiceItemService
   barbershop: Pick<Barbershop, "name">
   emailVerificationRequired: boolean
+  openWeekdays: number[]
 }
 
 const RELOAD_TIMES_CODES: BookingErrorCode[] = [
@@ -73,6 +74,29 @@ const RELOAD_TIMES_CODES: BookingErrorCode[] = [
   BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE,
 ]
 
+const WEEKDAY_NAMES = [
+  "domingo",
+  "segunda",
+  "terça",
+  "quarta",
+  "quinta",
+  "sexta",
+  "sábado",
+]
+
+const formatClosedDaysHint = (closedWeekdays: number[]) => {
+  if (closedWeekdays.length === 0) return ""
+  if (closedWeekdays.length === WEEKDAY_NAMES.length) {
+    return "Esta barbearia está sem dias de funcionamento no momento."
+  }
+  const names = closedWeekdays.map((weekday) => WEEKDAY_NAMES[weekday])
+  const list =
+    names.length === 1
+      ? names[0]
+      : `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`
+  return `Dias fechados: ${list}.`
+}
+
 const formatAvailableTimes = (count: number) =>
   count === 1 ? "1 horário disponível" : `${count} horários disponíveis`
 
@@ -80,6 +104,7 @@ const ServiceItem = ({
   service,
   barbershop,
   emailVerificationRequired,
+  openWeekdays,
 }: ServiceItemProps) => {
   const router = useRouter()
   const { data, status } = useSession()
@@ -109,6 +134,7 @@ const ServiceItem = ({
     announce,
     getTimesForBarber,
     noBarbers,
+    closed,
   } = useDayBookings({ serviceId: service.id })
   const bookingButtonRef = useRef<HTMLButtonElement>(null)
   const returnFocusToBookingButton = (event: Event) => {
@@ -357,6 +383,11 @@ const ServiceItem = ({
   }
 
   const barbershopToday = barbershopDayToLocalDate(getBarbershopNow().day)
+  const closedWeekdays = WEEKDAY_NAMES.flatMap((_, weekday) =>
+    openWeekdays.includes(weekday) ? [] : [weekday],
+  )
+  const allWeekdaysClosed = closedWeekdays.length === WEEKDAY_NAMES.length
+  const closedDaysHint = formatClosedDaysHint(closedWeekdays)
 
   return (
     <>
@@ -421,8 +452,27 @@ const ServiceItem = ({
                         selected={selectedDay}
                         onSelect={handleDateSelect}
                         today={barbershopToday}
-                        disabled={{ before: barbershopToday }}
+                        disabled={
+                          closedWeekdays.length > 0
+                            ? [
+                                { before: barbershopToday },
+                                { dayOfWeek: closedWeekdays },
+                              ]
+                            : { before: barbershopToday }
+                        }
                       />
+                      {closedDaysHint && (
+                        <p
+                          className={cn(
+                            "px-2 pb-3 text-xs",
+                            allWeekdaysClosed
+                              ? "text-foreground"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {closedDaysHint}
+                        </p>
+                      )}
                     </div>
 
                     {selectedDay && (
@@ -434,6 +484,7 @@ const ServiceItem = ({
                         isLoading={isLoadingTimes}
                         hasError={loadError}
                         noBarbers={noBarbers}
+                        closed={closed}
                         disabled={isSubmitting || isLoadingTimes}
                         onSelectBarber={handleBarberSelect}
                         onUnavailableBarber={handleUnavailableBarber}

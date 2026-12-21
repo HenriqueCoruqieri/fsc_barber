@@ -1,6 +1,6 @@
 # 0035 — Grade de reserva pelo horário de funcionamento
 
-- Status: aceita (etapa 1, backend, implementada; calendário com dias fechados e estado "fechado" no sheet na etapa 2)
+- Status: aceita (implementada; etapas 1 e 2 concluídas)
 - Data: 2026-12-21
 
 ## Contexto
@@ -15,7 +15,7 @@ A grade de reserva era fixa, de 08:00 a 18:00 inclusive, igual para todas as bar
 - **`getBookings`** lê o horário do dia e devolve `opensAt`/`closesAt` em `DayAvailability`; em dia fechado devolve `barbers: []`, `busy: []` e `opensAt`/`closesAt` nulos (o cliente reconhece "fechado" por `opensAt === null`). `getBarberTimeList` monta a grade com esses valores.
 - **`createBooking`** lê, dentro da transação, o `BarbershopOpeningHour` do dia da data e valida com `isWithinBookingSchedule` (incluindo a duração do serviço); dia fechado ou horário fora da grade devolvem `OUTSIDE_SCHEDULE`. Sem lock no horário (como no intervalo, ADR 0032): se mudar durante a reserva, vale o valor lido. A ordem de locks não muda.
 - **Dashboard:** o "próximo horário livre" usa `getBookingTimeList` com o horário de hoje e `durationMinutes: 0`.
-- **Dias abertos para o calendário:** `getBarbershopOpenWeekdays(barbershopId)` (`app/_data/get-barbershop-open-weekdays.ts`) devolve os `weekday` abertos; o uso no calendário entra na etapa 2.
+- **Dias abertos para o calendário:** `getBarbershopOpenWeekdays(barbershopId)` (`app/_data/get-barbershop-open-weekdays.ts`) devolve os `weekday` abertos. A página pública (`app/(client)/barbershops/[id]/page.tsx`) o chama e passa `openWeekdays` ao `ServiceItem`, que desabilita no calendário os dias da semana fechados (`dayOfWeek`, junto com `before: hoje`) e mostra uma dica com os dias fechados; é horário de funcionamento (público), sem dado de barbeiro. Se o horário mudar com o sheet aberto, `getBookings` devolve `closed: true` e o sheet mostra "Barbearia fechada neste dia"; o `closed` é um campo explícito de `DayAvailability`, para não confundir dia fechado com sessão ausente ou serviço inexistente (`opensAt === null` também vale nesses casos).
 - **Mudar o horário vale só para reservas novas:** reservas futuras fora do novo horário continuam válidas e aparecem na Agenda. Não há aviso nem bloqueio ao salvar.
 - Sem migration; o término até o fechamento (`closesAt` <= 23:45) impede que uma reserva nova invada o dia seguinte, então `MAX_BOOKING_OCCUPANCY_MINUTES` (240) não muda.
 
@@ -23,11 +23,12 @@ A grade de reserva era fixa, de 08:00 a 18:00 inclusive, igual para todas as bar
 
 - Permitir terminar depois do fechamento: risco de virar a meia-noite e inconsistência com o painel.
 - Grade alinhada a múltiplos do intervalo: a abertura quebrada (ex.: 08:15) deixaria de ser o primeiro horário.
-- Dia fechado selecionável no calendário: descartado em favor de desabilitá-lo (etapa 2).
+- Dia fechado selecionável no calendário: descartado em favor de desabilitá-lo (implementado na etapa 2).
 - Bloquear o Salvar das Configurações com reservas futuras fora do horário: fora de escopo.
 
 ## Consequências
 
 - O 18:00 deixa de ser oferecido (fechamento exclusivo) e o último horário depende da duração do serviço.
 - O horário da barbearia deixa de ser só para exibição: vale para a reserva do cliente (RN-DI-01).
-- Até a etapa 2, um dia fechado ainda pode ser selecionado no calendário e aparece sem horários, com a mensagem de "nenhum barbeiro disponível".
+- **Resolvido na etapa 2:** o dia fechado deixou de ser selecionável no calendário e, se o horário mudar com o sheet aberto, o estado "Barbearia fechada neste dia" substitui a mensagem provisória de "nenhum barbeiro disponível".
+- O subtítulo da aba Horários das Configurações passou a dizer que os clientes só reservam dentro do horário e que dias fechados ficam indisponíveis.

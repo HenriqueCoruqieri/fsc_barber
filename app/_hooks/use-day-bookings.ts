@@ -11,6 +11,8 @@ interface UseDayBookingsOptions {
   serviceId: string
 }
 
+const CLOSED_DAY_MESSAGE = "Barbearia fechada neste dia."
+
 const NO_BARBERS_MESSAGE = "Nenhum barbeiro disponível nesta barbearia"
 
 const LOAD_TIMES_ERROR_MESSAGE =
@@ -38,7 +40,8 @@ const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
       if (requestId !== requestIdRef.current) return
       setAvailability(loaded)
       setLoadError(false)
-      if (loaded.barbers.length === 0) setStatusMessage(NO_BARBERS_MESSAGE)
+      if (loaded.closed) setStatusMessage(CLOSED_DAY_MESSAGE)
+      else if (loaded.barbers.length === 0) setStatusMessage(NO_BARBERS_MESSAGE)
       return loaded
     } catch {
       if (requestId === requestIdRef.current) {
@@ -116,7 +119,15 @@ const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
     !isLoadingTimes &&
     !loadError &&
     availability !== null &&
+    !availability.closed &&
     availability.barbers.length === 0
+
+  const closed =
+    !!selectedDay &&
+    !isLoadingTimes &&
+    !loadError &&
+    availability !== null &&
+    availability.closed
 
   return {
     selectedDay,
@@ -133,6 +144,7 @@ const useDayBookings = ({ serviceId }: UseDayBookingsOptions) => {
     announce,
     getTimesForBarber,
     noBarbers,
+    closed,
   }
 }
 
