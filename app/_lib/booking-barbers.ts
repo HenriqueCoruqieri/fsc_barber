@@ -27,6 +27,8 @@ export interface DayAvailability {
   busy: BusySlot[]
   slotIntervalMinutes: number
   serviceDurationMinutes: number
+  opensAt: number | null
+  closesAt: number | null
 }
 
 export const EMPTY_DAY_AVAILABILITY: DayAvailability = {
@@ -34,6 +36,8 @@ export const EMPTY_DAY_AVAILABILITY: DayAvailability = {
   busy: [],
   slotIntervalMinutes: DEFAULT_BOOKING_SLOT_INTERVAL_MINUTES,
   serviceDurationMinutes: 0,
+  opensAt: null,
+  closesAt: null,
 }
 
 export const overlaps = (
@@ -74,7 +78,12 @@ export const getBarberTimeList = (
   const now = getBarbershopNow()
   const isToday = day === now.day
 
-  return getBookingTimeList(availability.slotIntervalMinutes).filter(
+  return getBookingTimeList({
+    opensAt: availability.opensAt,
+    closesAt: availability.closesAt,
+    intervalMinutes: availability.slotIntervalMinutes,
+    durationMinutes: availability.serviceDurationMinutes,
+  }).filter(
     (time) =>
       !(isToday && time <= now.time) &&
       isBarberFreeAt(availability, barberId, time),

@@ -1,6 +1,6 @@
 # 0025 — Configurações da barbearia no painel: `requireOwner()`, formulário único e horário só para exibição
 
-- Status: aceita
+- Status: aceita (parcialmente substituída por 0035: o horário deixa de ser só para exibição)
 - Data: 2026-12-09
 
 ## Contexto

@@ -30,6 +30,4 @@
 - Limite de reservas por usuário.
 - Antecedência máxima para reservar.
 - Reagendamento.
-- Horário de funcionamento por barbearia (a grade é fixa, ver [`availability.md`](availability.md)).
-- Bloqueio de término depois do fechamento (qualquer início da grade até 18:00 é válido, RN-DI-01).
 - Notificações ao usuário ou à barbearia.

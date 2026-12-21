@@ -7,7 +7,11 @@ import { db } from "../_lib/prisma"
 import { authOptions } from "../_lib/auth"
 import { bookableBarberWhere } from "../_lib/bookable-barbers"
 import { overlaps } from "../_lib/booking-barbers"
-import { isWithinBookingSchedule } from "../_lib/booking-schedule"
+import {
+  getBarbershopDay,
+  getBarbershopWeekday,
+  isWithinBookingSchedule,
+} from "../_lib/booking-schedule"
 import {
   isServiceNotFoundError,
   isSlotTakenError,
@@ -84,7 +88,22 @@ export const createBooking = async (
         if (!service) return BOOKING_ERROR_CODES.SERVICE_NOT_FOUND
         if (!service.active) return BOOKING_ERROR_CODES.SERVICE_UNAVAILABLE
         const interval = service.barbershop.slotIntervalMinutes
-        if (!isWithinBookingSchedule(date, interval)) {
+        const openingHour = await tx.barbershopOpeningHour.findUnique({
+          where: {
+            barbershopId_weekday: {
+              barbershopId: service.barbershopId,
+              weekday: getBarbershopWeekday(getBarbershopDay(date)),
+            },
+          },
+          select: { opensAt: true, closesAt: true },
+        })
+        const withinSchedule = isWithinBookingSchedule(date, {
+          opensAt: openingHour?.opensAt ?? null,
+          closesAt: openingHour?.closesAt ?? null,
+          intervalMinutes: interval,
+          durationMinutes: service.durationMinutes,
+        })
+        if (!withinSchedule) {
           return BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE
         }
         await tx.$queryRaw`SELECT 1 FROM "BarbershopMember" WHERE "userId" = ${barberId} AND "barbershopId" = ${service.barbershopId} FOR UPDATE`

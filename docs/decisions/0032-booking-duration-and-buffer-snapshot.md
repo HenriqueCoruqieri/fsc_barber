@@ -1,6 +1,6 @@
 # 0032 — Ocupação por duração e folga, grade configurável por barbearia
 
-- Status: aceita (parcialmente substituída por 0033, que remove a folga e `bufferAtBooking`)
+- Status: aceita (parcialmente substituída por 0033, que remove a folga e `bufferAtBooking`, e por 0035, que não aceita mais término depois do fechamento)
 - Data: 2026-12-16
 
 ## Contexto

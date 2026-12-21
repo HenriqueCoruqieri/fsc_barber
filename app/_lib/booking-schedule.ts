@@ -1,8 +1,4 @@
-import {
-  BARBERSHOP_TIMEZONE,
-  BOOKING_CLOSING_TIME,
-  BOOKING_OPENING_TIME,
-} from "../_constants/booking"
+import { BARBERSHOP_TIMEZONE } from "../_constants/booking"
 
 export const toMinutes = (time: string) => {
   const [hours, minutes] = time.split(":").map(Number)
@@ -15,11 +11,26 @@ export const formatTime = (totalMinutes: number) => {
   return `${hours}:${minutes}`
 }
 
-export const getBookingTimeList = (intervalMinutes: number): string[] => {
-  const opening = toMinutes(BOOKING_OPENING_TIME)
-  const closing = toMinutes(BOOKING_CLOSING_TIME)
+export interface BookingGridOptions {
+  opensAt: number | null
+  closesAt: number | null
+  intervalMinutes: number
+  durationMinutes: number
+}
+
+export const getBookingTimeList = ({
+  opensAt,
+  closesAt,
+  intervalMinutes,
+  durationMinutes,
+}: BookingGridOptions): string[] => {
+  if (opensAt === null || closesAt === null) return []
   const times: string[] = []
-  for (let current = opening; current <= closing; current += intervalMinutes) {
+  for (
+    let current = opensAt;
+    current < closesAt && current + durationMinutes <= closesAt;
+    current += intervalMinutes
+  ) {
     times.push(formatTime(current))
   }
   return times
@@ -177,8 +188,9 @@ export const getBarbershopNow = (now: Date = new Date()) => ({
 
 export const isWithinBookingSchedule = (
   date: Date,
-  intervalMinutes: number,
+  { opensAt, closesAt, intervalMinutes, durationMinutes }: BookingGridOptions,
 ): boolean => {
+  if (opensAt === null || closesAt === null) return false
   if (Number.isNaN(date.getTime())) return false
   if (date.getUTCSeconds() !== 0 || date.getUTCMilliseconds() !== 0) {
     return false
@@ -190,12 +202,11 @@ export const isWithinBookingSchedule = (
   if (Number.isNaN(hours) || Number.isNaN(minutes)) return false
 
   const total = hours * 60 + minutes
-  const opening = toMinutes(BOOKING_OPENING_TIME)
-  const closing = toMinutes(BOOKING_CLOSING_TIME)
 
   return (
-    total >= opening &&
-    total <= closing &&
-    (total - opening) % intervalMinutes === 0
+    total >= opensAt &&
+    total < closesAt &&
+    total + durationMinutes <= closesAt &&
+    (total - opensAt) % intervalMinutes === 0
   )
 }

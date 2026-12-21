@@ -153,13 +153,14 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
   }
   const nextFreeTime =
     isOpen && closesAt !== null && !noBarbers
-      ? (getBookingTimeList(
-          barbershop?.slotIntervalMinutes ??
+      ? (getBookingTimeList({
+          opensAt,
+          closesAt,
+          intervalMinutes:
+            barbershop?.slotIntervalMinutes ??
             DEFAULT_BOOKING_SLOT_INTERVAL_MINUTES,
-        ).find(
-          (time) =>
-            time > nowTime && toMinutes(time) < closesAt && hasFreeBarber(time),
-        ) ?? null)
+          durationMinutes: 0,
+        }).find((time) => time > nowTime && hasFreeBarber(time)) ?? null)
       : null
 
   const upcoming = todayBookings.flatMap((booking) => {

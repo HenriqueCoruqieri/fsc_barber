@@ -11,6 +11,7 @@ import {
 import {
   getBarbershopDayRange,
   getBarbershopTime,
+  getBarbershopWeekday,
   isValidBarbershopDay,
   toMinutes,
 } from "../_lib/booking-schedule"
@@ -55,6 +56,29 @@ export const getBookings = async (
   })
   if (!service) {
     return EMPTY_DAY_AVAILABILITY
+  }
+
+  const openingHour = await db.barbershopOpeningHour.findUnique({
+    where: {
+      barbershopId_weekday: {
+        barbershopId: service.barbershopId,
+        weekday: getBarbershopWeekday(day),
+      },
+    },
+    select: { opensAt: true, closesAt: true },
+  })
+  const opensAt = openingHour?.opensAt ?? null
+  const closesAt = openingHour?.closesAt ?? null
+  const slotIntervalMinutes = service.barbershop.slotIntervalMinutes
+  if (opensAt === null || closesAt === null) {
+    return {
+      barbers: [],
+      busy: [],
+      slotIntervalMinutes,
+      serviceDurationMinutes: service.durationMinutes,
+      opensAt: null,
+      closesAt: null,
+    }
   }
 
   const [members, bookings] = await Promise.all([
@@ -103,7 +127,9 @@ export const getBookings = async (
   return {
     barbers,
     busy,
-    slotIntervalMinutes: service.barbershop.slotIntervalMinutes,
+    slotIntervalMinutes,
     serviceDurationMinutes: service.durationMinutes,
+    opensAt,
+    closesAt,
   }
 }

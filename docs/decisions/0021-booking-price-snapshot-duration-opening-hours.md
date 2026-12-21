@@ -1,6 +1,6 @@
 # 0021 — Preço na reserva, duração do serviço e horário de funcionamento
 
-- Status: aceita
+- Status: aceita (parcialmente substituída por 0035: a grade de reserva passa a usar `BarbershopOpeningHour`)
 - Data: 2026-12-09
 
 ## Contexto
