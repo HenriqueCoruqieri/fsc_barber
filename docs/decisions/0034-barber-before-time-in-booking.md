@@ -26,6 +26,6 @@ No [ADR 0028](0028-booking-per-barber.md) o sheet de reserva seguia dia → hor�
 ## Consequências
 
 - Substitui parcialmente o 0028 na ordem da UI e na pré-seleção; o resto (único `(barberId, date)`, elegibilidade, locks) segue valendo.
-- `getFreeBarbersAt` (agora implementado com `isBarberFreeAt`) ficou **sem uso** no código e permanece no arquivo; remover é uma sugestão pendente do reviewer.
-- O tipo `DayBarber` ainda é declarado em `app/_hooks/use-day-bookings.ts` (mover para `booking-barbers.ts` é outra sugestão pendente).
-- Caso raro conhecido: numa troca rápida de dia antes do carregamento terminar, o barbeiro "anterior" usado para mantê-lo vem da renderização atual e pode se perder.
+- `getFreeBarbersAt` (agora implementado com `isBarberFreeAt`) ficou **sem uso** no código e permanece no arquivo; remover era uma sugestão pendente do reviewer. **Resolvido:** o helper foi removido de `booking-barbers.ts`.
+- O tipo `DayBarber` era declarado em `app/_hooks/use-day-bookings.ts`. **Resolvido:** `DayBarber` agora fica em `app/_lib/booking-barbers.ts`, ao lado de `BookingBarber`.
+- Caso raro conhecido: numa troca rápida de dia antes do carregamento terminar, o barbeiro "anterior" usado para mantê-lo vem da renderização atual e pode se perder. **Resolvido:** `ServiceItem` guarda o barbeiro em `pendingBarberRef` durante a troca de dia, então ele é restaurado e anunciado mesmo com duas trocas rápidas (sem `useEffect`).

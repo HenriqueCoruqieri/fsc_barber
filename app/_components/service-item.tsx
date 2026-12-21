@@ -118,6 +118,9 @@ const ServiceItem = ({
   const timeListRef = useRef<HTMLDivElement>(null)
   const barberListRef = useRef<HTMLDivElement>(null)
   const isSubmittingRef = useRef(false)
+  const pendingBarberRef = useRef<{ id: string; name: string } | undefined>(
+    undefined,
+  )
 
   const selectedDate = useMemo(() => {
     if (!selectedDay || !selectedTime) return
@@ -149,6 +152,7 @@ const ServiceItem = ({
     reset()
     setSelectedTime(undefined)
     setSelectedBarberId(undefined)
+    pendingBarberRef.current = undefined
     setBookingSheetIsOpen(false)
   }
 
@@ -162,12 +166,11 @@ const ServiceItem = ({
   const getDayLabel = (day: Date) =>
     format(day, "d 'de' MMMM", { locale: ptBR })
 
-  const applyLoadedDay = (
-    loaded: DayAvailability | undefined,
-    day: Date,
-    previousBarber: { id: string; name: string } | undefined,
-  ) => {
-    if (!loaded || !isSelectedDay(day) || loaded.barbers.length === 0) return
+  const applyLoadedDay = (loaded: DayAvailability | undefined, day: Date) => {
+    if (!loaded || !isSelectedDay(day)) return
+    const previousBarber = pendingBarberRef.current
+    pendingBarberRef.current = undefined
+    if (loaded.barbers.length === 0) return
     const dayKey = getDayKey(day)
     const withTimes = loaded.barbers.filter(
       (barber) => getBarberTimeList(loaded, dayKey, barber.id).length > 0,
@@ -205,13 +208,15 @@ const ServiceItem = ({
   }
 
   const handleDateSelect = async (date: Date | undefined) => {
-    const previousBarber = selectedBarber
+    pendingBarberRef.current = selectedBarber
       ? { id: selectedBarber.id, name: selectedBarber.name }
-      : undefined
+      : date
+        ? pendingBarberRef.current
+        : undefined
     setSelectedTime(undefined)
     setSelectedBarberId(undefined)
     const loaded = await selectDay(date)
-    if (date) applyLoadedDay(loaded, date, previousBarber)
+    if (date) applyLoadedDay(loaded, date)
   }
 
   const handleRetryLoadTimes = async () => {
@@ -219,7 +224,7 @@ const ServiceItem = ({
     const day = selectedDay
     barberListRef.current?.focus()
     const loaded = await retry()
-    applyLoadedDay(loaded, day, undefined)
+    applyLoadedDay(loaded, day)
   }
 
   const handleTimeSelect = (time: string) => {
@@ -231,6 +236,7 @@ const ServiceItem = ({
     const barber = barbers.find((item) => item.id === barberId)
     if (!barber || !barber.hasTimes) return
     const times = getTimesForBarber(barber.id)
+    pendingBarberRef.current = undefined
     setSelectedBarberId(barber.id)
     if (!selectedTime) {
       announce(

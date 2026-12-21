@@ -28,3 +28,7 @@ O [ADR 0032](0032-booking-duration-and-buffer-snapshot.md) fez cada reserva ocup
 - O "próximo horário livre" do Dashboard pode ficar mais cedo (o término exato fica livre).
 - Permanecem do 0032: snapshot `durationAtBooking`, `slotIntervalMinutes` por barbearia, conflito por sobreposição e `FOR UPDATE` no vínculo.
 - O texto de ajuda da aba Regras (`getIntervalHelp`) deixou de mencionar folga (etapa 2 do plano, concluída): diz que cada atendimento ocupa o barbeiro só pela duração do serviço.
+
+## Nota de resolução (2026-12-21)
+
+A fonte única citada acima passou a ser `overlaps`, `isBarberFreeAt`, `getBarberTimeList` e `isBarberBusyAt` ([ADR 0034](0034-barber-before-time-in-booking.md)): `getFreeBarbersAt` foi removido por falta de uso (refactor `refactor-barber-first-suggestions`). O texto da decisão acima é mantido como registro histórico.

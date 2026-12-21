@@ -12,6 +12,10 @@ export interface BookingBarber {
   initials: string
 }
 
+export interface DayBarber extends BookingBarber {
+  hasTimes: boolean
+}
+
 export interface BusySlot {
   barberId: string
   start: number
@@ -61,14 +65,6 @@ export const isBarberFreeAt = (
       slot.barberId === barberId && overlaps(start, end, slot.start, slot.end),
   )
 }
-
-export const getFreeBarbersAt = (
-  availability: DayAvailability,
-  time: string,
-): BookingBarber[] =>
-  availability.barbers.filter((barber) =>
-    isBarberFreeAt(availability, barber.id, time),
-  )
 
 export const getBarberTimeList = (
   availability: DayAvailability,

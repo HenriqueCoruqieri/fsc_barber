@@ -3,16 +3,12 @@ import { format, isSameDay } from "date-fns"
 import { getBookings } from "../_actions/get-bookings"
 import {
   getBarberTimeList,
-  type BookingBarber,
+  type DayBarber,
   type DayAvailability,
 } from "../_lib/booking-barbers"
 
 interface UseDayBookingsOptions {
   serviceId: string
-}
-
-export interface DayBarber extends BookingBarber {
-  hasTimes: boolean
 }
 
 const NO_BARBERS_MESSAGE = "Nenhum barbeiro disponível nesta barbearia"

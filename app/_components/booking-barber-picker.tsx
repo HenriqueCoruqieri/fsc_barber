@@ -3,7 +3,7 @@ import { CheckIcon, Loader2Icon } from "lucide-react"
 import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from "./ui/avatar"
 import { Button } from "./ui/button"
 import { cn } from "../_lib/utils"
-import type { DayBarber } from "../_hooks/use-day-bookings"
+import type { DayBarber } from "../_lib/booking-barbers"
 import { scrollInlineIntoViewOnMount } from "../_lib/scroll-inline-into-view-on-mount"
 import { scrollIntoViewOnMount } from "../_lib/scroll-into-view-on-mount"
 
