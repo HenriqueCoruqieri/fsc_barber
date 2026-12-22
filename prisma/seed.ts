@@ -135,6 +135,7 @@ async function seedDatabase() {
     let createdBarbers = 0;
     let linkedBarbers = 0;
     let filledBookings = 0;
+    let unassignedBookings = 0;
     let skippedBarbers = 0;
 
     for (let i = 0; i < 10; i++) {
@@ -239,14 +240,42 @@ async function seedDatabase() {
 
       if (barberIds.length === 0) continue;
 
+      const assignedBookings = await prisma.booking.findMany({
+        where: { barberId: { in: barberIds } },
+        select: { barberId: true, date: true, durationAtBooking: true },
+      });
+      const occupancyByBarber = new Map<string, [number, number][]>();
+      for (const booking of assignedBookings) {
+        if (!booking.barberId) continue;
+        const start = booking.date.getTime();
+        const slots = occupancyByBarber.get(booking.barberId) ?? [];
+        slots.push([start, start + booking.durationAtBooking * 60000]);
+        occupancyByBarber.set(booking.barberId, slots);
+      }
       const pendingBookings = await prisma.booking.findMany({
         where: { barbershopId: barbershop.id, barberId: null },
-        select: { id: true },
+        orderBy: { date: "asc" },
+        select: { id: true, date: true, durationAtBooking: true },
       });
       const idsByBarber = new Map<string, string[]>();
       for (const booking of pendingBookings) {
+        const start = booking.date.getTime();
+        const end = start + booking.durationAtBooking * 60000;
+        const freeBarberIds = barberIds.filter(
+          (candidate) =>
+            !(occupancyByBarber.get(candidate) ?? []).some(
+              ([busyStart, busyEnd]) => start < busyEnd && busyStart < end,
+            ),
+        );
+        if (freeBarberIds.length === 0) {
+          unassignedBookings++;
+          continue;
+        }
         const barberId =
-          barberIds[Math.floor(Math.random() * barberIds.length)];
+          freeBarberIds[Math.floor(Math.random() * freeBarberIds.length)];
+        const slots = occupancyByBarber.get(barberId) ?? [];
+        slots.push([start, end]);
+        occupancyByBarber.set(barberId, slots);
         const ids = idsByBarber.get(barberId) ?? [];
         ids.push(booking.id);
         idsByBarber.set(barberId, ids);
@@ -261,7 +290,7 @@ async function seedDatabase() {
     }
 
     console.log(
-      `Seed concluído: ${createdBarbershops} barbearias criadas, ${createdBarbers} barbeiros criados, ${linkedBarbers} vínculos criados, ${filledBookings} reservas preenchidas, ${skippedBarbers} barbeiros ignorados.`,
+      `Seed concluído: ${createdBarbershops} barbearias criadas, ${createdBarbers} barbeiros criados, ${linkedBarbers} vínculos criados, ${filledBookings} reservas preenchidas, ${unassignedBookings} reservas sem barbeiro livre, ${skippedBarbers} barbeiros ignorados.`,
     );
   } catch (error) {
     const reason =

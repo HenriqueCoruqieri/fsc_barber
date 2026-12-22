@@ -17,7 +17,7 @@ A grade de reserva era fixa, de 08:00 a 18:00 inclusive, igual para todas as bar
 - **Dashboard:** o "próximo horário livre" usa `getBookingTimeList` com o horário de hoje e `durationMinutes: 0`.
 - **Dias abertos para o calendário:** `getBarbershopOpenWeekdays(barbershopId)` (`app/_data/get-barbershop-open-weekdays.ts`) devolve os `weekday` abertos. A página pública (`app/(client)/barbershops/[id]/page.tsx`) o chama e passa `openWeekdays` ao `ServiceItem`, que desabilita no calendário os dias da semana fechados (`dayOfWeek`, junto com `before: hoje`) e mostra uma dica com os dias fechados; é horário de funcionamento (público), sem dado de barbeiro. Se o horário mudar com o sheet aberto, `getBookings` devolve `closed: true` e o sheet mostra "Barbearia fechada neste dia"; o `closed` é um campo explícito de `DayAvailability`, para não confundir dia fechado com sessão ausente ou serviço inexistente (`opensAt === null` também vale nesses casos).
 - **Mudar o horário vale só para reservas novas:** reservas futuras fora do novo horário continuam válidas e aparecem na Agenda. Não há aviso nem bloqueio ao salvar.
-- Sem migration; o término até o fechamento (`closesAt` <= 23:45) impede que uma reserva nova invada o dia seguinte, então `MAX_BOOKING_OCCUPANCY_MINUTES` (240) não muda.
+- Sem migration; o término até o fechamento (`closesAt` <= 23:45) impede que uma reserva nova invada o dia seguinte, então `MAX_BOOKING_OCCUPANCY_MINUTES` (240) não muda. Hoje o valor é derivado de `SERVICE_DURATION_OPTIONS_MINUTES` (`app/_constants/booking.ts`).
 
 ## Alternativas consideradas
 

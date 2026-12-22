@@ -31,7 +31,7 @@ A duração do serviço (`BarbershopService.durationMinutes`, ADR 0021) não ocu
 - Ler a duração e o intervalo atuais para todas as reservas: mais simples, mas retroativo (editar o serviço ou o intervalo mudaria reservas já marcadas e poderia criar sobreposições).
 - Folga com valor próprio, diferente do intervalo: fora de escopo.
 - Exclusion constraint (`btree_gist`/`tstzrange`) para o conflito: exigiria SQL manual que o Prisma 6 não representa e falharia pela sobreposição passada já existente.
-- Derivar `MAX_BOOKING_OCCUPANCY_MINUTES` das duas listas: sugerido na revisão; por ora o valor é fixo e a dependência fica registrada aqui e na constante.
+- Derivar `MAX_BOOKING_OCCUPANCY_MINUTES` das duas listas: sugerido na revisão; por ora o valor é fixo e a dependência fica registrada aqui e na constante. **Resolvido:** hoje o `MAX_BOOKING_OCCUPANCY_MINUTES` (240) é derivado de `SERVICE_DURATION_OPTIONS_MINUTES` em `app/_constants/booking.ts`.
 
 ## Consequências
 

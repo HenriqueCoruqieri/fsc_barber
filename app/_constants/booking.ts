@@ -1,4 +1,10 @@
-export const MAX_BOOKING_OCCUPANCY_MINUTES = 240
+export const SERVICE_DURATION_OPTIONS_MINUTES = Array.from(
+  { length: 16 },
+  (_, index) => (index + 1) * 15,
+)
+export const MAX_BOOKING_OCCUPANCY_MINUTES = Math.max(
+  ...SERVICE_DURATION_OPTIONS_MINUTES,
+)
 export const DEFAULT_BOOKING_SLOT_INTERVAL_MINUTES = 10
 export const BOOKING_SLOT_INTERVAL_OPTIONS = [10, 15, 20, 30, 60] as const
 export const BARBERSHOP_TIMEZONE = "America/Sao_Paulo"

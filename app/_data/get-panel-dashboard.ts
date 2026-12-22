@@ -24,10 +24,7 @@ import {
   getPanelInitials,
   type PanelDashboard,
 } from "../_lib/panel-dashboard"
-import {
-  DEFAULT_BOOKING_SLOT_INTERVAL_MINUTES,
-  NO_BARBER_LABEL,
-} from "../_constants/booking"
+import { NO_BARBER_LABEL } from "../_constants/booking"
 import { isBarberBusyAt } from "../_lib/booking-barbers"
 import capitalize from "../_lib/capitalize"
 import { bookableBarberWhere } from "../_lib/bookable-barbers"
@@ -114,7 +111,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       where: bookableBarberWhere(barbershopId),
       select: { userId: true },
     }),
-    db.barbershop.findUnique({
+    db.barbershop.findUniqueOrThrow({
       where: { id: barbershopId },
       select: { slotIntervalMinutes: true },
     }),
@@ -156,9 +153,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       ? (getBookingTimeList({
           opensAt,
           closesAt,
-          intervalMinutes:
-            barbershop?.slotIntervalMinutes ??
-            DEFAULT_BOOKING_SLOT_INTERVAL_MINUTES,
+          intervalMinutes: barbershop.slotIntervalMinutes,
           durationMinutes: 0,
         }).find((time) => time > nowTime && hasFreeBarber(time)) ?? null)
       : null
