@@ -15,7 +15,7 @@ import {
   isValidBarbershopDay,
   toMinutes,
 } from "../_lib/booking-schedule"
-import { getPanelInitials } from "../_lib/panel-dashboard"
+import getInitials from "../_helpers/get-initials"
 import { db } from "../_lib/prisma"
 
 const getBookingsSchema = z.object({
@@ -108,7 +108,7 @@ export const getBookings = async (
         id: user.id,
         name,
         image: user.image,
-        initials: getPanelInitials(name),
+        initials: getInitials(name),
       }
     })
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))

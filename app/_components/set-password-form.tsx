@@ -32,7 +32,7 @@ import PasswordInput from "./password-input"
 import SignInDialog from "./sign-in-dialog"
 import { setInitialPassword } from "../_actions/set-initial-password"
 import { AUTH_MESSAGES } from "../_constants/auth"
-import { focusOnMount } from "../_lib/focus-on-mount"
+import { focusOnMount } from "../_helpers/focus-on-mount"
 import {
   setInitialPasswordSchema,
   type SetInitialPasswordInput,

@@ -1,6 +1,6 @@
 "use client"
 
-import { scrollIntoViewOnMount } from "../_lib/scroll-into-view-on-mount"
+import { scrollIntoViewOnMount } from "../_helpers/scroll-into-view-on-mount"
 
 interface PanelAgendaNowLineProps {
   time: string

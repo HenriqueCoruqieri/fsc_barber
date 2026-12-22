@@ -3,7 +3,7 @@ import type { PanelAccess } from "./get-panel-access"
 import { getSession } from "./get-session"
 import { db } from "../_lib/prisma"
 import { PANEL_ROLE_LABELS } from "../_constants/panel"
-import { getPanelInitials } from "../_lib/panel-dashboard"
+import getInitials from "../_helpers/get-initials"
 
 export interface PanelShell {
   userName: string
@@ -38,11 +38,11 @@ export const getPanelShell = async (
   return {
     userName: displayName,
     userEmail: name ? email : null,
-    userInitials: getPanelInitials(displayName),
+    userInitials: getInitials(displayName),
     role: access.role,
     roleLabel: PANEL_ROLE_LABELS[access.role],
     barbershopName: access.barbershopName,
-    barbershopInitials: getPanelInitials(access.barbershopName),
+    barbershopInitials: getInitials(access.barbershopName),
     barberCount,
   }
 }

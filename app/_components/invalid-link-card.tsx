@@ -2,7 +2,7 @@
 
 import { TriangleAlertIcon } from "lucide-react"
 import { Card, CardContent } from "./ui/card"
-import { focusOnMount } from "../_lib/focus-on-mount"
+import { focusOnMount } from "../_helpers/focus-on-mount"
 import { AUTH_MESSAGES } from "../_constants/auth"
 
 interface InvalidLinkCardProps {

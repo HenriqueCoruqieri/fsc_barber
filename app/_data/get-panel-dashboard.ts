@@ -21,12 +21,12 @@ import {
 import {
   PANEL_WEEK_DAYS,
   getPanelBookingStatus,
-  getPanelInitials,
   type PanelDashboard,
 } from "../_lib/panel-dashboard"
 import { NO_BARBER_LABEL } from "../_constants/booking"
 import { isBarberBusyAt } from "../_lib/booking-barbers"
-import capitalize from "../_lib/capitalize"
+import getInitials from "../_helpers/get-initials"
+import capitalize from "../_helpers/capitalize"
 import { bookableBarberWhere } from "../_lib/bookable-barbers"
 import { db } from "../_lib/prisma"
 
@@ -172,7 +172,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
         time: getBarbershopTime(booking.date),
         serviceName: booking.service.name,
         clientName,
-        clientInitials: getPanelInitials(clientName),
+        clientInitials: getInitials(clientName),
         barberName: booking.barber?.name?.trim() || NO_BARBER_LABEL,
         status,
         price: Number(booking.priceAtBooking),

@@ -1,7 +1,7 @@
 import { cache } from "react"
 import { requirePanelMember } from "./get-panel-access"
 import { getBarbershopDay } from "../_lib/booking-schedule"
-import formatDuration from "../_lib/format-duration"
+import formatDuration from "../_helpers/format-duration"
 import { formatPanelPrice } from "../_lib/panel-dashboard"
 import {
   buildPanelServicesSummary,

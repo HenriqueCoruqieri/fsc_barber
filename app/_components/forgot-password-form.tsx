@@ -27,7 +27,7 @@ import {
   type ForgotPasswordInput,
 } from "../_lib/auth-schemas"
 import { requestPasswordReset } from "../_actions/request-password-reset"
-import { focusOnMount } from "../_lib/focus-on-mount"
+import { focusOnMount } from "../_helpers/focus-on-mount"
 import { AUTH_MESSAGES } from "../_constants/auth"
 
 const ForgotPasswordForm = () => {

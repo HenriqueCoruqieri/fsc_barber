@@ -2,7 +2,7 @@ import { cache } from "react"
 import { db } from "../_lib/prisma"
 import { AUTH_TOKEN_TYPES } from "../_constants/auth"
 import { PANEL_ROLE_LABELS } from "../_constants/panel"
-import { getPanelInitials } from "../_lib/panel-dashboard"
+import getInitials from "../_helpers/get-initials"
 import {
   PANEL_TEAM_PENDING_LIMIT,
   comparePanelTeamMembers,
@@ -96,7 +96,7 @@ export const getPanelTeam = cache(async (): Promise<PanelTeam> => {
       return {
         id: row.id,
         name: displayName,
-        initials: getPanelInitials(displayName),
+        initials: getInitials(displayName),
         phoneLabel: row.phone ?? "Sem telefone",
         phoneInput: row.phone ?? "",
         role: row.role,

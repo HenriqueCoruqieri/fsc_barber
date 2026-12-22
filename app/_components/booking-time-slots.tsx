@@ -1,7 +1,7 @@
 import type { Ref } from "react"
 import { Button } from "./ui/button"
-import { scrollInlineIntoViewOnMount } from "../_lib/scroll-inline-into-view-on-mount"
-import { scrollIntoViewOnMount } from "../_lib/scroll-into-view-on-mount"
+import { scrollInlineIntoViewOnMount } from "../_helpers/scroll-inline-into-view-on-mount"
+import { scrollIntoViewOnMount } from "../_helpers/scroll-into-view-on-mount"
 
 interface BookingTimeSlotsProps {
   barberName: string

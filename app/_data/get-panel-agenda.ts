@@ -15,14 +15,11 @@ import {
   toMinutes,
 } from "../_lib/booking-schedule"
 import { NO_BARBER_LABEL } from "../_constants/booking"
-import capitalize from "../_lib/capitalize"
-import formatDuration from "../_lib/format-duration"
+import getInitials from "../_helpers/get-initials"
+import capitalize from "../_helpers/capitalize"
+import formatDuration from "../_helpers/format-duration"
 import type { PanelAgenda, PanelAgendaBooking } from "../_lib/panel-agenda"
-import {
-  PANEL_WEEK_DAYS,
-  getPanelBookingStatus,
-  getPanelInitials,
-} from "../_lib/panel-dashboard"
+import { PANEL_WEEK_DAYS, getPanelBookingStatus } from "../_lib/panel-dashboard"
 import { db } from "../_lib/prisma"
 
 export const getPanelAgenda = cache(
@@ -76,7 +73,7 @@ export const getPanelAgenda = cache(
         durationLabel: formatDuration(durationMinutes),
         serviceName: booking.service.name,
         clientName,
-        clientInitials: getPanelInitials(clientName),
+        clientInitials: getInitials(clientName),
         barberName: booking.barber?.name?.trim() || NO_BARBER_LABEL,
         status:
           getPanelBookingStatus(startMs, durationMinutes, nowMs) ?? "DONE",

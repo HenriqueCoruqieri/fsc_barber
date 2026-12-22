@@ -9,7 +9,7 @@ import {
   getBarbershopDay,
   getBarbershopTime,
 } from "../_lib/booking-schedule"
-import formatDuration from "../_lib/format-duration"
+import formatDuration from "../_helpers/format-duration"
 
 interface BookingSummaryProps {
   service: {

@@ -13,7 +13,7 @@ import { Button } from "./ui/button"
 import { Card, CardContent } from "./ui/card"
 import InvalidLinkCard from "./invalid-link-card"
 import { verifyEmail } from "../_actions/verify-email"
-import { focusOnMount } from "../_lib/focus-on-mount"
+import { focusOnMount } from "../_helpers/focus-on-mount"
 import { AUTH_MESSAGES } from "../_constants/auth"
 
 interface VerifyEmailConfirmProps {

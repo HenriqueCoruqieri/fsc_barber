@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { SERVICE_DURATION_OPTIONS_MINUTES } from "../_constants/booking"
 import { isAllowedImageUrl } from "./image-url"
-import formatDuration from "./format-duration"
+import formatDuration from "../_helpers/format-duration"
 
 export const PANEL_SERVICE_PRICE_PATTERN = /^\d{1,4}([.,]\d{1,2})?$/
 

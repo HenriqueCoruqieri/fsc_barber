@@ -39,6 +39,7 @@ app/
   _components/  componentes de domínio
     ui/         componentes shadcn
   _constants/   constantes
+  _helpers/     funções e callback refs genéricos, sem domínio (ex.: `formatDuration`, `capitalize`, `getInitials`, `focusOnMount`)
   _lib/         auth.ts, prisma.ts (exporta `db`), utils.ts (`cn`)
   _providers/   providers React
   api/          route handlers (ex.: api/auth)
@@ -74,6 +75,7 @@ Pastas com `_` são privadas (não viram rotas).
 - **Busca e debounce:** um campo que só monta a query string (ex.: `Search`) usa input controlado, sem RHF/zod; zod continua obrigatório para entrada que chega ao servidor por action, e a página servidor normaliza os `searchParams`. Debounce só via `useDebouncedCallback` de `app/_hooks/use-debounced-callback.ts` (timer no handler, limpo por callback ref), nunca `useEffect` (ADR 0017).
 - Após mutações, chamar `revalidatePath` nas rotas afetadas. Com padrão de rota (`"/(client)/barbershops/[id]", "page"`) o caminho inclui o route group; paths literais (`"/"`, `"/bookings"`) não.
 - **Credenciais só por `${VAR}`**, nunca literais, em arquivos versionados (`.mcp.json`, configs, docs). Valores ficam em `.env` ou no ambiente do sistema (ex.: `NEON_API_KEY` via `setx`).
+- **Onde fica um helper (ADR 0036):** função ou callback ref genérico (sem regra de negócio, sem import de servidor, sem import de `app/_lib/`) vai em `app/_helpers/`; regra de domínio, infraestrutura e política do projeto ficam em `app/_lib/`. `cn` continua em `app/_lib/utils.ts` (alias do shadcn) e `image-url.ts` em `app/_lib/` (política do ADR 0024).
 - Não adicionar dependência sem registrar o motivo no relatório da etapa (o agente `docs` atualiza este arquivo).
 - Não adicionar comentários no código, caso seja necessário explicar detalhadamente uma ação ou decisão que foi tomada, acrescente o trecho no relatório que é gerado após finalizar o plano.
 
@@ -95,8 +97,8 @@ Pastas com `_` são privadas (não viram rotas).
   - **Tratar no event handler** a lógica disparada por uma ação do usuário (clique, submit, seleção), chamando a server action ali.
   - **Usar `key`** para reiniciar o estado de um componente quando uma prop muda. Para reiniciar por rota (ex.: fechar um Sheet ao navegar), use um wrapper cliente fino com `usePathname` e `key={pathname}` no componente filho (`app/_components/panel-menu.tsx`), sem transformar o pai em cliente.
 - **Hooks:** ficam em `app/_hooks/`, em arquivo `use-<nome>.ts` (kebab-case), declarados como `const useNome = (...) => {}` seguido de `export default useNome`. As opções são tipadas com `interface Use<Nome>Options`, logo acima do hook. O arquivo do hook não leva `"use client"`: ele só é importado por componentes cliente. A regra de evitar `useEffect` vale para hooks também.
-- **Foco ao montar:** para levar o foco a um elemento quando ele aparece (título de resultado, cartão de erro), use o callback ref `focusOnMount` de `app/_lib/focus-on-mount.ts` (`ref={focusOnMount}` com `tabIndex={-1}`), nunca `useEffect`.
-- **Rolar até um elemento ao montar:** use o callback ref `scrollIntoViewOnMount` de `app/_lib/scroll-into-view-on-mount.ts` (`ref={scrollIntoViewOnMount}`; chama `scrollIntoView({ block: "center" })`), irmão de `focusOnMount`, nunca `useEffect`. Para listas **horizontais** (ex.: faixa de horários), use o irmão `scrollInlineIntoViewOnMount` de `app/_lib/scroll-inline-into-view-on-mount.ts` (`scrollIntoView({ block: "nearest", inline: "center" })`, sem mexer na rolagem vertical da página). Para a área rolável voltar ao topo ao trocar o conteúdo, use `key` nela (ADR 0023).
+- **Foco ao montar:** para levar o foco a um elemento quando ele aparece (título de resultado, cartão de erro), use o callback ref `focusOnMount` de `app/_helpers/focus-on-mount.ts` (`ref={focusOnMount}` com `tabIndex={-1}`), nunca `useEffect`.
+- **Rolar até um elemento ao montar:** use o callback ref `scrollIntoViewOnMount` de `app/_helpers/scroll-into-view-on-mount.ts` (`ref={scrollIntoViewOnMount}`; chama `scrollIntoView({ block: "center" })`), irmão de `focusOnMount`, nunca `useEffect`. Para listas **horizontais** (ex.: faixa de horários), use o irmão `scrollInlineIntoViewOnMount` de `app/_helpers/scroll-inline-into-view-on-mount.ts` (`scrollIntoView({ block: "nearest", inline: "center" })`, sem mexer na rolagem vertical da página). Para a área rolável voltar ao topo ao trocar o conteúdo, use `key` nela (ADR 0023).
 - **Sessão no servidor (novas leituras de `app/_data/` e páginas):** use `getSession()` de `app/_data/get-session.ts` (`cache()` do React, uma leitura por requisição); `getServerSession(authOptions)` direto fica nas server actions, exceto as do painel, que usam `getPanelActionAccess`.
 - `useEffect` só é aceitável para sincronizar com sistemas externos ao React (APIs do navegador, eventos de `window`, bibliotecas não-React). Não comentar no código: a justificativa fica registrada no fluxo:
   - no **plano**, quando o arquiteto já prevê a necessidade;
