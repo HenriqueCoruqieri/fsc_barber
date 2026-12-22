@@ -32,8 +32,10 @@ const BarbershopPage = async ({ params }: BarbershopPageProps) => {
     notFound()
   }
 
-  const emailVerificationRequired = await getEmailVerificationRequired()
-  const openWeekdays = await getBarbershopOpenWeekdays(barbershop.id)
+  const [emailVerificationRequired, openWeekdays] = await Promise.all([
+    getEmailVerificationRequired(),
+    getBarbershopOpenWeekdays(barbershop.id),
+  ])
 
   return (
     <div>

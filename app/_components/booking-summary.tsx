@@ -9,7 +9,7 @@ import {
   getBarbershopDay,
   getBarbershopTime,
 } from "../_lib/booking-schedule"
-import { formatPanelDuration } from "../_lib/panel-agenda"
+import formatDuration from "../_lib/format-duration"
 
 interface BookingSummaryProps {
   service: {
@@ -61,7 +61,7 @@ const BookingSummary = ({
         {durationMinutes !== undefined && (
           <div className="flex items-center justify-between">
             <h2 className="text-sm text-gray-400">Duração</h2>
-            <p className="text-sm">{formatPanelDuration(durationMinutes)}</p>
+            <p className="text-sm">{formatDuration(durationMinutes)}</p>
           </div>
         )}
 

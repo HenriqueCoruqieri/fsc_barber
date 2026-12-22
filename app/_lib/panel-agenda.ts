@@ -45,11 +45,3 @@ export const PANEL_AGENDA_BOOKING_STATUS = {
   IN_PROGRESS: { label: "Em atendimento", variant: "secondary" },
   CONFIRMED: { label: "Confirmado", variant: "outline" },
 } as const
-
-export const formatPanelDuration = (minutes: number) => {
-  const hours = Math.floor(minutes / 60)
-  const rest = minutes % 60
-  if (hours === 0) return `${rest} min`
-  if (rest === 0) return `${hours} h`
-  return `${hours} h ${rest} min`
-}

@@ -16,11 +16,8 @@ import {
 } from "../_lib/booking-schedule"
 import { NO_BARBER_LABEL } from "../_constants/booking"
 import capitalize from "../_lib/capitalize"
-import {
-  formatPanelDuration,
-  type PanelAgenda,
-  type PanelAgendaBooking,
-} from "../_lib/panel-agenda"
+import formatDuration from "../_lib/format-duration"
+import type { PanelAgenda, PanelAgendaBooking } from "../_lib/panel-agenda"
 import {
   PANEL_WEEK_DAYS,
   getPanelBookingStatus,
@@ -76,7 +73,7 @@ export const getPanelAgenda = cache(
         id: booking.id,
         time,
         endTime: formatTime((toMinutes(time) + durationMinutes) % (24 * 60)),
-        durationLabel: formatPanelDuration(durationMinutes),
+        durationLabel: formatDuration(durationMinutes),
         serviceName: booking.service.name,
         clientName,
         clientInitials: getPanelInitials(clientName),

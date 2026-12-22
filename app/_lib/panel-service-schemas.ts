@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { SERVICE_DURATION_OPTIONS_MINUTES } from "../_constants/booking"
 import { isAllowedImageUrl } from "./image-url"
-import { formatPanelDuration } from "./panel-agenda"
+import formatDuration from "./format-duration"
 
 export const PANEL_SERVICE_PRICE_PATTERN = /^\d{1,4}([.,]\d{1,2})?$/
 
@@ -10,7 +10,7 @@ export const PANEL_SERVICE_DEFAULT_DURATION = "30"
 export const PANEL_SERVICE_DURATION_OPTIONS =
   SERVICE_DURATION_OPTIONS_MINUTES.map((minutes) => ({
     value: String(minutes),
-    label: formatPanelDuration(minutes),
+    label: formatDuration(minutes),
   }))
 
 export const PANEL_SERVICE_VALIDATION_MESSAGES = {
