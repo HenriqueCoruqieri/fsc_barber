@@ -13,10 +13,21 @@ export interface PanelService {
   active: boolean
   futureBookingsCount: number
   nextBookingDay: string | null
+  memberIds: string[]
+}
+
+export interface PanelServiceTeamMember {
+  id: string
+  name: string
+  image: string | null
+  initials: string
+  takesBookings: boolean
+  pending: boolean
 }
 
 export interface PanelServices {
   canManage: boolean
+  team: PanelServiceTeamMember[]
   summaryLabel: string
   services: PanelService[]
 }

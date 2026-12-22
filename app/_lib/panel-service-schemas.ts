@@ -91,6 +91,10 @@ export const panelServiceSchema = z.object({
       PANEL_SERVICE_VALIDATION_MESSAGES.IMAGE_URL_HOST,
     ),
   active: z.boolean(),
+  memberIds: z
+    .array(z.uuid())
+    .refine((ids) => new Set(ids).size === ids.length)
+    .optional(),
 })
 
 export type PanelServiceFormInput = z.infer<typeof panelServiceSchema>
@@ -105,5 +109,6 @@ export const toPanelServiceData = (parsed: PanelServiceFormInput) => {
     durationMinutes: Number(parsed.durationMinutes),
     imageUrl: parsed.imageUrl === "" ? null : parsed.imageUrl,
     active: parsed.active,
+    memberIds: parsed.memberIds,
   }
 }

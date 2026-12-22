@@ -9,12 +9,13 @@ import {
   type PanelServices,
 } from "../_lib/panel-services"
 import { db } from "../_lib/prisma"
+import getInitials from "../_helpers/get-initials"
 
 export const getPanelServices = cache(async (): Promise<PanelServices> => {
   const access = await requirePanelMember()
   const barbershopId = access.barbershopId
 
-  const [rows, futureGroups] = await Promise.all([
+  const [rows, futureGroups, members, barberServiceRows] = await Promise.all([
     db.barbershopService.findMany({
       where: { barbershopId },
       select: {
@@ -33,7 +34,57 @@ export const getPanelServices = cache(async (): Promise<PanelServices> => {
       _count: { _all: true },
       _min: { date: true },
     }),
+    db.barbershopMember.findMany({
+      where: { barbershopId },
+      select: {
+        id: true,
+        takesBookings: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            _count: { select: { accounts: true } },
+          },
+        },
+      },
+    }),
+    db.barberService.findMany({
+      where: { barbershopId },
+      select: { memberId: true, serviceId: true },
+    }),
   ])
+
+  const withPassword = await db.user.findMany({
+    where: {
+      id: { in: members.map((member) => member.user.id) },
+      password: { not: null },
+    },
+    select: { id: true },
+  })
+  const passwordIds = new Set(withPassword.map((user) => user.id))
+
+  const team = members
+    .map((member) => {
+      const name = member.user.name?.trim() || "Usuário"
+      return {
+        id: member.id,
+        name,
+        image: member.user.image,
+        initials: getInitials(name),
+        takesBookings: member.takesBookings,
+        pending:
+          !passwordIds.has(member.user.id) && member.user._count.accounts === 0,
+      }
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+
+  const memberIdsByService = new Map<string, string[]>()
+  for (const row of barberServiceRows) {
+    const ids = memberIdsByService.get(row.serviceId) ?? []
+    ids.push(row.memberId)
+    memberIdsByService.set(row.serviceId, ids)
+  }
 
   const futureByService = new Map(
     futureGroups.map((group) => [group.serviceId, group]),
@@ -56,11 +107,13 @@ export const getPanelServices = cache(async (): Promise<PanelServices> => {
       active: row.active,
       futureBookingsCount: future?._count._all ?? 0,
       nextBookingDay: nextDate ? getBarbershopDay(nextDate) : null,
+      memberIds: memberIdsByService.get(row.id) ?? [],
     }
   })
 
   return {
     canManage: access.role === "OWNER",
+    team,
     summaryLabel: buildPanelServicesSummary(services),
     services,
   }

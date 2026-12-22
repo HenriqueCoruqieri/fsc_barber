@@ -11,6 +11,7 @@ import {
   panelServiceSchema,
   toPanelServiceData,
 } from "../_lib/panel-service-schemas"
+import { lockBarbershopMembersShared } from "../_lib/lock-barbershop-members"
 import { revalidatePanelServices } from "../_lib/revalidate-panel-services"
 
 export const createPanelService = async (
@@ -36,8 +37,12 @@ export const createPanelService = async (
     return { ok: false, code: PANEL_SERVICE_ERROR_CODES.DUPLICATE_NAME }
   }
 
+  if (data.memberIds && data.active && data.memberIds.length === 0) {
+    return { ok: false, code: PANEL_SERVICE_ERROR_CODES.INVALID }
+  }
+
   try {
-    await db.$transaction(async (tx) => {
+    const invalid = await db.$transaction(async (tx): Promise<boolean> => {
       const service = await tx.barbershopService.create({
         data: {
           barbershopId,
@@ -50,11 +55,20 @@ export const createPanelService = async (
         },
         select: { id: true },
       })
-      await tx.$queryRaw`SELECT 1 FROM "BarbershopMember" WHERE "barbershopId" = ${barbershopId} ORDER BY "id" FOR SHARE`
+      const requestedIds =
+        data.memberIds ??
+        (
+          await tx.barbershopMember.findMany({
+            where: { barbershopId },
+            select: { id: true },
+          })
+        ).map((member) => member.id)
+      await lockBarbershopMembersShared(tx, barbershopId, requestedIds)
       const members = await tx.barbershopMember.findMany({
-        where: { barbershopId },
+        where: { barbershopId, id: { in: requestedIds } },
         select: { id: true },
       })
+      if (members.length !== requestedIds.length) return true
       await tx.barberService.createMany({
         data: members.map((member) => ({
           memberId: member.id,
@@ -62,7 +76,11 @@ export const createPanelService = async (
           barbershopId,
         })),
       })
+      return false
     })
+    if (invalid) {
+      return { ok: false, code: PANEL_SERVICE_ERROR_CODES.INVALID }
+    }
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&

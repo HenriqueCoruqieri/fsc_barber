@@ -33,6 +33,7 @@ export const PANEL_SERVICE_ERROR_CODES = {
   NOT_FOUND: "NOT_FOUND",
   DUPLICATE_NAME: "DUPLICATE_NAME",
   HAS_FUTURE_BOOKINGS: "HAS_FUTURE_BOOKINGS",
+  BARBER_HAS_FUTURE_BOOKINGS: "BARBER_HAS_FUTURE_BOOKINGS",
 } as const
 
 export type PanelServiceErrorCode =
@@ -40,7 +41,20 @@ export type PanelServiceErrorCode =
 
 export type PanelServiceActionResult =
   | { ok: true }
-  | { ok: false; code: PanelServiceErrorCode; futureBookingsCount?: number }
+  | {
+      ok: false
+      code: PanelServiceErrorCode
+      futureBookingsCount?: number
+      barberName?: string
+    }
+
+export const formatPanelServiceBarberBlockMessage = (
+  barberName: string,
+  count: number,
+) =>
+  count === 1
+    ? `${barberName} tem 1 reserva futura deste serviço. Cancele-a na Agenda antes de removê-lo.`
+    : `${barberName} tem ${count} reservas futuras deste serviço. Cancele-as na Agenda antes de removê-lo.`
 
 export const formatPanelServiceFutureBookingsMessage = (count: number) =>
   count === 1
@@ -55,6 +69,8 @@ export const PANEL_SERVICE_MESSAGES = {
   INVALID: "Dados do serviço inválidos.",
   NOT_FOUND: "Serviço não encontrado.",
   DUPLICATE_NAME: "Já existe um serviço com esse nome.",
+  BARBER_HAS_FUTURE_BOOKINGS:
+    "Há reservas futuras de um barbeiro removido. Cancele-as na Agenda antes de removê-lo.",
   UNKNOWN: "Erro ao salvar serviço. Tente novamente",
 } as const
 
