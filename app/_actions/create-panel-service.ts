@@ -36,18 +36,42 @@ export const createPanelService = async (
     return { ok: false, code: PANEL_SERVICE_ERROR_CODES.DUPLICATE_NAME }
   }
 
-  await db.barbershopService.create({
-    data: {
-      barbershopId,
-      name: data.name,
-      description: data.description,
-      imageUrl: data.imageUrl,
-      price: new Prisma.Decimal(data.priceInCents).div(100),
-      durationMinutes: data.durationMinutes,
-      active: data.active,
-    },
-    select: { id: true },
-  })
+  try {
+    await db.$transaction(async (tx) => {
+      const service = await tx.barbershopService.create({
+        data: {
+          barbershopId,
+          name: data.name,
+          description: data.description,
+          imageUrl: data.imageUrl,
+          price: new Prisma.Decimal(data.priceInCents).div(100),
+          durationMinutes: data.durationMinutes,
+          active: data.active,
+        },
+        select: { id: true },
+      })
+      await tx.$queryRaw`SELECT 1 FROM "BarbershopMember" WHERE "barbershopId" = ${barbershopId} ORDER BY "id" FOR SHARE`
+      const members = await tx.barbershopMember.findMany({
+        where: { barbershopId },
+        select: { id: true },
+      })
+      await tx.barberService.createMany({
+        data: members.map((member) => ({
+          memberId: member.id,
+          serviceId: service.id,
+          barbershopId,
+        })),
+      })
+    })
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2003"
+    ) {
+      return { ok: false, code: PANEL_SERVICE_ERROR_CODES.INVALID }
+    }
+    throw error
+  }
 
   revalidatePanelServices()
   return { ok: true }

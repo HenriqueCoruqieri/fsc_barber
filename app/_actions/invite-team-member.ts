@@ -20,6 +20,24 @@ type InviteOutcome =
   | { ok: true; kind: "invited" | "linked"; name: string }
   | { ok: false; code: keyof typeof PANEL_TEAM_ERROR_CODES }
 
+const grantActiveServices = async (
+  tx: Prisma.TransactionClient,
+  memberId: string,
+  barbershopId: string,
+) => {
+  const services = await tx.barbershopService.findMany({
+    where: { barbershopId, active: true },
+    select: { id: true },
+  })
+  await tx.barberService.createMany({
+    data: services.map((service) => ({
+      memberId,
+      serviceId: service.id,
+      barbershopId,
+    })),
+  })
+}
+
 const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
   error.code === "P2002"
@@ -72,7 +90,7 @@ export const inviteTeamMember = async (
             where: { id: existing.id, password: { not: null } },
           })) > 0
         if (hasPassword || existing._count.accounts > 0) {
-          await tx.barbershopMember.create({
+          const linkedMember = await tx.barbershopMember.create({
             data: {
               userId: existing.id,
               barbershopId,
@@ -81,6 +99,7 @@ export const inviteTeamMember = async (
             },
             select: { id: true },
           })
+          await grantActiveServices(tx, linkedMember.id, barbershopId)
           return {
             ok: true,
             kind: "linked",
@@ -114,10 +133,11 @@ export const inviteTeamMember = async (
             })
           ).id
 
-      await tx.barbershopMember.create({
+      const invitedMember = await tx.barbershopMember.create({
         data: { userId, barbershopId, role: "BARBER", phone },
         select: { id: true },
       })
+      await grantActiveServices(tx, invitedMember.id, barbershopId)
       return { ok: true, kind: "invited", name }
     })
   } catch (error) {

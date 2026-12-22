@@ -98,30 +98,44 @@ enum BarbershopRole {
 }
 
 model BarbershopMember {
-  id            String         @id @default(uuid())
-  userId        String         @unique
-  barbershopId  String
-  role          BarbershopRole
-  phone         String?
-  takesBookings Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  barbershop    Barbershop     @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  id             String          @id @default(uuid())
+  userId         String          @unique
+  barbershopId   String
+  role           BarbershopRole
+  phone          String?
+  takesBookings  Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  barbershop     Barbershop      @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  barberServices BarberService[]
 
+  @@unique([id, barbershopId])
   @@index([barbershopId])
 }
 
+model BarberService {
+  memberId     String
+  serviceId    String
+  barbershopId String
+  member       BarbershopMember  @relation(fields: [memberId, barbershopId], references: [id, barbershopId], onDelete: Cascade)
+  service      BarbershopService @relation(fields: [serviceId, barbershopId], references: [id, barbershopId], onDelete: Cascade)
+
+  @@id([memberId, serviceId])
+  @@index([serviceId])
+}
+
 model BarbershopService {
-  id              String     @id @default(uuid())
+  id              String          @id @default(uuid())
   name            String
   description     String
   imageUrl        String?
-  price           Decimal    @db.Decimal(10, 2)
-  durationMinutes Int        @default(30)
-  active          Boolean    @default(true)
+  price           Decimal         @db.Decimal(10, 2)
+  durationMinutes Int             @default(30)
+  active          Boolean         @default(true)
   barbershopId    String
-  barbershop      Barbershop @relation(fields: [barbershopId], references: [id])
+  barbershop      Barbershop      @relation(fields: [barbershopId], references: [id])
   bookings        Booking[]
+  barberServices  BarberService[]
 
   @@unique([id, barbershopId])
 }

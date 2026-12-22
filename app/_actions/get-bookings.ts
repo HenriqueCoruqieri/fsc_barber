@@ -84,7 +84,7 @@ export const getBookings = async (
 
   const [members, bookings] = await Promise.all([
     db.barbershopMember.findMany({
-      where: bookableBarberWhere(service.barbershopId),
+      where: bookableBarberWhere(service.barbershopId, serviceId),
       select: { user: { select: { id: true, name: true, image: true } } },
     }),
     db.booking.findMany({

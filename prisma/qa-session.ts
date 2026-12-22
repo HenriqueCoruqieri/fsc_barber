@@ -487,6 +487,25 @@ async function main() {
       }
     }
 
+    const qaMembers = await prisma.barbershopMember.findMany({
+      where: { barbershopId: QA_BARBERSHOP_ID },
+      select: { id: true },
+    });
+    const qaServices = await prisma.barbershopService.findMany({
+      where: { barbershopId: QA_BARBERSHOP_ID },
+      select: { id: true },
+    });
+    await prisma.barberService.createMany({
+      data: qaMembers.flatMap((member) =>
+        qaServices.map((service) => ({
+          memberId: member.id,
+          serviceId: service.id,
+          barbershopId: QA_BARBERSHOP_ID,
+        })),
+      ),
+      skipDuplicates: true,
+    });
+
     await prisma.session.deleteMany({ where: { userId: { in: qaUserIds } } });
 
     const expires = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000);

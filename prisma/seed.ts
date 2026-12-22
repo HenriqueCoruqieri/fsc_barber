@@ -238,6 +238,25 @@ async function seedDatabase() {
         }
       }
 
+      const barbershopMembers = await prisma.barbershopMember.findMany({
+        where: { barbershopId: barbershop.id },
+        select: { id: true },
+      });
+      const barbershopServices = await prisma.barbershopService.findMany({
+        where: { barbershopId: barbershop.id },
+        select: { id: true },
+      });
+      await prisma.barberService.createMany({
+        data: barbershopMembers.flatMap((member) =>
+          barbershopServices.map((service) => ({
+            memberId: member.id,
+            serviceId: service.id,
+            barbershopId: barbershop.id,
+          })),
+        ),
+        skipDuplicates: true,
+      });
+
       if (barberIds.length === 0) continue;
 
       const assignedBookings = await prisma.booking.findMany({

@@ -67,20 +67,44 @@ async function main() {
       return;
     }
 
-    const member = await prisma.barbershopMember.upsert({
-      where: { userId: user.id },
-      update: {
-        barbershopId: barbershop.id,
-        role,
-        takesBookings: role === "BARBER",
-      },
-      create: {
-        userId: user.id,
-        barbershopId: barbershop.id,
-        role,
-        takesBookings: role === "BARBER",
-      },
-      select: { userId: true, barbershopId: true, role: true },
+    const member = await prisma.$transaction(async (tx) => {
+      const current = await tx.barbershopMember.findUnique({
+        where: { userId: user.id },
+        select: { id: true, barbershopId: true },
+      });
+      if (current && current.barbershopId !== barbershop.id) {
+        await tx.barberService.deleteMany({ where: { memberId: current.id } });
+      }
+
+      const linked = await tx.barbershopMember.upsert({
+        where: { userId: user.id },
+        update: {
+          barbershopId: barbershop.id,
+          role,
+          takesBookings: role === "BARBER",
+        },
+        create: {
+          userId: user.id,
+          barbershopId: barbershop.id,
+          role,
+          takesBookings: role === "BARBER",
+        },
+        select: { id: true, userId: true, barbershopId: true, role: true },
+      });
+
+      const activeServices = await tx.barbershopService.findMany({
+        where: { barbershopId: linked.barbershopId, active: true },
+        select: { id: true },
+      });
+      await tx.barberService.createMany({
+        data: activeServices.map((service) => ({
+          memberId: linked.id,
+          serviceId: service.id,
+          barbershopId: linked.barbershopId,
+        })),
+        skipDuplicates: true,
+      });
+      return linked;
     });
 
     console.log(

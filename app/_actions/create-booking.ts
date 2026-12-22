@@ -110,7 +110,7 @@ export const createBooking = async (
         const eligible = await tx.barbershopMember.count({
           where: {
             userId: barberId,
-            ...bookableBarberWhere(service.barbershopId),
+            ...bookableBarberWhere(service.barbershopId, serviceId),
           },
         })
         if (eligible === 0) return BOOKING_ERROR_CODES.BARBER_UNAVAILABLE
