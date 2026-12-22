@@ -13,7 +13,7 @@ interface UseDayBookingsOptions {
 
 const CLOSED_DAY_MESSAGE = "Barbearia fechada neste dia."
 
-const NO_BARBERS_MESSAGE = "Nenhum barbeiro disponível nesta barbearia"
+const NO_BARBERS_MESSAGE = "Nenhum barbeiro realiza este serviço no momento"
 
 const LOAD_TIMES_ERROR_MESSAGE =
   "Não foi possível carregar os horários. Tente novamente."

@@ -24,6 +24,7 @@ export const PANEL_SERVICE_VALIDATION_MESSAGES = {
   PRICE_POSITIVE: "O preço deve ser maior que zero.",
   DURATION_REQUIRED: "Selecione a duração.",
   IMAGE_URL_HOST: "Use um link https de um host permitido (utfs.io).",
+  BARBERS_REQUIRED: "Selecione pelo menos um barbeiro.",
   IMAGE_URL_MAX: "O link deve ter no máximo 500 caracteres.",
 } as const
 
@@ -38,64 +39,73 @@ const durationValues = PANEL_SERVICE_DURATION_OPTIONS.map(
   (option) => option.value,
 )
 
-export const panelServiceSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, PANEL_SERVICE_VALIDATION_MESSAGES.NAME_REQUIRED)
-    .min(2, PANEL_SERVICE_VALIDATION_MESSAGES.NAME_MIN)
-    .max(60, PANEL_SERVICE_VALIDATION_MESSAGES.NAME_MAX),
-  description: z
-    .string()
-    .trim()
-    .min(1, PANEL_SERVICE_VALIDATION_MESSAGES.DESCRIPTION_REQUIRED)
-    .max(200, PANEL_SERVICE_VALIDATION_MESSAGES.DESCRIPTION_MAX),
-  price: z
-    .string()
-    .trim()
-    .superRefine((value, ctx) => {
-      if (!value) {
-        ctx.addIssue({
-          code: "custom",
-          message: PANEL_SERVICE_VALIDATION_MESSAGES.PRICE_REQUIRED,
-        })
-        return
-      }
-      const cents = parsePanelServicePriceToCents(value)
-      if (cents === null) {
-        ctx.addIssue({
-          code: "custom",
-          message: PANEL_SERVICE_VALIDATION_MESSAGES.PRICE_FORMAT,
-        })
-        return
-      }
-      if (cents <= 0) {
-        ctx.addIssue({
-          code: "custom",
-          message: PANEL_SERVICE_VALIDATION_MESSAGES.PRICE_POSITIVE,
-        })
-      }
-    }),
-  durationMinutes: z
-    .string()
-    .refine(
-      (value) => durationValues.includes(value),
-      PANEL_SERVICE_VALIDATION_MESSAGES.DURATION_REQUIRED,
-    ),
-  imageUrl: z
-    .string()
-    .trim()
-    .max(500, PANEL_SERVICE_VALIDATION_MESSAGES.IMAGE_URL_MAX)
-    .refine(
-      (value) => value === "" || isAllowedImageUrl(value),
-      PANEL_SERVICE_VALIDATION_MESSAGES.IMAGE_URL_HOST,
-    ),
-  active: z.boolean(),
-  memberIds: z
-    .array(z.uuid())
-    .refine((ids) => new Set(ids).size === ids.length)
-    .optional(),
-})
+export const panelServiceSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, PANEL_SERVICE_VALIDATION_MESSAGES.NAME_REQUIRED)
+      .min(2, PANEL_SERVICE_VALIDATION_MESSAGES.NAME_MIN)
+      .max(60, PANEL_SERVICE_VALIDATION_MESSAGES.NAME_MAX),
+    description: z
+      .string()
+      .trim()
+      .min(1, PANEL_SERVICE_VALIDATION_MESSAGES.DESCRIPTION_REQUIRED)
+      .max(200, PANEL_SERVICE_VALIDATION_MESSAGES.DESCRIPTION_MAX),
+    price: z
+      .string()
+      .trim()
+      .superRefine((value, ctx) => {
+        if (!value) {
+          ctx.addIssue({
+            code: "custom",
+            message: PANEL_SERVICE_VALIDATION_MESSAGES.PRICE_REQUIRED,
+          })
+          return
+        }
+        const cents = parsePanelServicePriceToCents(value)
+        if (cents === null) {
+          ctx.addIssue({
+            code: "custom",
+            message: PANEL_SERVICE_VALIDATION_MESSAGES.PRICE_FORMAT,
+          })
+          return
+        }
+        if (cents <= 0) {
+          ctx.addIssue({
+            code: "custom",
+            message: PANEL_SERVICE_VALIDATION_MESSAGES.PRICE_POSITIVE,
+          })
+        }
+      }),
+    durationMinutes: z
+      .string()
+      .refine(
+        (value) => durationValues.includes(value),
+        PANEL_SERVICE_VALIDATION_MESSAGES.DURATION_REQUIRED,
+      ),
+    imageUrl: z
+      .string()
+      .trim()
+      .max(500, PANEL_SERVICE_VALIDATION_MESSAGES.IMAGE_URL_MAX)
+      .refine(
+        (value) => value === "" || isAllowedImageUrl(value),
+        PANEL_SERVICE_VALIDATION_MESSAGES.IMAGE_URL_HOST,
+      ),
+    active: z.boolean(),
+    memberIds: z
+      .array(z.uuid())
+      .refine((ids) => new Set(ids).size === ids.length),
+  })
+  .superRefine((value, ctx) => {
+    if (value.active && value.memberIds.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: PANEL_SERVICE_VALIDATION_MESSAGES.BARBERS_REQUIRED,
+        path: ["memberIds"],
+      })
+    }
+  })
 
 export type PanelServiceFormInput = z.infer<typeof panelServiceSchema>
 

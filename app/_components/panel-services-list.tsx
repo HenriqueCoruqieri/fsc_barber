@@ -14,6 +14,7 @@ import {
   selectPanelServicesByTab,
   isPanelServicesTab,
   type PanelService,
+  type PanelServiceTeamMember,
   type PanelServicesTab,
 } from "../_lib/panel-services"
 
@@ -21,12 +22,14 @@ interface PanelServicesListProps {
   summaryLabel: string
   services: PanelService[]
   canManage: boolean
+  team: PanelServiceTeamMember[]
 }
 
 const PanelServicesList = ({
   summaryLabel,
   services,
   canManage,
+  team,
 }: PanelServicesListProps) => {
   const [search, setSearch] = useState("")
   const [sheet, setSheet] = useState({ open: false, key: 0, id: "new" })
@@ -132,6 +135,7 @@ const PanelServicesList = ({
         <PanelServiceSheet
           key={sheet.key}
           service={selectedService}
+          team={team}
           open={sheet.open}
           openerRef={openerRef}
           onOpenChange={handleSheetOpenChange}

@@ -4,7 +4,7 @@ import { getPanelServices } from "../../_data/get-panel-services"
 
 const PanelServicesPage = async () => {
   await requirePanelMember()
-  const { canManage, summaryLabel, services } = await getPanelServices()
+  const { canManage, summaryLabel, services, team } = await getPanelServices()
 
   return (
     <div className="px-4 pt-5 pb-8">
@@ -12,6 +12,7 @@ const PanelServicesPage = async () => {
         summaryLabel={summaryLabel}
         services={services}
         canManage={canManage}
+        team={team}
       />
     </div>
   )

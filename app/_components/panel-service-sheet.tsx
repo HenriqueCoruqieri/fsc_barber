@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type RefObject } from "react"
+import { useRef, useState, type RefObject } from "react"
 import { flushSync } from "react-dom"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -9,6 +9,7 @@ import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { InfoIcon, Loader2Icon } from "lucide-react"
 import DescribedFormControl from "./described-form-control"
+import PanelServiceBarbersField from "./panel-service-barbers-field"
 import PanelImagePreview, {
   PANEL_IMAGE_SUPPORT_ID,
 } from "./panel-image-preview"
@@ -47,6 +48,7 @@ import { updatePanelService } from "../_actions/update-panel-service"
 import {
   PANEL_SERVICE_ERROR_CODES,
   PANEL_SERVICE_MESSAGES,
+  formatPanelServiceBarberBlockMessage,
   formatPanelServiceFutureBookingsMessage,
 } from "../_constants/panel"
 import { isAllowedImageUrl } from "../_lib/image-url"
@@ -59,10 +61,12 @@ import {
 import {
   formatPanelServiceBlockMessage,
   type PanelService,
+  type PanelServiceTeamMember,
 } from "../_lib/panel-services"
 
 interface PanelServiceFormProps {
   service: PanelService | null
+  team: PanelServiceTeamMember[]
   isPending: boolean
   onPendingChange: (pending: boolean) => void
   onClose: () => void
@@ -70,12 +74,15 @@ interface PanelServiceFormProps {
 
 const PanelServiceForm = ({
   service,
+  team,
   isPending,
   onPendingChange,
   onClose,
 }: PanelServiceFormProps) => {
   const router = useRouter()
   const [serverBlockCount, setServerBlockCount] = useState<number | null>(null)
+  const [barberBlock, setBarberBlock] = useState<string | null>(null)
+  const barbersRef = useRef<HTMLFieldSetElement>(null)
   const form = useForm<PanelServiceFormInput>({
     resolver: zodResolver(panelServiceSchema),
     mode: "onTouched",
@@ -87,6 +94,7 @@ const PanelServiceForm = ({
           durationMinutes: String(service.durationMinutes),
           imageUrl: service.imageUrl ?? "",
           active: service.active,
+          memberIds: service.memberIds,
         }
       : {
           name: "",
@@ -95,10 +103,12 @@ const PanelServiceForm = ({
           durationMinutes: PANEL_SERVICE_DEFAULT_DURATION,
           imageUrl: "",
           active: true,
+          memberIds: team.map((member) => member.id),
         },
   })
 
   const imageUrl = useWatch({ control: form.control, name: "imageUrl" }).trim()
+  const isActive = useWatch({ control: form.control, name: "active" })
   const futureBookingsCount =
     serverBlockCount ?? service?.futureBookingsCount ?? 0
   const isBlocked = Boolean(service?.active) && futureBookingsCount > 0
@@ -133,6 +143,23 @@ const PanelServiceForm = ({
         form.setValue("active", true)
         setServerBlockCount(count)
         router.refresh()
+        return
+      }
+      if (
+        result.code === PANEL_SERVICE_ERROR_CODES.BARBER_HAS_FUTURE_BOOKINGS
+      ) {
+        flushSync(() => {
+          onPendingChange(false)
+          setBarberBlock(
+            result.barberName && result.futureBookingsCount
+              ? formatPanelServiceBarberBlockMessage(
+                  result.barberName,
+                  result.futureBookingsCount,
+                )
+              : PANEL_SERVICE_MESSAGES.BARBER_HAS_FUTURE_BOOKINGS,
+          )
+        })
+        barbersRef.current?.focus()
         return
       }
       if (result.code === PANEL_SERVICE_ERROR_CODES.NOT_FOUND) {
@@ -312,6 +339,28 @@ const PanelServiceForm = ({
             </p>
             <FormField
               control={form.control}
+              name="memberIds"
+              render={({ field, fieldState }) => (
+                <PanelServiceBarbersField
+                  ref={(node) => {
+                    barbersRef.current = node
+                    field.ref(node)
+                  }}
+                  team={team}
+                  value={field.value}
+                  onChange={(ids) => {
+                    setBarberBlock(null)
+                    field.onChange(ids)
+                  }}
+                  active={isActive}
+                  disabled={isPending}
+                  errorMessage={fieldState.error?.message}
+                  blockMessage={barberBlock ?? undefined}
+                />
+              )}
+            />
+            <FormField
+              control={form.control}
               name="active"
               render={({ field }) => (
                 <div className="flex flex-col gap-3">
@@ -333,7 +382,12 @@ const PanelServiceForm = ({
                     <Switch
                       id="service-active"
                       checked={field.value}
-                      onCheckedChange={field.onChange}
+                      onCheckedChange={(checked) => {
+                        field.onChange(checked)
+                        if (form.getFieldState("memberIds").error) {
+                          void form.trigger("memberIds")
+                        }
+                      }}
                       disabled={isBlocked}
                       aria-describedby={
                         isBlocked
@@ -402,6 +456,7 @@ const PanelServiceForm = ({
 
 interface PanelServiceSheetProps {
   service: PanelService | null
+  team: PanelServiceTeamMember[]
   open: boolean
   openerRef: RefObject<HTMLElement | null>
   onOpenChange: (open: boolean) => void
@@ -409,6 +464,7 @@ interface PanelServiceSheetProps {
 
 const PanelServiceSheet = ({
   service,
+  team,
   open,
   openerRef,
   onOpenChange,
@@ -436,6 +492,7 @@ const PanelServiceSheet = ({
       >
         <PanelServiceForm
           service={service}
+          team={team}
           isPending={isPending}
           onPendingChange={setIsPending}
           onClose={() => onOpenChange(false)}

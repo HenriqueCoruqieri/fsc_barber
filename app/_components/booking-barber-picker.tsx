@@ -72,7 +72,7 @@ const BookingBarberPicker = ({
           </p>
         ) : noBarbers ? (
           <p className="mb-3 text-xs">
-            Nenhum barbeiro disponível nesta barbearia
+            Nenhum barbeiro realiza este serviço no momento
           </p>
         ) : (
           barbers.map((barber) => {

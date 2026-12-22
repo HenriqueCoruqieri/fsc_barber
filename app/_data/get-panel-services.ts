@@ -11,29 +11,8 @@ import {
 import { db } from "../_lib/prisma"
 import getInitials from "../_helpers/get-initials"
 
-export const getPanelServices = cache(async (): Promise<PanelServices> => {
-  const access = await requirePanelMember()
-  const barbershopId = access.barbershopId
-
-  const [rows, futureGroups, members, barberServiceRows] = await Promise.all([
-    db.barbershopService.findMany({
-      where: { barbershopId },
-      select: {
-        id: true,
-        name: true,
-        description: true,
-        imageUrl: true,
-        price: true,
-        durationMinutes: true,
-        active: true,
-      },
-    }),
-    db.booking.groupBy({
-      by: ["serviceId"],
-      where: { barbershopId, date: { gt: new Date() } },
-      _count: { _all: true },
-      _min: { date: true },
-    }),
+const loadOwnerTeam = async (barbershopId: string) => {
+  const [members, barberServiceRows] = await Promise.all([
     db.barbershopMember.findMany({
       where: { barbershopId },
       select: {
@@ -79,6 +58,39 @@ export const getPanelServices = cache(async (): Promise<PanelServices> => {
     })
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
 
+  return { team, barberServiceRows }
+}
+
+export const getPanelServices = cache(async (): Promise<PanelServices> => {
+  const access = await requirePanelMember()
+  const barbershopId = access.barbershopId
+  const isOwner = access.role === "OWNER"
+
+  const [rows, futureGroups] = await Promise.all([
+    db.barbershopService.findMany({
+      where: { barbershopId },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        imageUrl: true,
+        price: true,
+        durationMinutes: true,
+        active: true,
+      },
+    }),
+    db.booking.groupBy({
+      by: ["serviceId"],
+      where: { barbershopId, date: { gt: new Date() } },
+      _count: { _all: true },
+      _min: { date: true },
+    }),
+  ])
+
+  const { team, barberServiceRows } = isOwner
+    ? await loadOwnerTeam(barbershopId)
+    : { team: [], barberServiceRows: [] }
+
   const memberIdsByService = new Map<string, string[]>()
   for (const row of barberServiceRows) {
     const ids = memberIdsByService.get(row.serviceId) ?? []
@@ -112,7 +124,7 @@ export const getPanelServices = cache(async (): Promise<PanelServices> => {
   })
 
   return {
-    canManage: access.role === "OWNER",
+    canManage: isOwner,
     team,
     summaryLabel: buildPanelServicesSummary(services),
     services,
