@@ -10,6 +10,8 @@ import {
 } from "../_lib/panel-services"
 import { db } from "../_lib/prisma"
 import getInitials from "../_helpers/get-initials"
+import { isPanelPendingMember } from "../_lib/panel-team"
+import { getUserIdsWithPassword } from "./get-user-ids-with-password"
 
 const loadOwnerTeam = async (barbershopId: string) => {
   const [members, barberServiceRows] = await Promise.all([
@@ -34,14 +36,9 @@ const loadOwnerTeam = async (barbershopId: string) => {
     }),
   ])
 
-  const withPassword = await db.user.findMany({
-    where: {
-      id: { in: members.map((member) => member.user.id) },
-      password: { not: null },
-    },
-    select: { id: true },
-  })
-  const passwordIds = new Set(withPassword.map((user) => user.id))
+  const passwordIds = await getUserIdsWithPassword(
+    members.map((member) => member.user.id),
+  )
 
   const team = members
     .map((member) => {
@@ -52,8 +49,10 @@ const loadOwnerTeam = async (barbershopId: string) => {
         image: member.user.image,
         initials: getInitials(name),
         takesBookings: member.takesBookings,
-        pending:
-          !passwordIds.has(member.user.id) && member.user._count.accounts === 0,
+        pending: isPanelPendingMember(
+          passwordIds.has(member.user.id),
+          member.user._count.accounts,
+        ),
       }
     })
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
@@ -66,7 +65,7 @@ export const getPanelServices = cache(async (): Promise<PanelServices> => {
   const barbershopId = access.barbershopId
   const isOwner = access.role === "OWNER"
 
-  const [rows, futureGroups] = await Promise.all([
+  const [rows, futureGroups, { team, barberServiceRows }] = await Promise.all([
     db.barbershopService.findMany({
       where: { barbershopId },
       select: {
@@ -85,11 +84,10 @@ export const getPanelServices = cache(async (): Promise<PanelServices> => {
       _count: { _all: true },
       _min: { date: true },
     }),
+    isOwner
+      ? loadOwnerTeam(barbershopId)
+      : Promise.resolve({ team: [], barberServiceRows: [] }),
   ])
-
-  const { team, barberServiceRows } = isOwner
-    ? await loadOwnerTeam(barbershopId)
-    : { team: [], barberServiceRows: [] }
 
   const memberIdsByService = new Map<string, string[]>()
   for (const row of barberServiceRows) {

@@ -6,6 +6,7 @@ import getInitials from "../_helpers/get-initials"
 import {
   PANEL_TEAM_PENDING_LIMIT,
   comparePanelTeamMembers,
+  isPanelPendingMember,
   getPanelTeamExpiresLabel,
   type PanelTeam,
   type PanelTeamInvite,
@@ -13,6 +14,7 @@ import {
 } from "../_lib/panel-team"
 import { buildIdentifier } from "../_lib/auth-tokens"
 import { requireOwner } from "./get-panel-access"
+import { getUserIdsWithPassword } from "./get-user-ids-with-password"
 
 export const getPanelTeam = cache(async (): Promise<PanelTeam> => {
   const { barbershopId } = await requireOwner()
@@ -37,17 +39,12 @@ export const getPanelTeam = cache(async (): Promise<PanelTeam> => {
     },
   })
 
-  const withPassword = await db.user.findMany({
-    where: {
-      id: { in: rows.map((row) => row.user.id) },
-      password: { not: null },
-    },
-    select: { id: true },
-  })
-  const passwordIds = new Set(withPassword.map((user) => user.id))
+  const passwordIds = await getUserIdsWithPassword(
+    rows.map((row) => row.user.id),
+  )
 
   const isPending = (row: (typeof rows)[number]) =>
-    !passwordIds.has(row.user.id) && row.user._count.accounts === 0
+    isPanelPendingMember(passwordIds.has(row.user.id), row.user._count.accounts)
 
   const pendingRows = rows.filter(isPending)
   const activeRows = rows.filter((row) => !isPending(row))

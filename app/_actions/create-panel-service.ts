@@ -37,10 +37,6 @@ export const createPanelService = async (
     return { ok: false, code: PANEL_SERVICE_ERROR_CODES.DUPLICATE_NAME }
   }
 
-  if (data.memberIds && data.active && data.memberIds.length === 0) {
-    return { ok: false, code: PANEL_SERVICE_ERROR_CODES.INVALID }
-  }
-
   try {
     const invalid = await db.$transaction(async (tx): Promise<boolean> => {
       const service = await tx.barbershopService.create({
@@ -55,14 +51,7 @@ export const createPanelService = async (
         },
         select: { id: true },
       })
-      const requestedIds =
-        data.memberIds ??
-        (
-          await tx.barbershopMember.findMany({
-            where: { barbershopId },
-            select: { id: true },
-          })
-        ).map((member) => member.id)
+      const requestedIds = data.memberIds
       await lockBarbershopMembersShared(tx, barbershopId, requestedIds)
       const members = await tx.barbershopMember.findMany({
         where: { barbershopId, id: { in: requestedIds } },

@@ -67,3 +67,8 @@ export const comparePanelTeamMembers = (
   if (a.role !== b.role) return a.role === "OWNER" ? -1 : 1
   return a.name.localeCompare(b.name, "pt-BR")
 }
+
+export const isPanelPendingMember = (
+  hasPassword: boolean,
+  accountCount: number,
+) => !hasPassword && accountCount === 0

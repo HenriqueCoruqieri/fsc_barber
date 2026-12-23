@@ -97,14 +97,14 @@ export const panelServiceSchema = z
       .array(z.uuid())
       .refine((ids) => new Set(ids).size === ids.length),
   })
-  .superRefine((value, ctx) => {
-    if (value.active && value.memberIds.length === 0) {
-      ctx.addIssue({
-        code: "custom",
-        message: PANEL_SERVICE_VALIDATION_MESSAGES.BARBERS_REQUIRED,
-        path: ["memberIds"],
-      })
-    }
+  .refine((value) => !(value.active && value.memberIds.length === 0), {
+    message: PANEL_SERVICE_VALIDATION_MESSAGES.BARBERS_REQUIRED,
+    path: ["memberIds"],
+    when: (payload) =>
+      !payload.issues.some((issue) => {
+        const key = issue.path?.[0]
+        return key === undefined || key === "active" || key === "memberIds"
+      }),
   })
 
 export type PanelServiceFormInput = z.infer<typeof panelServiceSchema>
