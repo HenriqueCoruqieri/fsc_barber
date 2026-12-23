@@ -70,8 +70,6 @@ export const updatePanelService = async (
         return { ok: false, code: PANEL_SERVICE_ERROR_CODES.DUPLICATE_NAME }
       }
 
-      let removedIds: string[] = []
-      let addedIds: string[] = []
       const currentIds = (
         await tx.barberService.findMany({
           where: { serviceId: id },
@@ -87,8 +85,12 @@ export const updatePanelService = async (
       if (nextMembers !== nextIds.length) {
         return { ok: false, code: PANEL_SERVICE_ERROR_CODES.INVALID }
       }
-      removedIds = currentIds.filter((memberId) => !nextIds.includes(memberId))
-      addedIds = nextIds.filter((memberId) => !currentIds.includes(memberId))
+      const removedIds = currentIds.filter(
+        (memberId) => !nextIds.includes(memberId),
+      )
+      const addedIds = nextIds.filter(
+        (memberId) => !currentIds.includes(memberId),
+      )
 
       if (removedIds.length > 0) {
         const removedMembers = await tx.barbershopMember.findMany({

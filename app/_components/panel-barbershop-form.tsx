@@ -21,7 +21,7 @@ import {
   panelBarbershopSettingsSchema,
   type PanelBarbershopFormInput,
 } from "../_lib/panel-barbershop-schemas"
-import { type PanelBarbershopSettings } from "../_lib/panel-barbershop-settings"
+import type { PanelBarbershopSettings } from "../_lib/panel-barbershop-settings"
 
 type PanelBarbershopTab = "dados" | "horarios" | "regras" | "fechados"
 

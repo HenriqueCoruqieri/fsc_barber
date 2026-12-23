@@ -51,13 +51,12 @@ export const createPanelService = async (
         },
         select: { id: true },
       })
-      const requestedIds = data.memberIds
-      await lockBarbershopMembersShared(tx, barbershopId, requestedIds)
+      await lockBarbershopMembersShared(tx, barbershopId, data.memberIds)
       const members = await tx.barbershopMember.findMany({
-        where: { barbershopId, id: { in: requestedIds } },
+        where: { barbershopId, id: { in: data.memberIds } },
         select: { id: true },
       })
-      if (members.length !== requestedIds.length) return true
+      if (members.length !== data.memberIds.length) return true
       await tx.barberService.createMany({
         data: members.map((member) => ({
           memberId: member.id,
