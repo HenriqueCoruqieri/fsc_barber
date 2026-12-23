@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import PanelAgendaBarberChips from "./panel-agenda-barber-chips"
 import { Button } from "./ui/button"
 import { cn } from "../_lib/utils"
 import type { PanelAgenda } from "../_lib/panel-agenda"
@@ -69,8 +70,19 @@ const PanelAgendaHeader = ({ agenda }: PanelAgendaHeaderProps) => {
         ))}
       </nav>
 
-      <div className="mt-5 mb-3 flex items-center justify-between gap-2">
-        <p className="text-muted-foreground min-w-0 truncate text-xs font-bold tracking-wider uppercase">
+      {agenda.chips.length > 0 && (
+        <PanelAgendaBarberChips
+          chips={agenda.chips}
+          allBarbersHref={agenda.allBarbersHref}
+          selectedBarberId={agenda.selectedBarberId}
+        />
+      )}
+
+      <div className="mt-4 mb-3 flex items-center justify-between gap-2">
+        <p
+          aria-live="polite"
+          className="text-muted-foreground min-w-0 truncate text-xs font-bold tracking-wider uppercase"
+        >
           {agenda.summaryLabel}
         </p>
         <p className="text-muted-foreground shrink-0 text-xs tabular-nums">

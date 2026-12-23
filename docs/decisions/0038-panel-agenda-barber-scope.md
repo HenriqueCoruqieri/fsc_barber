@@ -1,6 +1,6 @@
 # 0038 — Agenda e Dashboard por barbeiro (escopo por papel)
 
-- Status: aceita (parcial: só a Agenda foi entregue; etapa 1 de `panel-barber-scope`)
+- Status: aceita (parcial: só a Agenda foi entregue, etapas 1 e 2 de `panel-barber-scope`; faltam as do Dashboard)
 - Data: 2026-12-23
 
 ## Contexto
@@ -18,7 +18,12 @@ Entregue na etapa 1 (Agenda escopada):
 - **Navegação com `href` prontos no DTO:** `buildAgendaHref` (`URLSearchParams` com `day` e, se ativo, `barber`) monta no servidor os links de dias, semanas e chips; o cliente não monta URL. O contrato `PanelAgenda` ganhou `title` ("Minha agenda" para o BARBER), `chips`, `allBarbersHref`, `selectedBarberId` e `emptyLabel`, e trocou `previousWeekDay`/`nextWeekDay` por `previousWeekHref`/`nextWeekHref`; continua só string, number, boolean e null. Dados de barbeiro expostos ao cliente: só id, nome, imagem e iniciais (ADR 0028).
 - `canCancel` não muda: só o OWNER, só reserva futura.
 
-Previsto para as etapas seguintes e **ainda não implementado** (este ADR será completado): a faixa de chips como `Link` com `aria-current`, o Dashboard do BARBER com dados próprios e "Serviços que realizo", e o `nextFreeBarbersLabel` no contrato `PanelDashboard`.
+Entregue na etapa 2 (chips na Agenda do OWNER):
+
+- **Chips como links:** `PanelAgendaBarberChips` é uma `nav` com `aria-label="Filtrar por barbeiro"` e uma lista de `Link` ("Todos" e um por barbeiro), com `aria-current="page"` no ativo (é navegação, não `aria-pressed`). Não leva `role="region"` nem `tabIndex`, porque o wrapper rolável tem filhos focáveis (regra do `rules.md`; o plano previa `region`, e a spec do UI Designer divergiu por isso). É Client Component só porque o chip ativo usa o callback ref `scrollInlineIntoViewOnMount`, sem estado nem efeito.
+- **Layout:** faixa horizontal no topo `shrink-0` do header, entre a semana e o resumo, só com `chips.length > 0` (o BARBER não a vê); o resumo é uma live region (`aria-live="polite"`) para anunciar a nova contagem; a `key` da área rolável da lista inclui o barbeiro selecionado, e trocar de chip volta a lista ao topo (ADR 0023).
+
+Previsto para as etapas seguintes e **ainda não implementado** (este ADR será completado): o Dashboard do BARBER com dados próprios e "Serviços que realizo", e o `nextFreeBarbersLabel` no contrato `PanelDashboard`.
 
 ## Alternativas consideradas
 

@@ -17,7 +17,7 @@ const PanelAgendaDayList = ({ agenda }: PanelAgendaDayListProps) => {
 
   return (
     <div
-      key={agenda.day}
+      key={`${agenda.day}:${agenda.selectedBarberId ?? "all"}`}
       role="region"
       aria-label={`Agendamentos de ${agenda.dayLabel}`}
       tabIndex={0}
