@@ -9,10 +9,7 @@ import {
   type PanelTeamInviteResult,
 } from "../_constants/panel"
 import { sendTeamAddedEmail, sendTeamSetupEmail } from "../_lib/auth-emails"
-import {
-  formatPanelPhone,
-  normalizePanelPhoneDigits,
-} from "../_lib/panel-barbershop-settings"
+import { formatPhone, normalizePhoneDigits } from "../_helpers/format-phone"
 import { panelTeamInviteSchema } from "../_lib/panel-team-schemas"
 import { PANEL_TEAM_PENDING_LIMIT } from "../_lib/panel-team"
 
@@ -56,7 +53,7 @@ export const inviteTeamMember = async (
     return { ok: false, code: PANEL_TEAM_ERROR_CODES.INVALID }
   }
   const { name, email } = parsed.data
-  const phone = formatPanelPhone(normalizePanelPhoneDigits(parsed.data.phone))
+  const phone = formatPhone(normalizePhoneDigits(parsed.data.phone))
 
   let outcome: InviteOutcome
   try {

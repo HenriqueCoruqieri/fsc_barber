@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { PANEL_BARBERSHOP_VALIDATION_MESSAGES } from "./panel-barbershop-schemas"
-import { isValidPanelPhone } from "./panel-barbershop-settings"
+import { isValidPhone } from "../_helpers/format-phone"
 
 export const PANEL_TEAM_VALIDATION_MESSAGES = {
   NAME: "Informe o nome (2 a 50 caracteres).",
@@ -10,7 +10,7 @@ export const PANEL_TEAM_VALIDATION_MESSAGES = {
 
 const phoneSchema = z
   .string()
-  .refine(isValidPanelPhone, PANEL_TEAM_VALIDATION_MESSAGES.PHONE)
+  .refine(isValidPhone, PANEL_TEAM_VALIDATION_MESSAGES.PHONE)
 
 export const panelTeamPhoneSchema = z.object({
   phone: phoneSchema,

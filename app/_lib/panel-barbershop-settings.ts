@@ -39,21 +39,3 @@ export const PANEL_BARBERSHOP_TIME_OPTIONS: string[] = Array.from(
     return `${hours}:${rest}`
   },
 )
-
-export const normalizePanelPhoneDigits = (value: string) =>
-  value.replace(/\D/g, "")
-
-export const formatPanelPhone = (digits: string) => {
-  if (digits.length === 11) {
-    return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`
-  }
-  if (digits.length === 10) {
-    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`
-  }
-  return digits
-}
-
-export const isValidPanelPhone = (value: string) => {
-  const digits = normalizePanelPhoneDigits(value)
-  return digits.length === 10 || digits.length === 11
-}

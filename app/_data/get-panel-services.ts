@@ -2,7 +2,7 @@ import { cache } from "react"
 import { requirePanelMember } from "./get-panel-access"
 import { getBarbershopDay } from "../_lib/booking-schedule"
 import formatDuration from "../_helpers/format-duration"
-import { formatPanelPrice } from "../_lib/panel-dashboard"
+import formatPrice from "../_helpers/format-price"
 import {
   buildPanelServicesSummary,
   type PanelService,
@@ -112,7 +112,7 @@ export const getPanelServices = cache(async (): Promise<PanelServices> => {
       description: row.description,
       imageUrl: row.imageUrl,
       price,
-      priceLabel: formatPanelPrice(price),
+      priceLabel: formatPrice(price),
       priceInput: price.toFixed(2).replace(".", ","),
       durationMinutes: row.durationMinutes,
       durationLabel: formatDuration(row.durationMinutes),

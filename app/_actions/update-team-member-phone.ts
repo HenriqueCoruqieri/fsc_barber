@@ -8,10 +8,7 @@ import {
   PANEL_TEAM_ERROR_CODES,
   type PanelTeamActionResult,
 } from "../_constants/panel"
-import {
-  formatPanelPhone,
-  normalizePanelPhoneDigits,
-} from "../_lib/panel-barbershop-settings"
+import { formatPhone, normalizePhoneDigits } from "../_helpers/format-phone"
 import { panelTeamPhoneSchema } from "../_lib/panel-team-schemas"
 
 const memberIdSchema = z.uuid()
@@ -35,7 +32,7 @@ export const updateTeamMemberPhone = async (
   const { count } = await db.barbershopMember.updateMany({
     where: { id: parsedId.data, barbershopId },
     data: {
-      phone: formatPanelPhone(normalizePanelPhoneDigits(parsed.data.phone)),
+      phone: formatPhone(normalizePhoneDigits(parsed.data.phone)),
     },
   })
   if (count === 0) {

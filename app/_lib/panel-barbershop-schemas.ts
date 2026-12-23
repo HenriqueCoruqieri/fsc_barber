@@ -1,12 +1,12 @@
 import { z } from "zod"
 import { BOOKING_SLOT_INTERVAL_OPTIONS } from "../_constants/booking"
-import { isAllowedImageUrl } from "./image-url"
 import {
-  PANEL_BARBERSHOP_TIME_OPTIONS,
-  formatPanelPhone,
-  isValidPanelPhone,
-  normalizePanelPhoneDigits,
-} from "./panel-barbershop-settings"
+  formatPhone,
+  isValidPhone,
+  normalizePhoneDigits,
+} from "../_helpers/format-phone"
+import { isAllowedImageUrl } from "./image-url"
+import { PANEL_BARBERSHOP_TIME_OPTIONS } from "./panel-barbershop-settings"
 
 export const PANEL_BARBERSHOP_MAX_PHONES = 5
 
@@ -68,7 +68,7 @@ export const panelBarbershopSettingsSchema = z.object({
   phones: z
     .array(
       z.object({
-        value: z.string().refine(isValidPanelPhone, messages.PHONE_FORMAT),
+        value: z.string().refine(isValidPhone, messages.PHONE_FORMAT),
       }),
     )
     .min(1, messages.PHONES_MIN)
@@ -76,7 +76,7 @@ export const panelBarbershopSettingsSchema = z.object({
     .superRefine((phones, ctx) => {
       const seen = new Set<string>()
       phones.forEach((phone, index) => {
-        const digits = normalizePanelPhoneDigits(phone.value)
+        const digits = normalizePhoneDigits(phone.value)
         if (digits.length !== 10 && digits.length !== 11) return
         if (seen.has(digits)) {
           ctx.addIssue({
@@ -138,7 +138,7 @@ export const toPanelBarbershopSettingsData = (
   description: parsed.description,
   address: parsed.address,
   phones: parsed.phones.map((phone) =>
-    formatPanelPhone(normalizePanelPhoneDigits(phone.value)),
+    formatPhone(normalizePhoneDigits(phone.value)),
   ),
   slotIntervalMinutes: Number(parsed.slotIntervalMinutes),
   openingDays: parsed.openingDays.map((day) => ({

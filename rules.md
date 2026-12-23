@@ -39,7 +39,7 @@ app/
   _components/  componentes de domínio
     ui/         componentes shadcn
   _constants/   constantes
-  _helpers/     funções e callback refs genéricos, sem domínio (ex.: `formatDuration`, `capitalize`, `getInitials`, `focusOnMount`)
+  _helpers/     funções e callback refs genéricos, sem domínio (ex.: `formatDuration`, `formatPrice`, `formatPhone`, `normalizeSearch`, `capitalize`, `getInitials`, `focusOnMount`)
   _lib/         auth.ts, prisma.ts (exporta `db`), utils.ts (`cn`)
   _providers/   providers React
   api/          route handlers (ex.: api/auth)

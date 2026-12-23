@@ -66,11 +66,3 @@ export const getPanelBookingStatus = (
   if (nowMs < startMs + durationMinutes * 60_000) return "IN_PROGRESS"
   return null
 }
-
-const currencyFormatter = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-})
-
-export const formatPanelPrice = (value: number) =>
-  currencyFormatter.format(value)

@@ -31,6 +31,7 @@ import {
 import SignInDialog from "./sign-in-dialog"
 import ResendVerificationButton from "./resend-verification-button"
 import BookingBarberPicker from "./booking-barber-picker"
+import formatPrice from "../_helpers/format-price"
 import BookingSummary from "./booking-summary"
 import BookingTimeSlots from "./booking-time-slots"
 import useDayBookings from "../_hooks/use-day-bookings"
@@ -408,10 +409,7 @@ const ServiceItem = ({
 
             <div className="mt-auto flex items-center justify-between gap-2">
               <p className="text-primary text-sm font-bold">
-                {Intl.NumberFormat("pt-BR", {
-                  style: "currency",
-                  currency: "BRL",
-                }).format(service.price)}
+                {formatPrice(service.price)}
               </p>
 
               <Sheet

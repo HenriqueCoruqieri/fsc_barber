@@ -35,7 +35,7 @@ import {
   PANEL_AGENDA_BOOKING_STATUS,
   type PanelAgendaBooking,
 } from "../_lib/panel-agenda"
-import { formatPanelPrice } from "../_lib/panel-dashboard"
+import formatPrice from "../_helpers/format-price"
 
 interface PanelAgendaBookingSheetProps {
   booking: PanelAgendaBooking
@@ -102,7 +102,7 @@ const PanelAgendaBookingSheet = ({
     { label: "Duração", value: booking.durationLabel },
     {
       label: "Valor",
-      value: formatPanelPrice(booking.price),
+      value: formatPrice(booking.price),
       numeric: true,
       strong: true,
     },

@@ -1,4 +1,5 @@
-import { formatPanelPrice } from "./panel-dashboard"
+import formatPrice from "../_helpers/format-price"
+import normalizeSearch from "../_helpers/normalize-search"
 
 export interface PanelService {
   id: string
@@ -39,17 +40,14 @@ export type PanelServicesTab = (typeof PANEL_SERVICES_TABS)[number]
 export const isPanelServicesTab = (value: string): value is PanelServicesTab =>
   (PANEL_SERVICES_TABS as readonly string[]).includes(value)
 
-export const normalizeServiceSearch = (value: string) =>
-  value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()
-
 export const filterPanelServices = (
   services: PanelService[],
   search: string,
 ) => {
-  const term = normalizeServiceSearch(search)
+  const term = normalizeSearch(search)
   if (!term) return services
   return services.filter((service) =>
-    normalizeServiceSearch(service.name).includes(term),
+    normalizeSearch(service.name).includes(term),
   )
 }
 
@@ -80,7 +78,7 @@ export const buildPanelServicesSummary = (
   const average = active.length
     ? active.reduce((sum, service) => sum + service.price, 0) / active.length
     : null
-  return `${count} · ticket médio ${average === null ? "—" : formatPanelPrice(average)}`
+  return `${count} · ticket médio ${average === null ? "—" : formatPrice(average)}`
 }
 
 export const formatPanelServiceBlockMessage = (count: number) =>

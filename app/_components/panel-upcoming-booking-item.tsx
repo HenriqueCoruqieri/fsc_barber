@@ -1,9 +1,9 @@
 import { Avatar, AvatarFallback } from "./ui/avatar"
 import { Badge } from "./ui/badge"
 import { Card } from "./ui/card"
+import formatPrice from "../_helpers/format-price"
 import {
   PANEL_BOOKING_STATUS,
-  formatPanelPrice,
   type PanelDashboard,
 } from "../_lib/panel-dashboard"
 
@@ -41,7 +41,7 @@ const PanelUpcomingBookingItem = ({
       <div className="border-border flex shrink-0 flex-col items-center justify-center gap-0.5 border-l-[3px] px-4">
         <span className="text-xl font-medium tabular-nums">{booking.time}</span>
         <span className="text-muted-foreground text-xs tabular-nums">
-          {formatPanelPrice(booking.price)}
+          {formatPrice(booking.price)}
         </span>
       </div>
     </Card>

@@ -10,6 +10,7 @@ import {
   getBarbershopTime,
 } from "../_lib/booking-schedule"
 import formatDuration from "../_helpers/format-duration"
+import formatPrice from "../_helpers/format-price"
 
 interface BookingSummaryProps {
   service: {
@@ -36,12 +37,7 @@ const BookingSummary = ({
       <CardContent className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="font-bold">{service.name}</h2>
-          <p className="text-sm font-bold">
-            {Intl.NumberFormat("pt-BR", {
-              style: "currency",
-              currency: "BRL",
-            }).format(service.price)}
-          </p>
+          <p className="text-sm font-bold">{formatPrice(service.price)}</p>
         </div>
 
         <div className="flex items-center justify-between">

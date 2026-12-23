@@ -28,3 +28,7 @@
 - O `rules.md` indica a pasta e o critério de onde fica um helper.
 - ADRs antigos que citam `app/_lib/focus-on-mount.ts` e semelhantes não foram reescritos (registro histórico).
 - Backlog: extrair `formatPanelPrice` (`app/_lib/panel-dashboard.ts`), `normalizePanelPhoneDigits`/`formatPanelPhone` (`app/_lib/panel-barbershop-settings.ts`) e `normalizeServiceSearch` (`app/_lib/panel-services.ts`), hoje usadas só pelo painel.
+
+## Adendo (2026-12-23): helpers extraídos
+
+O backlog acima foi feito: `app/_helpers/format-price.ts` (`formatPrice`, default; também no resumo e no card de serviço do cliente, no lugar do `Intl.NumberFormat` inline), `app/_helpers/format-phone.ts` (`normalizePhoneDigits`, `formatPhone` e `isValidPhone`, named) e `app/_helpers/normalize-search.ts` (`normalizeSearch`, default). Os nomes antigos (`formatPanelPrice`, `normalizePanelPhoneDigits`, `formatPanelPhone`, `isValidPanelPhone`, `normalizeServiceSearch`) deixaram de existir, sem reexport; o corpo e o comportamento não mudaram.

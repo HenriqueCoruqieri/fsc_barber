@@ -6,6 +6,7 @@ import { useForm, type FieldErrors, type FieldPath } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CalendarOffIcon, ExternalLinkIcon, Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
+import { formatPhone, normalizePhoneDigits } from "../_helpers/format-phone"
 import { updatePanelBarbershopSettings } from "../_actions/update-panel-barbershop-settings"
 import { PANEL_BARBERSHOP_MESSAGES } from "../_constants/panel"
 import PanelBarbershopDataFields from "./panel-barbershop-data-fields"
@@ -20,11 +21,7 @@ import {
   panelBarbershopSettingsSchema,
   type PanelBarbershopFormInput,
 } from "../_lib/panel-barbershop-schemas"
-import {
-  formatPanelPhone,
-  normalizePanelPhoneDigits,
-  type PanelBarbershopSettings,
-} from "../_lib/panel-barbershop-settings"
+import { type PanelBarbershopSettings } from "../_lib/panel-barbershop-settings"
 
 type PanelBarbershopTab = "dados" | "horarios" | "regras" | "fechados"
 
@@ -117,7 +114,7 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
       form.reset({
         ...values,
         phones: values.phones.map((phone) => ({
-          value: formatPanelPhone(normalizePanelPhoneDigits(phone.value)),
+          value: formatPhone(normalizePhoneDigits(phone.value)),
         })),
       })
     } catch (error) {
