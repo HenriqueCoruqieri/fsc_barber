@@ -32,6 +32,14 @@ npm install
 
 O `npm install` também configura os git hooks (husky) e gera o Prisma Client.
 
+O `.npmrc` do projeto fixa `legacy-peer-deps=false`, mesmo que a sua configuração do npm diga o contrário: conflitos de peer (`ERESOLVE`) aparecem também na instalação local. Não os contorne com `--legacy-peer-deps` nem `--force`.
+
+Se a instalação com o npm 12 parar em `EALLOWREMOTE`, use o npm 11 só para instalar:
+
+```bash
+npx -y npm@11 install
+```
+
 ### 2. Variáveis de ambiente
 
 Copie o arquivo de exemplo e preencha os valores:

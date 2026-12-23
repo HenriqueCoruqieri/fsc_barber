@@ -22,7 +22,7 @@ O workflow tem só `contents: read`, não persiste as credenciais do checkout e 
 ### Por que dois passos de instalação
 
 - `npm install --dry-run` resolve as dependências como o `npm install` da Vercel e acusa o conflito de peer opcional entre `nodemailer` e `next-auth` (verificado em cópia, com npm 11.21.3 e `--legacy-peer-deps=false`).
-- `npm ci` faz a instalação fiel ao lock, mas não acusa esse conflito, pois confia no lock (conferido por leitura do código do npm 12.2.3). Hoje ele falha por outro motivo: o lock não tem `@opentelemetry/api`.
+- `npm ci` faz a instalação fiel ao lock, mas não acusa esse conflito, pois confia no lock (conferido por leitura do código do npm 12.2.3).
 
 Por isso o primeiro passo não é redundante e não deve ser removido.
 
@@ -33,7 +33,7 @@ Por isso o primeiro passo não é redundante e não deve ser removido.
 
 ## Consequências
 
-- O workflow ainda não foi executado no GitHub. Enquanto o conflito do `nodemailer` existir, é esperado que falhe no passo `Check dependency resolution`.
+- A primeira execução no GitHub (PR #20, commit `c43a07d`) falhou, como esperado, no passo `Check dependency resolution`, com `ERESOLVE` (conferido pelo usuário no log). O conflito foi corrigido pelo [ADR 0040](0040-nodemailer-peer-override.md).
 - O CI não bloqueia o merge: não há proteção de branch.
 - Não substitui o QA: não faz E2E nem confere o banco.
 - O build precisa de rede para o `next/font/google`.
