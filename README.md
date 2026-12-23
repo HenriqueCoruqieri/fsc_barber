@@ -32,6 +32,14 @@ npm install
 
 O `npm install` também configura os git hooks (husky) e gera o Prisma Client.
 
+O `.npmrc` do projeto fixa `legacy-peer-deps=false`, mesmo que a sua configuração do npm diga o contrário: conflitos de peer (`ERESOLVE`) aparecem também na instalação local. Não os contorne com `--legacy-peer-deps` nem `--force`.
+
+Se a instalação com o npm 12 parar em `EALLOWREMOTE`, use o npm 11 só para instalar:
+
+```bash
+npx -y npm@11 install
+```
+
 ### 2. Variáveis de ambiente
 
 Copie o arquivo de exemplo e preencha os valores:
@@ -235,6 +243,18 @@ npm run -s qa:session -- --panel-fixtures # além do normal, cria reservas do qa
 - O `--panel-fixtures` é idempotente (pula horários já ocupados) e usa só serviços ativos da Barbearia QA; o `--reset` remove essas reservas.
 - Só escreve nos usuários QA e se recusa a rodar com `NODE_ENV=production`.
 - Usa o `DATABASE_URL` do `.env` e exige Node 22.18 ou superior. Um aviso `MODULE_TYPELESS_PACKAGE_JSON` no stderr é esperado e inofensivo.
+
+## Integração contínua
+
+O GitHub Actions (`.github/workflows/ci.yml`) roda em cada pull request e em cada push na `main`, com Node 24, e verifica:
+
+1. se as dependências resolvem sem conflito (`npm install --dry-run --ignore-scripts`);
+2. a instalação a partir do lock (`npm ci`);
+3. o lint (`npm run lint`);
+4. os tipos (`npx next typegen` e `npx tsc --noEmit`);
+5. o build (`npm run build`).
+
+Não é preciso configurar segredos no GitHub: o workflow usa valores fictícios. O CI não bloqueia o merge e não roda testes E2E.
 
 ## Contribuindo
 
