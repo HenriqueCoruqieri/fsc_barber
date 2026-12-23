@@ -8,6 +8,16 @@ export interface PanelAgendaWeekDay {
   isSelected: boolean
   isToday: boolean
   isClosed: boolean
+  href: string
+}
+
+export interface PanelAgendaBarberChip {
+  id: string
+  name: string
+  image: string | null
+  initials: string
+  href: string
+  isActive: boolean
 }
 
 export interface PanelAgendaBooking {
@@ -30,10 +40,15 @@ export interface PanelAgenda {
   dayLabel: string
   isToday: boolean
   monthLabel: string
-  previousWeekDay: string
-  nextWeekDay: string
+  title: string
+  previousWeekHref: string
+  nextWeekHref: string
   weekDays: PanelAgendaWeekDay[]
+  chips: PanelAgendaBarberChip[]
+  allBarbersHref: string | null
+  selectedBarberId: string | null
   summaryLabel: string
+  emptyLabel: string
   hoursLabel: string | null
   nowTime: string | null
   nowIndex: number | null

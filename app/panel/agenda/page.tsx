@@ -9,8 +9,11 @@ interface PanelAgendaPageProps {
 
 const PanelAgendaPage = async ({ searchParams }: PanelAgendaPageProps) => {
   await requirePanelMember()
-  const { day } = await searchParams
-  const agenda = await getPanelAgenda(Array.isArray(day) ? day[0] : day)
+  const { day, barber } = await searchParams
+  const agenda = await getPanelAgenda(
+    Array.isArray(day) ? day[0] : day,
+    Array.isArray(barber) ? barber[0] : barber,
+  )
 
   return (
     <div className="flex h-[calc(100dvh-var(--panel-header-height))] flex-col overflow-hidden">

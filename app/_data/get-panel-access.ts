@@ -9,6 +9,8 @@ export type PanelAccess =
   | {
       status: "unverified" | "ok"
       role: BarbershopRole
+      userId: string
+      memberId: string
       barbershopId: string
       barbershopName: string
     }
@@ -22,6 +24,7 @@ export const getPanelAccess = cache(async (): Promise<PanelAccess> => {
     db.barbershopMember.findUnique({
       where: { userId },
       select: {
+        id: true,
         role: true,
         barbershop: { select: { id: true, name: true } },
       },
@@ -35,6 +38,8 @@ export const getPanelAccess = cache(async (): Promise<PanelAccess> => {
   return {
     status: unverifiedCount > 0 ? "unverified" : "ok",
     role: member.role,
+    userId,
+    memberId: member.id,
     barbershopId: member.barbershop.id,
     barbershopName: member.barbershop.name,
   }

@@ -11,14 +11,11 @@ interface PanelAgendaHeaderProps {
 const PanelAgendaHeader = ({ agenda }: PanelAgendaHeaderProps) => {
   return (
     <div className="shrink-0 px-4 pt-5">
-      <h1 className="text-xl font-bold">Agenda</h1>
+      <h1 className="text-xl font-bold">{agenda.title}</h1>
 
       <div className="mt-5 flex items-center justify-between">
         <Button asChild variant="ghost" size="icon" className="size-10">
-          <Link
-            href={`?day=${agenda.previousWeekDay}`}
-            aria-label="Semana anterior"
-          >
+          <Link href={agenda.previousWeekHref} aria-label="Semana anterior">
             <ChevronLeftIcon className="size-4" aria-hidden="true" />
           </Link>
         </Button>
@@ -26,7 +23,7 @@ const PanelAgendaHeader = ({ agenda }: PanelAgendaHeaderProps) => {
           {agenda.monthLabel}
         </span>
         <Button asChild variant="ghost" size="icon" className="size-10">
-          <Link href={`?day=${agenda.nextWeekDay}`} aria-label="Próxima semana">
+          <Link href={agenda.nextWeekHref} aria-label="Próxima semana">
             <ChevronRightIcon className="size-4" aria-hidden="true" />
           </Link>
         </Button>
@@ -39,7 +36,7 @@ const PanelAgendaHeader = ({ agenda }: PanelAgendaHeaderProps) => {
         {agenda.weekDays.map((weekDay) => (
           <Link
             key={weekDay.day}
-            href={`?day=${weekDay.day}`}
+            href={weekDay.href}
             aria-current={weekDay.isSelected ? "date" : undefined}
             aria-label={`${weekDay.weekdayName}, ${weekDay.dayNumber}${weekDay.isToday ? ", hoje" : ""}${weekDay.isClosed ? ", fechado" : ""}`}
             className={cn(

@@ -27,7 +27,7 @@ const PanelAgendaDayList = ({ agenda }: PanelAgendaDayListProps) => {
         <div className="text-muted-foreground flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center">
           <CalendarCheckIcon className="size-6" aria-hidden="true" />
           <p className="text-foreground text-sm font-medium">
-            Nenhum agendamento neste dia
+            {agenda.emptyLabel}
           </p>
         </div>
       ) : (
