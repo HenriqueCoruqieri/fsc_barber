@@ -9,7 +9,7 @@ O projeto não tinha verificação automática fora da máquina de quem desenvol
 
 ## Decisão
 
-Um workflow do GitHub Actions (`.github/workflows/ci.yml`), disparado em `pull_request` e em push na `main`, com o job `quality` (Ubuntu, Node 24):
+Um workflow do GitHub Actions (`.github/workflows/ci.yml`), disparado em `pull_request` e em push na `main`, com dois jobs independentes (Ubuntu, Node 24). O job `quality` roda:
 
 1. `npm install --dry-run --ignore-scripts`
 2. `npm ci`
@@ -25,6 +25,20 @@ O workflow tem só `contents: read`, não persiste as credenciais do checkout e 
 - `npm ci` faz a instalação fiel ao lock, mas não acusa esse conflito, pois confia no lock (conferido por leitura do código do npm 12.2.3).
 
 Por isso o primeiro passo não é redundante e não deve ser removido.
+
+### Job `migrations`
+
+Testa as migrations em um Postgres 16 descartável (service do próprio job), mesma versão principal do Neon, depois de `npm ci`:
+
+1. `npx prisma migrate deploy`: aplica todas as migrations em um banco vazio.
+2. `npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code`: compara o banco resultante com o `schema.prisma`; termina com código 2 se houver diferença.
+
+A `DATABASE_URL` do job aponta para esse banco em `localhost`, com credenciais fictícias. O CI não usa o Neon: é o banco real do projeto, o workflow roda em pull requests ainda não revisados e usá-lo exigiria um segredo no GitHub; além disso, o teste precisa partir de um banco vazio. O job não roda seed nem `qa:session` e não aplica nada no banco real: isso continua sendo passo do usuário. Se uma migration já aplicada falhar no job, ela não se edita (checksum).
+
+Limites:
+
+- Com o banco vazio, o SQL de ajuste de dados das migrations roda sem linhas: o job não prova que ele funciona com dados existentes.
+- CHECK, trigger e índice parcial, se adotados, podem não aparecer no `migrate diff`.
 
 ## Alternativas consideradas
 

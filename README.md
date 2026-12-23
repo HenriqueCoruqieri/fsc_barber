@@ -246,13 +246,20 @@ npm run -s qa:session -- --panel-fixtures # além do normal, cria reservas do qa
 
 ## Integração contínua
 
-O GitHub Actions (`.github/workflows/ci.yml`) roda em cada pull request e em cada push na `main`, com Node 24, e verifica:
+O GitHub Actions (`.github/workflows/ci.yml`) roda em cada pull request e em cada push na `main`, com Node 24, em dois jobs independentes. O job `quality` verifica:
 
 1. se as dependências resolvem sem conflito (`npm install --dry-run --ignore-scripts`);
 2. a instalação a partir do lock (`npm ci`);
 3. o lint (`npm run lint`);
 4. os tipos (`npx next typegen` e `npx tsc --noEmit`);
 5. o build (`npm run build`).
+
+O job `migrations` usa um PostgreSQL 16 descartável (mesma versão principal do Neon) e verifica:
+
+1. se as migrations aplicam em um banco vazio (`npx prisma migrate deploy`);
+2. se o banco resultante bate com o `prisma/schema.prisma` (`npx prisma migrate diff ... --exit-code`).
+
+Ele não testa as migrations sobre dados existentes e não toca no banco real: aplicar migration nele continua sendo um passo seu. Se o job falhar, não edite uma migration já aplicada (o Prisma confere o checksum).
 
 Não é preciso configurar segredos no GitHub: o workflow usa valores fictícios. O CI não bloqueia o merge e não roda testes E2E.
 

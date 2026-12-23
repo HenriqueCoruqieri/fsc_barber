@@ -11,7 +11,11 @@ Não há runner de testes nem specs salvos. A validação de cada etapa é feita
 Ressalva honesta: o E2E via MCP não fica salvo e pode variar entre rodadas. O checklist abaixo e os roteiros registrados nos relatórios (`qa-report-*.md`, `bug-report.md`) compensam em parte.
 
 ## CI (camada automática)
-O GitHub Actions (`.github/workflows/ci.yml`, ADR [0039](decisions/0039-github-actions-ci.md)) roda em cada `pull_request` e push na `main`, nesta ordem: `npm install --dry-run --ignore-scripts`, `npm ci`, `npm run lint`, `npx next typegen`, `npx tsc --noEmit` e `npm run build`, com variáveis fictícias. Não faz E2E nem confere o banco, então **não substitui o QA**. Também não bloqueia merge, pois não há proteção de branch.
+O GitHub Actions (`.github/workflows/ci.yml`, ADR [0039](decisions/0039-github-actions-ci.md)) roda em cada `pull_request` e push na `main`, nesta ordem: `npm install --dry-run --ignore-scripts`, `npm ci`, `npm run lint`, `npx next typegen`, `npx tsc --noEmit` e `npm run build`, com variáveis fictícias (job `quality`).
+
+O job `migrations`, independente, sobe um Postgres 16 descartável (mesma versão principal do Neon), aplica as migrations em banco vazio (`npx prisma migrate deploy`) e falha se o resultado divergir do `schema.prisma` (`npx prisma migrate diff ... --exit-code`). Não prova o SQL de ajuste de dados com dados existentes, e CHECK, trigger e índice parcial, se adotados, podem não aparecer no `diff`. Não acessa nem altera o Neon: aplicar migration no banco real continua sendo passo do usuário (ver "Migrations no banco real").
+
+O CI não faz E2E nem confere o banco real, então **não substitui o QA**. Também não bloqueia merge, pois não há proteção de branch.
 
 ## Usuários QA e `qa:session`
 - `npm run -s qa:session` cria ou atualiza `qa1@fsc-barber.test` ("QA Tester 1") e `qa2@fsc-barber.test` ("QA Tester 2"), grava neles uma **senha aleatória nova a cada execução** (hash bcrypt) e imprime um JSON no stdout (`baseUrl`, `cookieName`, e por usuário `email`, `name`, `userId`, `sessionToken`, `expires`, `password`). O `sessionToken` é um **JWT** do NextAuth (24h, assinado com `NEXTAUTH_SECRET` do `.env`, obrigatória). Também cria a fixture `qa-google@fsc-barber.test` (sem senha, com `Account` `google` fictício), que sai no JSON só com `email`, `name` e `userId`, para testar os conflitos sem OAuth real. Não cria linhas em `sessions`. É a escrita de dados de teste do fluxo de QA; a única outra permitida é o `panel:link-member` restrito descrito abaixo.
