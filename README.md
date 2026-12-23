@@ -236,6 +236,18 @@ npm run -s qa:session -- --panel-fixtures # além do normal, cria reservas do qa
 - Só escreve nos usuários QA e se recusa a rodar com `NODE_ENV=production`.
 - Usa o `DATABASE_URL` do `.env` e exige Node 22.18 ou superior. Um aviso `MODULE_TYPELESS_PACKAGE_JSON` no stderr é esperado e inofensivo.
 
+## Integração contínua
+
+O GitHub Actions (`.github/workflows/ci.yml`) roda em cada pull request e em cada push na `main`, com Node 24, e verifica:
+
+1. se as dependências resolvem sem conflito (`npm install --dry-run --ignore-scripts`);
+2. a instalação a partir do lock (`npm ci`);
+3. o lint (`npm run lint`);
+4. os tipos (`npx next typegen` e `npx tsc --noEmit`);
+5. o build (`npm run build`).
+
+Não é preciso configurar segredos no GitHub: o workflow usa valores fictícios. O CI não bloqueia o merge e não roda testes E2E.
+
 ## Contribuindo
 
 - Commits seguem [Conventional Commits](https://www.conventionalcommits.org/) — validados automaticamente no `commit-msg`.

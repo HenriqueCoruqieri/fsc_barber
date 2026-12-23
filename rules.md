@@ -27,6 +27,7 @@ Este arquivo é mantido pelo agente `docs`. Ao adotar uma nova biblioteca, padr�
 | Qualidade | ESLint 9 (`eslint-config-next`), Prettier + `prettier-plugin-tailwindcss` | |
 | MCPs (agentes) | playwright, context7, neon (remoto), github (remoto), next-devtools, shadcn | Configurados em `.mcp.json` (versionado). Servidores locais via `cmd /c npx -y`; Neon via `https://mcp.neon.tech/mcp` com `Authorization: Bearer ${NEON_API_KEY}` e em modo só leitura (`x-read-only: "true"`); GitHub via `https://api.githubcopilot.com/mcp/` com `Authorization: Bearer ${GITHUB_PAT}`, allowlist de ferramentas de issues (`X-MCP-Tools`) e `X-MCP-Lockdown: true` (backlog em Issues, ADR 0007). `playwright` roda com `--isolated` (com janela visível, para acompanhar os testes); saída em `.playwright-mcp/` (ignorada pelo git). Setup no README. |
 | Testes | Sem runner de testes; checks estáticos (`tsc`, `lint`, `build`) + validação E2E via MCP | Ver [docs/testing.md](docs/testing.md). |
+| CI | GitHub Actions | `.github/workflows/ci.yml`: em `pull_request` e push na `main`, com Node 24, confere a resolução de dependências (`npm install --dry-run`), `npm ci`, lint, typecheck e build, sem segredos. Não bloqueia merge (sem proteção de branch) nem substitui o QA. ADR 0039. |
 | Git hooks | husky + lint-staged + git-commit-msg-linter | `pre-commit` roda eslint --fix e prettier nos `.ts/.tsx`; `commit-msg` valida Conventional Commits. |
 
 ## 2. Estrutura de pastas
