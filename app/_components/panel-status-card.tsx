@@ -36,6 +36,12 @@ const PanelStatusCard = ({ status }: PanelStatusCardProps) => {
               <span className="text-foreground font-medium">
                 {status.nextFreeTime}
               </span>
+              {status.nextFreeBarbersLabel ? (
+                <span className="break-words">
+                  {" "}
+                  {status.nextFreeBarbersLabel}
+                </span>
+              ) : null}
             </>
           ) : (
             "Sem horários livres hoje"

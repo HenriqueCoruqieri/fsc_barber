@@ -1,6 +1,6 @@
 # 0038 — Agenda e Dashboard por barbeiro (escopo por papel)
 
-- Status: aceita (parcial: Agenda e Dashboard entregues, etapas 1 a 3 de `panel-barber-scope`; falta renderizar `nextFreeBarbersLabel`, etapa 4)
+- Status: aceita (implementada; etapas 1 a 4 de `panel-barber-scope` concluídas)
 - Data: 2026-12-23
 
 ## Contexto
@@ -30,7 +30,9 @@ Entregue na etapa 3 (Dashboard):
 - **Barbeiros do escopo:** `AND [bookableBarberWhere(barbershopId), { userId }]` (fonte única, ADR 0028); se o BARBER não for elegível, vale o estado `noBarbers`. O "Próximo horário livre" dele usa `getBookingTimeList` e `isBarberBusyAt` só com as reservas dele. Aberta/Fechada e o horário continuam os da barbearia.
 - **`nextFreeBarbersLabel`** no contrato `PanelDashboard.status` (`string | null`, ADR 0022): "com <PrimeiroNome>" ou "com <PrimeiroNome> e +N" para o OWNER; `null` para o BARBER e sem horário livre. Calculado no servidor.
 
-Previsto para a etapa seguinte e **ainda não implementado** (este ADR fecha com ela): renderizar o `nextFreeBarbersLabel` no `PanelStatusCard`.
+Entregue na etapa 4 (texto do próximo horário livre):
+
+- **`PanelStatusCard` renderiza o `nextFreeBarbersLabel`** inline depois do horário, num `span` com `break-words` dentro do `<p>` `text-muted-foreground`, só quando o valor não é nulo: o OWNER vê "10:30 com João e +2" e o BARBER (valor `null`) só "HH:MM". Os estados fechada, sem barbeiros e sem horários livres não mudam.
 
 ## Alternativas consideradas
 
