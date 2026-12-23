@@ -47,6 +47,8 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
   const monthRange = getBarbershopMonthRange(today)
   const weekDays = getBarbershopWeekDays(today)
   const sevenDaysEnd = new Date(nowMs + 7 * DAY_IN_MS)
+  const isBarber = access.role === "BARBER"
+  const barberScope = isBarber ? { barberId: access.userId } : {}
 
   const [
     openingHour,
@@ -58,6 +60,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
     monthGroups,
     bookableBarbers,
     barbershop,
+    barberServiceCount,
   ] = await Promise.all([
     db.barbershopOpeningHour.findUnique({
       where: { barbershopId_weekday: { barbershopId, weekday } },
@@ -67,6 +70,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       where: {
         barbershopId,
         date: { gte: todayRange.start, lt: todayRange.end },
+        ...barberScope,
       },
       orderBy: { date: "asc" },
       select: {
@@ -81,22 +85,32 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       },
     }),
     db.booking.findFirst({
-      where: { barbershopId, date: { gt: now } },
+      where: { barbershopId, date: { gt: now }, ...barberScope },
       orderBy: { date: "asc" },
       select: { date: true, service: { select: { name: true } } },
     }),
     db.booking.count({
-      where: { barbershopId, date: { gte: now, lt: sevenDaysEnd } },
+      where: {
+        barbershopId,
+        date: { gte: now, lt: sevenDaysEnd },
+        ...barberScope,
+      },
     }),
     db.booking.findMany({
       where: {
         barbershopId,
         date: { gte: weekRange.start, lt: weekRange.end },
+        ...barberScope,
       },
       select: { date: true },
     }),
     db.barbershopService.findMany({
-      where: { barbershopId },
+      where: {
+        barbershopId,
+        ...(isBarber
+          ? { barberServices: { some: { memberId: access.memberId } } }
+          : {}),
+      },
       select: { id: true, name: true, active: true },
     }),
     db.booking.groupBy({
@@ -104,17 +118,31 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       where: {
         barbershopId,
         date: { gte: monthRange.start, lt: monthRange.end },
+        ...barberScope,
       },
       _count: { _all: true },
     }),
     db.barbershopMember.findMany({
-      where: bookableBarberWhere(barbershopId),
-      select: { userId: true },
+      where: isBarber
+        ? {
+            AND: [bookableBarberWhere(barbershopId), { userId: access.userId }],
+          }
+        : bookableBarberWhere(barbershopId),
+      select: { userId: true, user: { select: { name: true } } },
     }),
     db.barbershop.findUniqueOrThrow({
       where: { id: barbershopId },
       select: { slotIntervalMinutes: true },
     }),
+    isBarber
+      ? db.barberService.count({
+          where: {
+            memberId: access.memberId,
+            barbershopId,
+            service: { active: true },
+          },
+        })
+      : Promise.resolve(0),
   ])
 
   const nowMinutes = toMinutes(nowTime)
@@ -156,6 +184,23 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
           intervalMinutes: barbershop.slotIntervalMinutes,
           durationMinutes: 0,
         }).find((time) => time > nowTime && hasFreeBarber(time)) ?? null)
+      : null
+  const nextFreeMinute = nextFreeTime ? toMinutes(nextFreeTime) : null
+  const freeBarberNames =
+    nextFreeMinute !== null && !isBarber
+      ? bookableBarbers
+          .filter(
+            (barber) =>
+              !isBarberBusyAt(busySlots, barber.userId, nextFreeMinute),
+          )
+          .map((barber) => barber.user.name?.trim() || "Barbeiro")
+          .sort((a, b) => a.localeCompare(b, "pt-BR"))
+      : []
+  const nextFreeBarbersLabel =
+    freeBarberNames.length > 0
+      ? `com ${freeBarberNames[0].split(/\s+/)[0]}${
+          freeBarberNames.length > 1 ? ` e +${freeBarberNames.length - 1}` : ""
+        }`
       : null
 
   const upcoming = todayBookings.flatMap((booking) => {
@@ -226,7 +271,13 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       roleLabel: PANEL_ROLE_LABELS[access.role],
       todayLabel: capitalize(todayLabel),
     },
-    status: { isOpen, hoursLabel, nextFreeTime, noBarbers },
+    status: {
+      isOpen,
+      hoursLabel,
+      nextFreeTime,
+      nextFreeBarbersLabel,
+      noBarbers,
+    },
     metrics: [
       {
         id: "today",
@@ -248,9 +299,13 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       },
       {
         id: "services",
-        label: "Serviços ativos",
-        value: String(services.filter((service) => service.active).length),
-        hint: "no catálogo",
+        label: isBarber ? "Serviços que realizo" : "Serviços ativos",
+        value: String(
+          isBarber
+            ? barberServiceCount
+            : services.filter((service) => service.active).length,
+        ),
+        hint: isBarber ? "ativos para você" : "no catálogo",
       },
     ],
     upcoming,

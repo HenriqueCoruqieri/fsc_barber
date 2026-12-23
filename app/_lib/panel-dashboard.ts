@@ -17,6 +17,7 @@ export interface PanelDashboard {
     isOpen: boolean
     hoursLabel: string | null
     nextFreeTime: string | null
+    nextFreeBarbersLabel: string | null
     noBarbers: boolean
   }
   metrics: PanelMetric[]
