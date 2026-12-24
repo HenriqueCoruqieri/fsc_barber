@@ -446,6 +446,10 @@ const ServiceItem = ({
                       <Calendar
                         variant="booking"
                         mode="single"
+                        classNames={{
+                          month_grid:
+                            "block w-full [&>tbody]:block [&>thead]:block",
+                        }}
                         locale={ptBR}
                         selected={selectedDay}
                         onSelect={handleDateSelect}

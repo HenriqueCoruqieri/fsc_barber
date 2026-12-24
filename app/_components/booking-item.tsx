@@ -88,28 +88,28 @@ const BookingItem = ({ booking }: BookingItemProps) => {
         <Card className="w-full">
           <CardContent className="flex justify-between p-0">
             {/* ESQUERDA */}
-            <div className="flex flex-col gap-2 py-4 pl-5">
+            <div className="flex min-w-0 flex-1 flex-col gap-2 py-4 pr-3 pl-5 text-left">
               <Badge
                 className="w-fit"
                 variant={isConfirmed ? "default" : "secondary"}
               >
                 {isConfirmed ? "Confirmado" : "Concluído"}
               </Badge>
-              <h3 className="font-semibold">{booking.service.name}</h3>
+              <h3 className="truncate font-semibold">{booking.service.name}</h3>
 
               <div className="flex items-center gap-2">
                 <Avatar className="h-6 w-6">
                   <AvatarImage src={booking.service.imageUrl ?? undefined} />
                 </Avatar>
-                <p className="text-sm">{barbershop.name}</p>
+                <p className="min-w-0 truncate text-sm">{barbershop.name}</p>
               </div>
-              <p className="text-muted-foreground text-left text-xs">
+              <p className="text-muted-foreground text-xs">
                 Barbeiro: {barberName}
               </p>
             </div>
 
             {/* DIREITA */}
-            <div className="item-center flex flex-col justify-center border-l-3 border-solid px-7">
+            <div className="flex shrink-0 flex-col justify-center border-l-3 border-solid px-5 text-center">
               <p className="text-sm capitalize">
                 {format(barbershopDay, "MMMM", { locale: ptBR })}
               </p>
