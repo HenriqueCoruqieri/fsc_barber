@@ -145,8 +145,18 @@ O MCP do GitHub acessa as Issues do repositório (backlog e problemas conhecidos
 - Mensagem só com a linha de assunto, curta e resumida. Sem corpo nem rodapé.
 - Tipos: `feat`, `fix`, `refactor`, `test`, `chore`, `docs`, `style`, `perf`, `build`, `ci`.
 - Um commit por etapa validada pelo QA. O QA não cria arquivos de teste; vão no commit as mudanças da etapa e as de docs feitas por causa dela.
-- Nunca usar `--no-verify`. Nunca fazer `git push` sem pedido explícito do usuário.
+- Nunca usar `--no-verify`. Nunca fazer `git push` sem pedido explícito do usuário, nem criar ou trocar de branch, abrir ou fazer merge de PR: isso é sempre do usuário, nenhum agente nem o orquestrador faz.
 - Nunca versionar: `.env`, `.next/`, `node_modules/`, `*.tsbuildinfo`, `.claude/flow/`.
+
+### Pull Request (sugestão; ADR 0041)
+Entregas grandes podem sair por PR em vez de commit direto na `main`, para passar pelo CI (ADR 0039) e pelo preview da Vercel antes do deploy. [ADR 0041](docs/decisions/0041-pull-request-suggestion.md).
+- **A decisão é do usuário.** O arquiteto só sugere, no cabeçalho do plano (`Sugestão de PR: sim | não — motivo`, `Branch sugerida`, `Decisão do usuário: pendente | PR | main`). O `/consult` (na aprovação do plano) e o `/implement` (na preparação, se ainda `pendente`) perguntam e gravam a resposta no `plan.md`; plano sem os campos vale como `não`.
+- **Critério do `sim`:** migration Prisma, `RN-*` nova ou alterada, ADR novo, mudança de autenticação ou autorização, mais de uma etapa; também dependência nova ou de versão principal, `next.config.ts`, `.github/workflows/`, variável de ambiente e o que afete build ou deploy. `/fix` e refactor de uma etapa: `não`. Na dúvida, `sim`.
+- **Branch:** `<tipo>/<slug>` (tipo do Conventional Commits, slug em inglês e kebab-case). O **usuário** a cria e troca; o orquestrador só mostra os comandos e confere com `git branch --show-current`.
+- **Título e descrição:** o arquiteto os monta no **Modo PR** e grava em `.claude/flow/<slug>/pr.md`, no padrão dos PRs #20 e #21: título em Conventional Commits, em inglês, sem escopo; corpo em português com Contexto, O que muda, Etapas, Limites/Fora do escopo, Referências, `Closes #N` e, com migration, Ordem de merge. O `commit-manager` não muda.
+- **Ordem do usuário:** push, abrir o PR, CI verde (`quality` e `migrations`), migration aplicada no banco de produção (se houver), merge commit, `git switch main` e `git pull`. Migration de PR precisa ser compatível com o código anterior (aditiva); remover, renomear ou trocar o tipo de coluna ou tabela exige duas entregas (expand/contract).
+- Sem `DATABASE_URL` própria no ambiente Preview da Vercel, o preview usa o banco de produção; isso não substitui o QA. O CI não bloqueia o merge (a `main` não tem proteção).
+- O `/fix` segue direto na `main` e avisa se começar fora dela.
 
 ## 5. Fluxo de desenvolvimento com agentes
 
@@ -156,10 +166,10 @@ Os agentes ficam em `.claude/agents/`. A sessão principal atua como **orquestra
 
 | Comando | O que faz |
 |---|---|
-| `/consult <pedido>` | Conversa com o arquiteto: ele questiona, tira dúvidas e monta o plano em `.claude/flow/<slug>/plan.md`. Não implementa. |
-| `/implement <slug>` | Executa o plano etapa por etapa, com review, QA, docs e pausa para commit. Retoma de onde parou se interrompido. |
+| `/consult <pedido>` | Conversa com o arquiteto: ele questiona, tira dúvidas e monta o plano em `.claude/flow/<slug>/plan.md`. Na aprovação, se o arquiteto sugerir PR, pergunta ao usuário PR ou main. Não implementa. |
+| `/implement <slug>` | Executa o plano etapa por etapa, com review, QA, docs e pausa para commit. Retoma de onde parou se interrompido. Se o arquiteto sugeriu PR e a decisão está pendente, pergunta PR ou main; com PR, explica os comandos do usuário e, no encerramento, entrega o título e a descrição do PR. |
 | `/implement <pedido>` | Para tarefas pequenas: o arquiteto gera um plano rápido (só pergunta o essencial), o usuário aprova e a execução começa. |
-| `/fix <bug>` ou `/fix #N` | O QA reproduz o bug com um roteiro E2E no navegador (MCP) (com `#N`, lê a issue como descrição), o executor corrige a causa raiz, reviewer e QA validam e o commit `fix:` é sugerido (com `(closes #N)` quando há issue; ela só fecha no push). Bugs que exigem migration ou mudam regra de negócio são redirecionados ao `/consult`. |
+| `/fix <bug>` ou `/fix #N` | O QA reproduz o bug com um roteiro E2E no navegador (MCP) (com `#N`, lê a issue como descrição), o executor corrige a causa raiz, reviewer e QA validam e o commit `fix:` é sugerido (com `(closes #N)` quando há issue; ela só fecha no push). Bugs que exigem migration ou mudam regra de negócio são redirecionados ao `/consult`. Segue direto na `main` (avisa se estiver em outra branch). |
 | `/review [alvo]` | O reviewer revisa as mudanças não commitadas, um arquivo, pasta, commit ou intervalo de commits contra este arquivo. Se o usuário pedir, os executores corrigem os apontamentos. Não faz commit. |
 | `/test [alvo]` | O QA testa (checks estáticos + roteiros E2E via MCP) as mudanças não commitadas, os fluxos afetados por um arquivo ou pasta, uma funcionalidade ou `all` (checks + checklist de regressão completo). Não corrige nada: problemas encontrados viram sugestões de `/fix` e, com aprovação do usuário, propostas de issue. |
 
@@ -167,7 +177,7 @@ As skills ficam em `.claude/skills/`.
 
 | Agente | Responsabilidade | Escreve código de produção? |
 |---|---|---|
-| `architect` | Planeja, levanta dúvidas, divide em etapas commitáveis com critérios de aceite | Não |
+| `architect` | Planeja, levanta dúvidas, divide em etapas commitáveis com critérios de aceite; sugere PR e, se o usuário aceitar, monta título e descrição (Modo PR) | Não |
 | `ui-designer` | Especifica layout, componentes, estados visuais, responsividade e acessibilidade | Não |
 | `frontend` | Páginas, componentes, estado e formulários | Sim |
 | `backend` | Server actions, dados, API, Prisma, auth, validação; integra com a UI | Sim |
@@ -179,7 +189,7 @@ As skills ficam em `.claude/skills/`.
 ### Ordem
 
 ```
-1. architect ──(dúvidas)──► usuário ──► plano aprovado pelo usuário
+1. architect ──(dúvidas)──► usuário ──► plano aprovado pelo usuário (com a sugestão de PR do arquiteto e a decisão PR ou main do usuário)
 2. Para cada etapa do plano:
    a. ui-designer (se a etapa tiver tela)
    b. frontend ou backend implementa
@@ -191,7 +201,7 @@ As skills ficam em `.claude/skills/`.
              └─ APPROVED ─► e
    e. docs (se houve mudança de stack, dependência, variável de ambiente, script ou convenção, ADR, regra de negócio ou propostas de issue aprovadas pelo usuário)
    f. commit-manager sugere o commit ──► PAUSA: usuário commita ──► próxima etapa
-3. Encerramento: resumo das etapas, commits e sugestões do reviewer não aplicadas
+3. Encerramento: resumo das etapas, commits e sugestões do reviewer não aplicadas; com decisão PR, o architect em Modo PR monta o título e a descrição e o orquestrador mostra os passos do usuário (push, PR, CI, migration, merge)
 ```
 
 ### Quando pular o `reviewer`
@@ -209,6 +219,7 @@ Ficam em `.claude/flow/<slug>/` (ignorado pelo git):
 - `ui-spec-etapa-<n>.md` — spec do UI Designer
 - `review-etapa-<n>.md` — relatório do reviewer
 - `qa-report-etapa-<n>.md` — relatório do QA
+- `pr.md` — título e descrição do PR (só com decisão PR; escrito pelo arquiteto no Modo PR)
 
 ### Quando acionar o `docs`
 

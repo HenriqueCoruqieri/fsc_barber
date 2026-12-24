@@ -29,10 +29,11 @@ Você (sessão principal) é o **ponte** entre o usuário e o agente `architect`
 3. Quando retornar `STATUS: PLAN_READY`, leia o `plan.md` gerado.
 
 ## 3. Aprovação
-1. Mostre ao usuário um resumo do plano: objetivo, premissas assumidas, etapas (responsável e commit sugerido de cada uma) e mudanças de stack.
+1. Mostre ao usuário um resumo do plano: objetivo, premissas assumidas, etapas (responsável e commit sugerido de cada uma), mudanças de stack e a **sugestão de PR** do arquiteto (`sim` com a branch sugerida e o motivo, ou `não`).
 2. Pergunte com AskUserQuestion: **Aprovar plano** / **Ajustar**.
    - Ajustar → colete o que o usuário quer mudar, envie ao arquiteto via SendMessage e volte ao passo 3.1.
-3. Ao aprovar, finalize **sempre** com:
+3. Com **Aprovar plano** e `Sugestão de PR: sim`, pergunte com AskUserQuestion: **Seguir via PR** / **Direto na main** (a opção recomendada pelo arquiteto vem primeiro, com "(Recomendado)"; ADR 0041 (`docs/decisions/0041-pull-request-suggestion.md`)). A decisão é do usuário e o arquiteto só sugere. Grave `Decisão do usuário: PR` ou `main` no `plan.md` (por SendMessage ao arquiteto ou direto, mudando só essa linha). Com `Sugestão de PR: não` ou plano sem o campo, não pergunte. Nenhum agente nem você cria branch, faz push, abre PR ou faz merge: com `PR`, o passo a passo (comandos que o usuário roda) é mostrado pelo `/implement` na preparação.
+4. Ao aprovar, finalize **sempre** com:
 
 ```
 ✅ Plano salvo em .claude/flow/<slug>/plan.md
@@ -40,5 +41,7 @@ Você (sessão principal) é o **ponte** entre o usuário e o agente `architect`
 Para executar, rode:
 /implement <slug>
 ```
+
+Com decisão `PR`, acrescente: "A branch e os comandos serão explicados na preparação do `/implement`."
 
 Não comece a implementação nesta skill.

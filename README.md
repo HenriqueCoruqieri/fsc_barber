@@ -268,3 +268,4 @@ Não é preciso configurar segredos no GitHub: o workflow usa valores fictícios
 - Commits seguem [Conventional Commits](https://www.conventionalcommits.org/) — validados automaticamente no `commit-msg`.
 - O `pre-commit` roda ESLint e Prettier nos arquivos alterados.
 - Regras de código e o fluxo de desenvolvimento estão em [rules.md](rules.md).
+- Entregas grandes (migration, regra de negócio, ADR, autenticação ou mais de uma etapa) podem ir por branch e Pull Request: o arquiteto sugere e a decisão é sua ([ADR 0041](docs/decisions/0041-pull-request-suggestion.md)). Com PR, espere o CI verde e aplique a migration no banco de produção antes do merge.

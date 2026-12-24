@@ -16,7 +16,7 @@ Você (sessão principal) é o **orquestrador** (seção 5 do `rules.md`). Não 
 ## 1. Preparação
 1. Se a descrição estiver vazia ou vaga demais para reproduzir (sem tela, ação ou comportamento), pergunte ao usuário com AskUserQuestion: onde acontece, passos, o que esperava e o que aconteceu.
 2. Gere um slug `fix-<resumo>` (ex.: `fix-horario-passado`) e crie `.claude/flow/<slug>/`. Se o argumento for `#N`, o slug é `fix-<N>-<resumo>` e o QA lê a issue como descrição do bug.
-3. Rode `git status`. Se houver mudanças não commitadas, avise e pergunte se deve continuar.
+3. Rode `git status` e `git branch --show-current` (só leitura). Se houver mudanças não commitadas, avise e pergunte se deve continuar. Se a branch atual não for a `main`, avise em qual branch está e pergunte se segue assim. O `/fix` segue direto na `main`, sem sugestão de PR (o usuário pode pedir PR por conta própria); bug com migration ou que muda regra de negócio vai para o `/consult` (seção 2).
 
 ## 2. Reprodução (qa)
 Chame o `qa` em **modo reprodução** com a descrição do bug (ou o `#N`) e o slug. Sem número, o QA procura uma issue existente e a cita no `bug-report.md`.
