@@ -51,7 +51,13 @@ export const getBookings = async (
     select: {
       barbershopId: true,
       durationMinutes: true,
-      barbershop: { select: { slotIntervalMinutes: true } },
+      barbershop: {
+        select: {
+          slotIntervalMinutes: true,
+          minBookingLeadMinutes: true,
+          bookingWindowDays: true,
+        },
+      },
     },
   })
   if (!service) {
@@ -69,13 +75,16 @@ export const getBookings = async (
   })
   const opensAt = openingHour?.opensAt ?? null
   const closesAt = openingHour?.closesAt ?? null
-  const slotIntervalMinutes = service.barbershop.slotIntervalMinutes
+  const { slotIntervalMinutes, minBookingLeadMinutes, bookingWindowDays } =
+    service.barbershop
   if (opensAt === null || closesAt === null) {
     return {
       barbers: [],
       busy: [],
       slotIntervalMinutes,
       serviceDurationMinutes: service.durationMinutes,
+      minBookingLeadMinutes,
+      bookingWindowDays,
       opensAt: null,
       closesAt: null,
       closed: true,
@@ -130,6 +139,8 @@ export const getBookings = async (
     busy,
     slotIntervalMinutes,
     serviceDurationMinutes: service.durationMinutes,
+    minBookingLeadMinutes,
+    bookingWindowDays,
     opensAt,
     closesAt,
     closed: false,

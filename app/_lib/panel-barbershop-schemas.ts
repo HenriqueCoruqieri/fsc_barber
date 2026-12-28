@@ -1,5 +1,10 @@
 import { z } from "zod"
-import { BOOKING_SLOT_INTERVAL_OPTIONS } from "../_constants/booking"
+import {
+  BOOKING_LEAD_OPTIONS_MINUTES,
+  BOOKING_SLOT_INTERVAL_OPTIONS,
+  BOOKING_WINDOW_OPTIONS_DAYS,
+  CANCELLATION_DEADLINE_OPTIONS_MINUTES,
+} from "../_constants/booking"
 import {
   formatPhone,
   isValidPhone,
@@ -29,9 +34,16 @@ export const PANEL_BARBERSHOP_VALIDATION_MESSAGES = {
   CLOSING_AFTER_OPENING: "O fechamento deve ser depois da abertura.",
   DAYS_INVALID: "Horários de funcionamento inválidos.",
   SLOT_INTERVAL_INVALID: "Selecione um intervalo válido.",
+  LEAD_INVALID: "Selecione uma antecedência válida.",
+  WINDOW_INVALID: "Selecione uma janela válida.",
+  CANCEL_DEADLINE_INVALID: "Selecione um prazo de cancelamento válido.",
 } as const
 
 const slotIntervalValues: string[] = BOOKING_SLOT_INTERVAL_OPTIONS.map(String)
+const leadValues: string[] = BOOKING_LEAD_OPTIONS_MINUTES.map(String)
+const windowValues: string[] = BOOKING_WINDOW_OPTIONS_DAYS.map(String)
+const cancelDeadlineValues: string[] =
+  CANCELLATION_DEADLINE_OPTIONS_MINUTES.map(String)
 
 const messages = PANEL_BARBERSHOP_VALIDATION_MESSAGES
 
@@ -94,6 +106,18 @@ export const panelBarbershopSettingsSchema = z.object({
       (value) => slotIntervalValues.includes(value),
       messages.SLOT_INTERVAL_INVALID,
     ),
+  minBookingLeadMinutes: z
+    .string()
+    .refine((value) => leadValues.includes(value), messages.LEAD_INVALID),
+  bookingWindowDays: z
+    .string()
+    .refine((value) => windowValues.includes(value), messages.WINDOW_INVALID),
+  cancellationDeadlineMinutes: z
+    .string()
+    .refine(
+      (value) => cancelDeadlineValues.includes(value),
+      messages.CANCEL_DEADLINE_INVALID,
+    ),
   openingDays: z
     .array(
       z.object({
@@ -141,6 +165,9 @@ export const toPanelBarbershopSettingsData = (
     formatPhone(normalizePhoneDigits(phone.value)),
   ),
   slotIntervalMinutes: Number(parsed.slotIntervalMinutes),
+  minBookingLeadMinutes: Number(parsed.minBookingLeadMinutes),
+  bookingWindowDays: Number(parsed.bookingWindowDays),
+  cancellationDeadlineMinutes: Number(parsed.cancellationDeadlineMinutes),
   openingDays: parsed.openingDays.map((day) => ({
     weekday: day.weekday,
     opensAt: day.open ? toMinutes(day.opensAt) : null,

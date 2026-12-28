@@ -1,7 +1,14 @@
-import { DEFAULT_BOOKING_SLOT_INTERVAL_MINUTES } from "../_constants/booking"
 import {
+  DEFAULT_BOOKING_LEAD_MINUTES,
+  DEFAULT_BOOKING_SLOT_INTERVAL_MINUTES,
+  DEFAULT_BOOKING_WINDOW_DAYS,
+} from "../_constants/booking"
+import {
+  barbershopDateTimeToDate,
   getBarbershopNow,
   getBookingTimeList,
+  getBookingWindowLastDay,
+  getEarliestBookingStart,
   toMinutes,
 } from "./booking-schedule"
 
@@ -27,6 +34,8 @@ export interface DayAvailability {
   busy: BusySlot[]
   slotIntervalMinutes: number
   serviceDurationMinutes: number
+  minBookingLeadMinutes: number
+  bookingWindowDays: number
   opensAt: number | null
   closesAt: number | null
   closed: boolean
@@ -37,6 +46,8 @@ export const EMPTY_DAY_AVAILABILITY: DayAvailability = {
   busy: [],
   slotIntervalMinutes: DEFAULT_BOOKING_SLOT_INTERVAL_MINUTES,
   serviceDurationMinutes: 0,
+  minBookingLeadMinutes: DEFAULT_BOOKING_LEAD_MINUTES,
+  bookingWindowDays: DEFAULT_BOOKING_WINDOW_DAYS,
   opensAt: null,
   closesAt: null,
   closed: false,
@@ -77,8 +88,18 @@ export const getBarberTimeList = (
   day: string,
   barberId: string,
 ) => {
-  const now = getBarbershopNow()
+  const nowDate = new Date()
+  const now = getBarbershopNow(nowDate)
+  const lastDay = getBookingWindowLastDay(
+    now.day,
+    availability.bookingWindowDays,
+  )
+  if (day > lastDay) return []
   const isToday = day === now.day
+  const earliestMs = getEarliestBookingStart(
+    availability.minBookingLeadMinutes,
+    nowDate,
+  ).getTime()
 
   return getBookingTimeList({
     opensAt: availability.opensAt,
@@ -88,6 +109,7 @@ export const getBarberTimeList = (
   }).filter(
     (time) =>
       !(isToday && time <= now.time) &&
+      barbershopDateTimeToDate(day, time).getTime() >= earliestMs &&
       isBarberFreeAt(availability, barberId, time),
   )
 }

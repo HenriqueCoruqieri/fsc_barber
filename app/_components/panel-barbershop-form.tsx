@@ -23,6 +23,13 @@ import {
 } from "../_lib/panel-barbershop-schemas"
 import type { PanelBarbershopSettings } from "../_lib/panel-barbershop-settings"
 
+const RULES_FIELDS = [
+  "slotIntervalMinutes",
+  "minBookingLeadMinutes",
+  "bookingWindowDays",
+  "cancellationDeadlineMinutes",
+] as const
+
 type PanelBarbershopTab = "dados" | "horarios" | "regras" | "fechados"
 
 const PANEL_BARBERSHOP_TABS = [
@@ -51,6 +58,9 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
       address: settings.address,
       phones: settings.phones.map((value) => ({ value })),
       slotIntervalMinutes: String(settings.slotIntervalMinutes),
+      minBookingLeadMinutes: String(settings.minBookingLeadMinutes),
+      bookingWindowDays: String(settings.bookingWindowDays),
+      cancellationDeadlineMinutes: String(settings.cancellationDeadlineMinutes),
       openingDays: settings.openingDays.map((day) => ({
         weekday: day.weekday,
         open: day.open,
@@ -92,8 +102,9 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
       }
     }
 
-    if (!target && errors.slotIntervalMinutes) {
-      target = { tab: "regras", field: "slotIntervalMinutes" }
+    if (!target) {
+      const rulesField = RULES_FIELDS.find((field) => errors[field])
+      if (rulesField) target = { tab: "regras", field: rulesField }
     }
 
     if (!target) return

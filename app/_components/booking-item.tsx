@@ -42,6 +42,7 @@ import {
   NO_BARBER_LABEL,
   CANCEL_BOOKING_MESSAGES,
 } from "../_constants/booking"
+import BookingCancelDeadlineNote from "./booking-cancel-deadline-note"
 import BookingSummary from "./booking-summary"
 import type { ClientBooking } from "../_lib/client-booking"
 
@@ -57,6 +58,11 @@ const BookingItem = ({ booking }: BookingItemProps) => {
   const barbershopDay = barbershopDayToLocalDate(getBarbershopDay(booking.date))
   const isConfirmed = isFuture(booking.date)
   const barberName = booking.barberName?.trim() || NO_BARBER_LABEL
+  const isDeadlineOpen =
+    !booking.hasCancelDeadline || isFuture(booking.cancelDeadline)
+  const canCancel = isConfirmed && isDeadlineOpen
+  const showDeadlineNote = isConfirmed && booking.hasCancelDeadline
+  const deadlineNoteId = `cancel-deadline-${booking.id}`
   const handleCancelBooking = async () => {
     try {
       const result = await deleteBooking(booking.id)
@@ -71,6 +77,9 @@ const BookingItem = ({ booking }: BookingItemProps) => {
         return
       }
       toast.error(CANCEL_BOOKING_MESSAGES[result.code])
+      if (result.code === CANCEL_BOOKING_ERROR_CODES.CANCEL_DEADLINE_PASSED) {
+        router.refresh()
+      }
     } catch (error) {
       console.error(error)
       toast.error(CANCEL_BOOKING_MESSAGES.UNKNOWN)
@@ -178,16 +187,29 @@ const BookingItem = ({ booking }: BookingItemProps) => {
 
         <SheetFooter>
           <div className="flex flex-col items-center gap-3">
+            {showDeadlineNote && (
+              <BookingCancelDeadlineNote
+                id={deadlineNoteId}
+                deadline={booking.cancelDeadline}
+                expired={!isDeadlineOpen}
+              />
+            )}
             <SheetClose asChild>
               <Button variant="outline" className="w-full">
                 Voltar
               </Button>
             </SheetClose>
 
-            {isConfirmed && (
+            {canCancel && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="destructive" className="w-full text-white">
+                  <Button
+                    variant="destructive"
+                    className="w-full text-white"
+                    aria-describedby={
+                      showDeadlineNote ? deadlineNoteId : undefined
+                    }
+                  >
                     Cancelar reserva
                   </Button>
                 </AlertDialogTrigger>

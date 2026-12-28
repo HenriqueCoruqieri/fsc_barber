@@ -41,6 +41,7 @@ import {
   barbershopDateTimeToDate,
   barbershopDayToLocalDate,
   getBarbershopNow,
+  getBookingWindowLastDay,
 } from "../_lib/booking-schedule"
 import {
   getBarberTimeList,
@@ -67,12 +68,15 @@ interface ServiceItemProps {
   barbershop: Pick<Barbershop, "name">
   emailVerificationRequired: boolean
   openWeekdays: number[]
+  bookingWindowDays: number
 }
 
 const RELOAD_TIMES_CODES: BookingErrorCode[] = [
   BOOKING_ERROR_CODES.SLOT_TAKEN,
   BOOKING_ERROR_CODES.PAST_DATE,
   BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE,
+  BOOKING_ERROR_CODES.TOO_SOON,
+  BOOKING_ERROR_CODES.OUTSIDE_BOOKING_WINDOW,
 ]
 
 const WEEKDAY_NAMES = [
@@ -106,6 +110,7 @@ const ServiceItem = ({
   barbershop,
   emailVerificationRequired,
   openWeekdays,
+  bookingWindowDays,
 }: ServiceItemProps) => {
   const router = useRouter()
   const { data, status } = useSession()
@@ -331,6 +336,9 @@ const ServiceItem = ({
           return
         }
         if (!RELOAD_TIMES_CODES.includes(result.code)) return
+        if (result.code === BOOKING_ERROR_CODES.OUTSIDE_BOOKING_WINDOW) {
+          router.refresh()
+        }
         if (!isSelectedDay(daySnapshot)) return
         const barberSnapshot = selectedBarber
         setSelectedTime(undefined)
@@ -389,6 +397,11 @@ const ServiceItem = ({
   )
   const allWeekdaysClosed = closedWeekdays.length === WEEKDAY_NAMES.length
   const closedDaysHint = formatClosedDaysHint(closedWeekdays)
+  const lastBookingDay = getBookingWindowLastDay(
+    getBarbershopNow().day,
+    bookingWindowDays,
+  )
+  const lastBookingDate = barbershopDayToLocalDate(lastBookingDay)
 
   return (
     <>
@@ -454,27 +467,26 @@ const ServiceItem = ({
                         selected={selectedDay}
                         onSelect={handleDateSelect}
                         today={barbershopToday}
-                        disabled={
-                          closedWeekdays.length > 0
-                            ? [
-                                { before: barbershopToday },
-                                { dayOfWeek: closedWeekdays },
-                              ]
-                            : { before: barbershopToday }
-                        }
+                        endMonth={lastBookingDate}
+                        disabled={[
+                          { before: barbershopToday },
+                          { after: lastBookingDate },
+                          ...(closedWeekdays.length > 0
+                            ? [{ dayOfWeek: closedWeekdays }]
+                            : []),
+                        ]}
                       />
-                      {closedDaysHint && (
-                        <p
-                          className={cn(
-                            "px-2 pb-3 text-xs",
-                            allWeekdaysClosed
-                              ? "text-foreground"
-                              : "text-muted-foreground",
-                          )}
-                        >
-                          {closedDaysHint}
-                        </p>
-                      )}
+                      <div className="text-muted-foreground flex flex-col gap-0.5 px-2 pb-3 text-xs">
+                        {closedDaysHint && (
+                          <p
+                            className={cn(
+                              allWeekdaysClosed && "text-foreground",
+                            )}
+                          >
+                            {closedDaysHint}
+                          </p>
+                        )}
+                      </div>
                     </div>
 
                     {selectedDay && (

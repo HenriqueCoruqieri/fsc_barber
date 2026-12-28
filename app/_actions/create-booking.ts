@@ -9,6 +9,7 @@ import { bookableBarberWhere } from "../_lib/bookable-barbers"
 import { overlaps } from "../_lib/booking-barbers"
 import {
   getBarbershopDay,
+  getBookingRuleFailure,
   getBarbershopWeekday,
   isWithinBookingSchedule,
 } from "../_lib/booking-schedule"
@@ -82,11 +83,19 @@ export const createBooking = async (
             price: true,
             active: true,
             durationMinutes: true,
-            barbershop: { select: { slotIntervalMinutes: true } },
+            barbershop: {
+              select: {
+                slotIntervalMinutes: true,
+                minBookingLeadMinutes: true,
+                bookingWindowDays: true,
+              },
+            },
           },
         })
         if (!service) return BOOKING_ERROR_CODES.SERVICE_NOT_FOUND
         if (!service.active) return BOOKING_ERROR_CODES.SERVICE_UNAVAILABLE
+        const ruleFailure = getBookingRuleFailure(date, service.barbershop)
+        if (ruleFailure) return ruleFailure
         const interval = service.barbershop.slotIntervalMinutes
         const openingHour = await tx.barbershopOpeningHour.findUnique({
           where: {

@@ -37,6 +37,9 @@ export const updatePanelBarbershopSettings = async (
         imageUrl: data.imageUrl,
         phones: data.phones,
         slotIntervalMinutes: data.slotIntervalMinutes,
+        minBookingLeadMinutes: data.minBookingLeadMinutes,
+        bookingWindowDays: data.bookingWindowDays,
+        cancellationDeadlineMinutes: data.cancellationDeadlineMinutes,
       },
       select: { id: true },
     })

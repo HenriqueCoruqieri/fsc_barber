@@ -14,6 +14,9 @@ export interface PanelBarbershopSettings {
   imageUrl: string
   phones: string[]
   slotIntervalMinutes: number
+  minBookingLeadMinutes: number
+  bookingWindowDays: number
+  cancellationDeadlineMinutes: number
   openingDays: PanelBarbershopOpeningDay[]
 }
 

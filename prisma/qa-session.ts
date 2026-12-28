@@ -73,6 +73,9 @@ const QA_BARBERSHOP = {
     "Barbearia de testes usada pelo fluxo de QA. Os dados desta barbearia são restaurados pelo qa:session --reset.",
   imageUrl: "https://utfs.io/f/c97a2dc9-cf62-468b-a851-bfd2bdde775f-16p.png",
   slotIntervalMinutes: 10,
+  minBookingLeadMinutes: 60,
+  bookingWindowDays: 30,
+  cancellationDeadlineMinutes: 120,
 };
 
 const QA_SERVICES: {

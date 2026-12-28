@@ -22,6 +22,9 @@ export const getPanelBarbershopSettings = cache(
         imageUrl: true,
         phones: true,
         slotIntervalMinutes: true,
+        minBookingLeadMinutes: true,
+        bookingWindowDays: true,
+        cancellationDeadlineMinutes: true,
         openingHours: {
           select: { weekday: true, opensAt: true, closesAt: true },
         },
@@ -62,6 +65,9 @@ export const getPanelBarbershopSettings = cache(
       imageUrl: barbershop.imageUrl,
       phones: barbershop.phones,
       slotIntervalMinutes: barbershop.slotIntervalMinutes,
+      minBookingLeadMinutes: barbershop.minBookingLeadMinutes,
+      bookingWindowDays: barbershop.bookingWindowDays,
+      cancellationDeadlineMinutes: barbershop.cancellationDeadlineMinutes,
       openingDays,
     }
   },
