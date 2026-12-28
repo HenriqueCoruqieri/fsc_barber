@@ -1,4 +1,4 @@
-import { BARBERSHOP_TIMEZONE } from "../_constants/booking"
+import { BARBERSHOP_TIMEZONE, BOOKING_ERROR_CODES } from "../_constants/booking"
 
 export const toMinutes = (time: string) => {
   const [hours, minutes] = time.split(":").map(Number)
@@ -216,32 +216,49 @@ export interface BookingRules {
   bookingWindowDays: number
 }
 
-export type BookingRuleFailure = "TOO_SOON" | "OUTSIDE_BOOKING_WINDOW"
+export type BookingRuleFailure =
+  | typeof BOOKING_ERROR_CODES.TOO_SOON
+  | typeof BOOKING_ERROR_CODES.OUTSIDE_BOOKING_WINDOW
 
 export const getBookingWindowLastDay = (today: string, windowDays: number) =>
   addBarbershopDays(today, windowDays - 1)
+
+export const getEarliestBookingStart = (
+  leadMinutes: number,
+  now: Date = new Date(),
+) => new Date(now.getTime() + leadMinutes * 60_000)
 
 export const getBookingRuleFailure = (
   start: Date,
   rules: BookingRules,
   now: Date = new Date(),
 ): BookingRuleFailure | null => {
-  if (start.getTime() < now.getTime() + rules.minBookingLeadMinutes * 60_000) {
-    return "TOO_SOON"
+  if (
+    start.getTime() <
+    getEarliestBookingStart(rules.minBookingLeadMinutes, now).getTime()
+  ) {
+    return BOOKING_ERROR_CODES.TOO_SOON
   }
   const lastDay = getBookingWindowLastDay(
     getBarbershopDay(now),
     rules.bookingWindowDays,
   )
-  if (getBarbershopDay(start) > lastDay) return "OUTSIDE_BOOKING_WINDOW"
+  if (getBarbershopDay(start) > lastDay) {
+    return BOOKING_ERROR_CODES.OUTSIDE_BOOKING_WINDOW
+  }
   return null
 }
 
 export const getCancellationDeadline = (start: Date, deadlineMinutes: number) =>
   new Date(start.getTime() - deadlineMinutes * 60_000)
 
+export const getClientCancelCutoff = (
+  deadlineMinutes: number,
+  now: Date = new Date(),
+) => new Date(now.getTime() + deadlineMinutes * 60_000)
+
 export const canClientCancel = (
   start: Date,
   deadlineMinutes: number,
   now: Date = new Date(),
-) => now.getTime() < getCancellationDeadline(start, deadlineMinutes).getTime()
+) => start.getTime() > getClientCancelCutoff(deadlineMinutes, now).getTime()

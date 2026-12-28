@@ -1,6 +1,6 @@
 # 0042 — Regras de agendamento por barbearia
 
-- Status: aceita (parcial: etapa 1 de `booking-rules-closures`; colunas, constantes e funções entregues, aplicação nas etapas 2 e 3)
+- Status: aceita (parcial: etapas 1 e 2 de `booking-rules-closures` concluídas; falta a UI da etapa 3)
 - Data: 2026-12-28
 
 ## Contexto
@@ -20,7 +20,17 @@ A entrega 7a do roadmap `barber-schedule` dá a cada barbearia três regras alé
 
 ### Entregue na etapa 1 (persistência)
 
-Colunas e migration, constantes, as funções da fonte única (ainda sem chamador), zod, DTO `PanelBarbershopSettings`, leitura em `getPanelBarbershopSettings`, gravação no mesmo `barbershop.update` do `updatePanelBarbershopSettings`, `defaultValues` do formulário (sem Selects ainda; o Salvar mantém os valores) e `qa:session --reset` restaurando 60/30/120. Códigos `TOO_SOON`, `OUTSIDE_BOOKING_WINDOW` e `CANCEL_DEADLINE_PASSED`, aplicação no `createBooking`, `getBookings`, lista de horários e `deleteBooking`, Selects da aba Regras, calendário e aviso de prazo no `/bookings`: etapas 2 e 3 (este ADR será completado).
+Colunas e migration, constantes, as funções da fonte única (ainda sem chamador), zod, DTO `PanelBarbershopSettings`, leitura em `getPanelBarbershopSettings`, gravação no mesmo `barbershop.update` do `updatePanelBarbershopSettings`, `defaultValues` do formulário (sem Selects ainda; o Salvar mantém os valores) e `qa:session --reset` restaurando 60/30/120. 
+
+### Entregue na etapa 2 (servidor e lista de horários)
+
+- **Códigos novos:** `TOO_SOON` e `OUTSIDE_BOOKING_WINDOW` em `BOOKING_ERROR_CODES` e `CANCEL_DEADLINE_PASSED` em `CANCEL_BOOKING_ERROR_CODES`, com mensagens em português. `BookingRuleFailure` é derivado de `BOOKING_ERROR_CODES`, então os literais não se duplicam.
+- **`createBooking`:** lê `minBookingLeadMinutes` e `bookingWindowDays` na consulta do serviço e chama `getBookingRuleFailure` dentro da transação, depois de `SERVICE_NOT_FOUND` e `SERVICE_UNAVAILABLE` e antes do horário de funcionamento; o resultado sai como valor de retorno. O `PAST_DATE` continua fora da transação, e a ordem de locks não muda.
+- **`getBookings` e `getBarberTimeList`:** o `DayAvailability` traz as duas regras (e `EMPTY_DAY_AVAILABILITY` usa os `DEFAULT_*`); a lista do cliente tira os horários antes de agora + antecedência (`getEarliestBookingStart`) e devolve `[]` depois do último dia da janela.
+- **`deleteBooking`:** lê a reserva e o prazo atual da barbearia; `canClientCancel` usa `getClientCancelCutoff` (`início > agora + prazo`, com a fórmula num lugar só). O `deleteMany` repete o critério no `where` com o mesmo `now` e, com `count` 0, uma releitura distingue `CANCEL_DEADLINE_PASSED` (a reserva ainda existe) de `NOT_FOUND`. Isso também faz o servidor recusar o cancelamento de reserva já iniciada (fecha a observação antiga de `cancellation.md`). `cancelPanelBooking` não muda.
+- **`ClientBooking`:** ganha `cancelDeadline` e `hasCancelDeadline` para a UI.
+
+Ainda **não implementado** (etapa 3, este ADR será completado): Selects da aba Regras, calendário com a janela e aviso de prazo no `/bookings`.
 
 ## Alternativas consideradas
 
@@ -32,4 +42,4 @@ Colunas e migration, constantes, as funções da fonte única (ainda sem chamado
 
 - Com o padrão de 1 h de antecedência, os horários de hoje nas próximas horas deixam de ser oferecidos (antes só os passados) quando a etapa 2 entrar.
 - Todas as barbearias recebem os padrões pela migration.
-- Regras de negócio (RN-DI-15, RN-DI-16, RN-CA-09 e a revisão de RN-PA-79) entram com o código das etapas 2 e 3; a persistência já vale (RN-PA-110).
+- Regras de negócio: RN-DI-15, RN-DI-16 e RN-CA-09 (etapa 2) e RN-PA-110 (persistência); a revisão de RN-PA-79 e do calendário (RN-DI-02) entra com a UI da etapa 3.

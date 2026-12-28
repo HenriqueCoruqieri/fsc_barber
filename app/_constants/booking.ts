@@ -27,6 +27,8 @@ export const BOOKING_ERROR_CODES = {
   INVALID_INPUT: "INVALID_INPUT",
   PAST_DATE: "PAST_DATE",
   OUTSIDE_SCHEDULE: "OUTSIDE_SCHEDULE",
+  TOO_SOON: "TOO_SOON",
+  OUTSIDE_BOOKING_WINDOW: "OUTSIDE_BOOKING_WINDOW",
   SLOT_TAKEN: "SLOT_TAKEN",
   BARBER_UNAVAILABLE: "BARBER_UNAVAILABLE",
   SERVICE_NOT_FOUND: "SERVICE_NOT_FOUND",
@@ -43,6 +45,9 @@ export const BOOKING_MESSAGES: Record<BookingErrorCode, string> = {
   INVALID_INPUT: "Dados da reserva inválidos.",
   PAST_DATE: "Não é possível reservar um horário que já passou.",
   OUTSIDE_SCHEDULE: "Horário fora do funcionamento da barbearia.",
+  TOO_SOON:
+    "Este horário está muito próximo. A barbearia exige uma antecedência mínima para reservar. Escolha um horário mais tarde.",
+  OUTSIDE_BOOKING_WINDOW: "Esta data ainda não está aberta para reservas.",
   SLOT_TAKEN:
     "Este horário acabou de ser reservado com esse barbeiro. Escolha outro horário ou barbeiro.",
   BARBER_UNAVAILABLE: "Este barbeiro não está mais disponível. Escolha outro.",
@@ -55,6 +60,7 @@ export const CANCEL_BOOKING_ERROR_CODES = {
   NOT_FOUND: "NOT_FOUND",
   UNAUTHENTICATED: "UNAUTHENTICATED",
   INVALID: "INVALID",
+  CANCEL_DEADLINE_PASSED: "CANCEL_DEADLINE_PASSED",
 } as const
 
 export type CancelBookingErrorCode =
@@ -65,5 +71,7 @@ export const CANCEL_BOOKING_MESSAGES = {
   NOT_FOUND: "Esta reserva já foi cancelada.",
   UNAUTHENTICATED: "Sua sessão expirou. Entre novamente para cancelar.",
   INVALID: "Reserva inválida.",
+  CANCEL_DEADLINE_PASSED:
+    "O prazo para cancelar esta reserva já passou. Fale com a barbearia.",
   UNKNOWN: "Erro ao cancelar reserva. Tente novamente",
 } satisfies Record<CancelBookingErrorCode | "SUCCESS" | "UNKNOWN", string>

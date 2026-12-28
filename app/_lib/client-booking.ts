@@ -1,8 +1,11 @@
 import type { Prisma } from "@prisma/client"
+import { getCancellationDeadline } from "./booking-schedule"
 
 export interface ClientBooking {
   id: string
   date: Date
+  cancelDeadline: Date
+  hasCancelDeadline: boolean
   barberName: string | null
   service: {
     name: string
@@ -29,6 +32,11 @@ type ClientBookingRow = Prisma.BookingGetPayload<{
 export const toClientBooking = (booking: ClientBookingRow): ClientBooking => ({
   id: booking.id,
   date: booking.date,
+  cancelDeadline: getCancellationDeadline(
+    booking.date,
+    booking.service.barbershop.cancellationDeadlineMinutes,
+  ),
+  hasCancelDeadline: booking.service.barbershop.cancellationDeadlineMinutes > 0,
   barberName: booking.barber?.name ?? null,
   service: {
     name: booking.service.name,
