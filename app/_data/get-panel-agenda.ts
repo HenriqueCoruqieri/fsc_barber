@@ -20,21 +20,16 @@ import { NO_BARBER_LABEL } from "../_constants/booking"
 import getInitials from "../_helpers/get-initials"
 import capitalize from "../_helpers/capitalize"
 import formatDuration from "../_helpers/format-duration"
-import type {
-  PanelAgenda,
-  PanelAgendaBarberChip,
-  PanelAgendaBooking,
+import {
+  buildAgendaHref,
+  type PanelAgenda,
+  type PanelAgendaBarberChip,
+  type PanelAgendaBooking,
 } from "../_lib/panel-agenda"
 import { PANEL_WEEK_DAYS, getPanelBookingStatus } from "../_lib/panel-dashboard"
 import { db } from "../_lib/prisma"
 
 const barberParamSchema = z.string().min(1).max(100)
-
-const buildAgendaHref = (day: string, barberId: string | null) => {
-  const params = new URLSearchParams({ day })
-  if (barberId) params.set("barber", barberId)
-  return `?${params.toString()}`
-}
 
 export const getPanelAgenda = cache(
   async (

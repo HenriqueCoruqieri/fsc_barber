@@ -262,3 +262,33 @@ export const canClientCancel = (
   deadlineMinutes: number,
   now: Date = new Date(),
 ) => start.getTime() > getClientCancelCutoff(deadlineMinutes, now).getTime()
+
+export const barbershopDayToDbDate = (day: string): Date =>
+  new Date(`${day}T00:00:00.000Z`)
+
+export const dbDateToBarbershopDay = (date: Date): string =>
+  date.toISOString().slice(0, 10)
+
+export interface DayHours {
+  opensAt: number | null
+  closesAt: number | null
+}
+
+const CLOSED_DAY_HOURS: DayHours = { opensAt: null, closesAt: null }
+
+export const getEffectiveDayHours = (
+  weekly: DayHours | null,
+  closure: DayHours | null,
+): DayHours => {
+  if (!weekly || weekly.opensAt === null || weekly.closesAt === null) {
+    return CLOSED_DAY_HOURS
+  }
+  if (!closure) return weekly
+  if (closure.opensAt === null || closure.closesAt === null) {
+    return CLOSED_DAY_HOURS
+  }
+  const opensAt = Math.max(weekly.opensAt, closure.opensAt)
+  const closesAt = Math.min(weekly.closesAt, closure.closesAt)
+  if (opensAt >= closesAt) return CLOSED_DAY_HOURS
+  return { opensAt, closesAt }
+}
