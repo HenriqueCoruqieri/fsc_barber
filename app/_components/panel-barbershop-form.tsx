@@ -4,7 +4,7 @@ import { useState } from "react"
 import { flushSync } from "react-dom"
 import { useForm, type FieldErrors, type FieldPath } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { CalendarOffIcon, ExternalLinkIcon, Loader2Icon } from "lucide-react"
+import { ExternalLinkIcon, Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { formatPhone, normalizePhoneDigits } from "../_helpers/format-phone"
 import { updatePanelBarbershopSettings } from "../_actions/update-panel-barbershop-settings"
@@ -12,16 +12,18 @@ import { PANEL_BARBERSHOP_MESSAGES } from "../_constants/panel"
 import PanelBarbershopDataFields from "./panel-barbershop-data-fields"
 import PanelBarbershopHoursFields from "./panel-barbershop-hours-fields"
 import PanelBarbershopRulesFields from "./panel-barbershop-rules-fields"
-import PanelBarbershopSoonCard from "./panel-barbershop-soon-card"
+import PanelClosuresList from "./panel-closures-list"
 import PanelTabsList from "./panel-tabs-list"
 import { Button } from "./ui/button"
 import { Form } from "./ui/form"
+import { cn } from "../_lib/utils"
 import { Tabs, TabsContent } from "./ui/tabs"
 import {
   panelBarbershopSettingsSchema,
   type PanelBarbershopFormInput,
 } from "../_lib/panel-barbershop-schemas"
 import type { PanelBarbershopSettings } from "../_lib/panel-barbershop-settings"
+import type { PanelClosureItem } from "../_lib/panel-closure"
 
 const RULES_FIELDS = [
   "slotIntervalMinutes",
@@ -43,9 +45,13 @@ const DATA_FIELDS = ["imageUrl", "name", "description", "address"] as const
 
 interface PanelBarbershopFormProps {
   settings: PanelBarbershopSettings
+  closures: PanelClosureItem[]
 }
 
-const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
+const PanelBarbershopForm = ({
+  settings,
+  closures,
+}: PanelBarbershopFormProps) => {
   const [tab, setTab] = useState<PanelBarbershopTab>("dados")
   const [isPending, setIsPending] = useState(false)
   const form = useForm<PanelBarbershopFormInput>({
@@ -182,20 +188,16 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
             </fieldset>
           </TabsContent>
           <TabsContent value="fechados">
-            <PanelBarbershopSoonCard
-              title="Dias fechados"
-              description="A configuração de dias fechados chega em breve."
-              icon={
-                <CalendarOffIcon
-                  className="text-muted-foreground size-8"
-                  aria-hidden="true"
-                />
-              }
-            />
+            <PanelClosuresList closures={closures} />
           </TabsContent>
         </Tabs>
         <div className="bg-background/95 sticky bottom-0 z-10 -mx-4 border-t px-4 py-3 backdrop-blur">
-          <div className="grid grid-cols-2 gap-2">
+          <div
+            className={cn(
+              "grid gap-2",
+              tab === "fechados" ? "grid-cols-1" : "grid-cols-2",
+            )}
+          >
             <Button variant="outline" asChild className="h-10">
               <a
                 href={`/barbershops/${settings.barbershopId}`}
@@ -206,16 +208,18 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
                 Ver como cliente
               </a>
             </Button>
-            <Button type="submit" className="h-10" disabled={isBusy}>
-              {isBusy ? (
-                <>
-                  <Loader2Icon className="animate-spin" aria-hidden="true" />
-                  Salvando...
-                </>
-              ) : (
-                "Salvar alterações"
-              )}
-            </Button>
+            {tab !== "fechados" && (
+              <Button type="submit" className="h-10" disabled={isBusy}>
+                {isBusy ? (
+                  <>
+                    <Loader2Icon className="animate-spin" aria-hidden="true" />
+                    Salvando...
+                  </>
+                ) : (
+                  "Salvar alterações"
+                )}
+              </Button>
+            )}
           </div>
         </div>
       </form>

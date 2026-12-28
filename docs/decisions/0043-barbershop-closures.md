@@ -1,6 +1,6 @@
 # 0043 — Dias fechados por data
 
-- Status: aceita (parcial: etapa 1 de `booking-closed-days` concluída; falta a aplicação na reserva e no painel e a interface da aba Fechados)
+- Status: aceita (parcial: etapas 1 e 2 de `booking-closed-days` concluídas; falta a aplicação na reserva e no painel, etapas 3 e 4)
 - Data: 2026-12-29
 
 ## Contexto
@@ -22,7 +22,14 @@ A entrega 7b do roadmap `barber-schedule` permite à barbearia fechar dias por d
 
 ### Entregue na etapa 1 (tabela, fonte única e actions)
 
-Tabela e migration, `getEffectiveDayHours` e os helpers de `@db.Date`, `app/_lib/barbershop-closures.ts` (`findClosureForDay`, `findClosuresInRange`, `toPanelClosureItem`), `app/_constants/closures.ts`, zod (`panel-closure-schemas.ts`), as actions `createPanelClosure` e `removePanelClosure`, `getPanelClosures` (só OWNER; `endDay >= hoje`, em ordem de início) e o `qa:session --reset` apagando os fechamentos da Barbearia QA. **Ainda sem efeito:** a aba Fechados continua "Em breve", e o `createBooking`, o `getBookings`, o calendário, a Agenda e o Dashboard ainda não leem os fechamentos (etapas 2 a 4).
+Tabela e migration, `getEffectiveDayHours` e os helpers de `@db.Date`, `app/_lib/barbershop-closures.ts` (`findClosureForDay`, `findClosuresInRange`, `toPanelClosureItem`), `app/_constants/closures.ts`, zod (`panel-closure-schemas.ts`), as actions `createPanelClosure` e `removePanelClosure`, `getPanelClosures` (só OWNER; `endDay >= hoje`, em ordem de início) e o `qa:session --reset` apagando os fechamentos da Barbearia QA. **Ainda sem efeito nesta etapa:** a aba Fechados continuava "Em breve", e o `createBooking`, o `getBookings`, o calendário, a Agenda e o Dashboard ainda não leem os fechamentos (etapas 2 a 4).
+
+### Entregue na etapa 2 (aba Fechados)
+
+- **Interface:** a aba Fechados deixa de ser "Em breve" (o `PanelBarbershopSoonCard` foi removido, sem outro consumidor) e passa a ter a lista (dia, título, detalhe, selo "Fechado" ou "Parcial", lixeira), o Sheet "Adicionar fechamento" (título, tipo, calendário de hoje a hoje + 365, horário especial) e o diálogo de remoção, todos fora do "Salvar alterações" (a barra inferior da aba tem só "Ver como cliente"; o submit do Sheet é isolado do form da tela por `stopPropagation`).
+- **Códigos da action:** `OVERLAPS`, `OUT_OF_RANGE` e `DAY_ALREADY_CLOSED` vão para o campo de dias, `NOT_REDUCING` para "Abre às", `HAS_BOOKINGS` para um bloco com as reservas e o link "Ver na Agenda" em nova aba, e os demais para toast.
+- **Contorno do `Calendar` do shadcn:** os componentes internos dele são recriados a cada render do pai, e um re-render entre o mousedown e o click (o blur do Título com `mode: "onTouched"`) descartava o primeiro toque. O `PanelClosureDaysPicker` é um `memo` com props primitivas e callback estável, sem mexer em `ui/calendar.tsx` (que fica como o shadcn gera). A correção de fundo (subir os `components` para o módulo, o que exige exceção à regra de `ui/`, ou `memo` em cada uso) ficou na issue #23; o calendário de reserva do cliente tem o mesmo risco, latente e não observado.
+- **Foco do diálogo de remoção:** "Voltar", Esc ou falha devolvem o foco à lixeira de origem; sucesso ou `NOT_FOUND`, a "Adicionar". Sugestão do reviewer não aplicada: o diálogo altera o ref recebido da lista, e uma alternativa seria `onClose(removed: boolean)` com a lista escolhendo o alvo.
 
 ## Alternativas consideradas
 
@@ -33,6 +40,6 @@ Tabela e migration, `getEffectiveDayHours` e os helpers de `@db.Date`, `app/_lib
 
 ## Consequências
 
-- Antes das etapas seguintes, o fechamento criado (só possível pela action, sem UI) não vale na reserva nem no painel.
+- Até as etapas 3 e 4, o fechamento criado pela aba Fechados não vale na reserva nem no painel.
 - A leitura do horário do dia e do fechamento no `createBooking` vai para depois do lock do vínculo na etapa 3, e a ordem dos códigos de retorno muda lá.
-- Regras de negócio: RN-PA-111 (etapa 1); RN-DI-17 e as revisões de RN-DI-01, RN-DI-02, RN-DI-06 e RN-DI-14 entram com a aplicação na reserva (etapa 3).
+- Regras de negócio: RN-PA-111 (etapa 1) e RN-PA-112 a 115 (etapa 2); RN-DI-17 e as revisões de RN-DI-01, RN-DI-02, RN-DI-06 e RN-DI-14 entram com a aplicação na reserva (etapa 3).
