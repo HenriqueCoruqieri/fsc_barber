@@ -7,6 +7,16 @@ export const MAX_BOOKING_OCCUPANCY_MINUTES = Math.max(
 )
 export const DEFAULT_BOOKING_SLOT_INTERVAL_MINUTES = 10
 export const BOOKING_SLOT_INTERVAL_OPTIONS = [10, 15, 20, 30, 60] as const
+export const DEFAULT_BOOKING_LEAD_MINUTES = 60
+export const BOOKING_LEAD_OPTIONS_MINUTES = [
+  0, 30, 60, 120, 240, 720, 1440,
+] as const
+export const DEFAULT_BOOKING_WINDOW_DAYS = 30
+export const BOOKING_WINDOW_OPTIONS_DAYS = [7, 15, 30, 60, 90] as const
+export const DEFAULT_CANCELLATION_DEADLINE_MINUTES = 120
+export const CANCELLATION_DEADLINE_OPTIONS_MINUTES = [
+  0, 60, 120, 240, 720, 1440,
+] as const
 export const BARBERSHOP_TIMEZONE = "America/Sao_Paulo"
 
 export const NO_BARBER_LABEL = "Sem barbeiro"

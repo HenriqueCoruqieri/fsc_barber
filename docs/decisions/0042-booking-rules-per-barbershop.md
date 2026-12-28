@@ -1,0 +1,35 @@
+# 0042 — Regras de agendamento por barbearia
+
+- Status: aceita (parcial: etapa 1 de `booking-rules-closures`; colunas, constantes e funções entregues, aplicação nas etapas 2 e 3)
+- Data: 2026-12-28
+
+## Contexto
+
+A entrega 7a do roadmap `barber-schedule` dá a cada barbearia três regras além do intervalo da grade ([ADR 0032](0032-booking-duration-and-buffer-snapshot.md)): antecedência mínima para reservar, janela de reservas e prazo de cancelamento do cliente. Esta decisão **complementa** os ADRs [0025](0025-panel-barbershop-settings.md) (formulário e Salvar único) e [0035](0035-booking-grid-from-opening-hours.md) (grade pelo horário de funcionamento) e não contradiz nenhum ADR aceito. A entrega vai por PR ([ADR 0041](0041-pull-request-suggestion.md)).
+
+## Decisão
+
+- **Três colunas em `Barbershop`, não uma tabela de regras:** `minBookingLeadMinutes` (padrão 60), `bookingWindowDays` (padrão 30) e `cancellationDeadlineMinutes` (padrão 120), todas `Int NOT NULL DEFAULT` (`prisma/schema.prisma:76-78`). São valores 1:1 com a barbearia, como `slotIntervalMinutes`; uma tabela só acrescentaria um join e um upsert. Migration `20261228120000_add_barbershop_booking_rules`: só `ADD COLUMN`, aditiva e **compatível com o código anterior** (ADR 0041), então pode ser aplicada no banco de produção antes do merge.
+- **Opções fechadas, em `app/_constants/booking.ts`:** antecedência `[0, 30, 60, 120, 240, 720, 1440]` minutos; janela `[7, 15, 30, 60, 90]` dias; prazo `[0, 60, 120, 240, 720, 1440]` minutos (0 = até o início). A validação zod do formulário aceita só valores dessas listas, como no intervalo.
+- **`@default` do schema, `DEFAULT_*` de `booking.ts` e os valores do `prisma/qa-session.ts` mudam juntos** (60, 30 e 120), como já acontece com `slotIntervalMinutes`. O script do QA não importa de `app/`, então repete os valores.
+- **Fonte única em `app/_lib/booking-schedule.ts`, sem import de servidor:** `getBookingWindowLastDay`, `getBookingRuleFailure` (`TOO_SOON` e `OUTSIDE_BOOKING_WINDOW`), `getCancellationDeadline` e `canClientCancel`. Regras: um início `S` é aceito se `S >= agora + antecedência`; o dia de Brasília de `S` deve ser `<= hoje + (janela - 1)` (**hoje é o 1º dia**); o cliente cancela se `agora < S - prazo`.
+- **Prazo de cancelamento só para o cliente e pelo valor atual da barbearia,** sem snapshot na reserva: mudar o prazo vale também para as reservas já feitas. O cancelamento do OWNER pelo painel não tem prazo.
+- **Antecedência e janela não afetam o Dashboard nem o painel** (visão operacional da barbearia). Valem para o cliente: `createBooking`, lista de horários e calendário.
+- **Edição só pelo OWNER,** no mesmo formulário e Salvar transacional do ADR 0025. Sem lock novo: a regra é lida na transação do `createBooking` e vale a partir do instante em que muda; a ordem de locks não muda.
+- **Para 7b (`booking-closed-days`) e 7c (`panel-time-blocks`):** enquanto houver reserva no período, o OWNER não consegue salvar um dia fechado ou um bloqueio; o sistema lista as reservas e ele as cancela antes pela Agenda (padrão da remoção de barbeiro com reservas futuras).
+
+### Entregue na etapa 1 (persistência)
+
+Colunas e migration, constantes, as funções da fonte única (ainda sem chamador), zod, DTO `PanelBarbershopSettings`, leitura em `getPanelBarbershopSettings`, gravação no mesmo `barbershop.update` do `updatePanelBarbershopSettings`, `defaultValues` do formulário (sem Selects ainda; o Salvar mantém os valores) e `qa:session --reset` restaurando 60/30/120. Códigos `TOO_SOON`, `OUTSIDE_BOOKING_WINDOW` e `CANCEL_DEADLINE_PASSED`, aplicação no `createBooking`, `getBookings`, lista de horários e `deleteBooking`, Selects da aba Regras, calendário e aviso de prazo no `/bookings`: etapas 2 e 3 (este ADR será completado).
+
+## Alternativas consideradas
+
+- Tabela `BarbershopBookingRule`: descartada, só acrescentaria join e upsert para valores 1:1.
+- Gravar o prazo na reserva (snapshot): descartado; o prazo atual da barbearia vale para todas.
+- Aplicar antecedência e janela no Dashboard e no painel: descartado nesta entrega (o botão "Novo" da Agenda não existe).
+
+## Consequências
+
+- Com o padrão de 1 h de antecedência, os horários de hoje nas próximas horas deixam de ser oferecidos (antes só os passados) quando a etapa 2 entrar.
+- Todas as barbearias recebem os padrões pela migration.
+- Regras de negócio (RN-DI-15, RN-DI-16, RN-CA-09 e a revisão de RN-PA-79) entram com o código das etapas 2 e 3; a persistência já vale (RN-PA-110).

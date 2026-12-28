@@ -66,19 +66,22 @@ model VerificationToken {
 }
 
 model Barbershop {
-  id                  String                  @id @default(uuid())
-  name                String
-  address             String
-  phones              String[]
-  description         String
-  imageUrl            String
-  slotIntervalMinutes Int                     @default(10)
-  createdAt           DateTime                @default(now())
-  updatedAt           DateTime                @updatedAt
-  services            BarbershopService[]
-  bookings            Booking[]
-  members             BarbershopMember[]
-  openingHours        BarbershopOpeningHour[]
+  id                          String                  @id @default(uuid())
+  name                        String
+  address                     String
+  phones                      String[]
+  description                 String
+  imageUrl                    String
+  slotIntervalMinutes         Int                     @default(10)
+  minBookingLeadMinutes       Int                     @default(60)
+  bookingWindowDays           Int                     @default(30)
+  cancellationDeadlineMinutes Int                     @default(120)
+  createdAt                   DateTime                @default(now())
+  updatedAt                   DateTime                @updatedAt
+  services                    BarbershopService[]
+  bookings                    Booking[]
+  members                     BarbershopMember[]
+  openingHours                BarbershopOpeningHour[]
 }
 
 model BarbershopOpeningHour {

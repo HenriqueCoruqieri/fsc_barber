@@ -51,6 +51,9 @@ const PanelBarbershopForm = ({ settings }: PanelBarbershopFormProps) => {
       address: settings.address,
       phones: settings.phones.map((value) => ({ value })),
       slotIntervalMinutes: String(settings.slotIntervalMinutes),
+      minBookingLeadMinutes: String(settings.minBookingLeadMinutes),
+      bookingWindowDays: String(settings.bookingWindowDays),
+      cancellationDeadlineMinutes: String(settings.cancellationDeadlineMinutes),
       openingDays: settings.openingDays.map((day) => ({
         weekday: day.weekday,
         open: day.open,
