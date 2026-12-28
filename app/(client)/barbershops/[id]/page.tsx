@@ -2,6 +2,7 @@ import PhoneItem from "@/app/_components/phone-item"
 import ServiceItem from "@/app/_components/service-item"
 import MenuSheet from "@/app/_components/menu-sheet"
 import { Button } from "@/app/_components/ui/button"
+import { getBarbershopClosedDays } from "@/app/_data/get-barbershop-closed-days"
 import { getBarbershopOpenWeekdays } from "@/app/_data/get-barbershop-open-weekdays"
 import { getEmailVerificationRequired } from "@/app/_data/get-email-verification-status"
 import { db } from "@/app/_lib/prisma"
@@ -32,10 +33,19 @@ const BarbershopPage = async ({ params }: BarbershopPageProps) => {
     notFound()
   }
 
-  const [emailVerificationRequired, openWeekdays] = await Promise.all([
-    getEmailVerificationRequired(),
-    getBarbershopOpenWeekdays(barbershop.id),
-  ])
+  const openWeekdaysPromise = getBarbershopOpenWeekdays(barbershop.id)
+  const [emailVerificationRequired, openWeekdays, closedDays] =
+    await Promise.all([
+      getEmailVerificationRequired(),
+      openWeekdaysPromise,
+      openWeekdaysPromise.then((weekdays) =>
+        getBarbershopClosedDays(
+          barbershop.id,
+          barbershop.bookingWindowDays,
+          weekdays,
+        ),
+      ),
+    ])
 
   return (
     <div>
@@ -90,6 +100,7 @@ const BarbershopPage = async ({ params }: BarbershopPageProps) => {
               key={service.id}
               emailVerificationRequired={emailVerificationRequired}
               openWeekdays={openWeekdays}
+              closedDays={closedDays}
               bookingWindowDays={barbershop.bookingWindowDays}
               barbershop={{ name: barbershop.name }}
               service={{

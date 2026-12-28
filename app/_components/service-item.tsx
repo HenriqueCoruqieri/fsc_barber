@@ -68,6 +68,7 @@ interface ServiceItemProps {
   barbershop: Pick<Barbershop, "name">
   emailVerificationRequired: boolean
   openWeekdays: number[]
+  closedDays?: string[]
   bookingWindowDays: number
 }
 

@@ -12,9 +12,11 @@ import {
   getBarbershopDayRange,
   getBarbershopTime,
   getBarbershopWeekday,
+  getEffectiveDayHours,
   isValidBarbershopDay,
   toMinutes,
 } from "../_lib/booking-schedule"
+import { findClosureForDay } from "../_lib/barbershop-closures"
 import getInitials from "../_helpers/get-initials"
 import { db } from "../_lib/prisma"
 
@@ -64,17 +66,19 @@ export const getBookings = async (
     return EMPTY_DAY_AVAILABILITY
   }
 
-  const openingHour = await db.barbershopOpeningHour.findUnique({
-    where: {
-      barbershopId_weekday: {
-        barbershopId: service.barbershopId,
-        weekday: getBarbershopWeekday(day),
+  const [openingHour, closure] = await Promise.all([
+    db.barbershopOpeningHour.findUnique({
+      where: {
+        barbershopId_weekday: {
+          barbershopId: service.barbershopId,
+          weekday: getBarbershopWeekday(day),
+        },
       },
-    },
-    select: { opensAt: true, closesAt: true },
-  })
-  const opensAt = openingHour?.opensAt ?? null
-  const closesAt = openingHour?.closesAt ?? null
+      select: { opensAt: true, closesAt: true },
+    }),
+    findClosureForDay(db, service.barbershopId, day),
+  ])
+  const { opensAt, closesAt } = getEffectiveDayHours(openingHour, closure)
   const { slotIntervalMinutes, minBookingLeadMinutes, bookingWindowDays } =
     service.barbershop
   if (opensAt === null || closesAt === null) {

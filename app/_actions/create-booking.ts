@@ -6,10 +6,12 @@ import { z } from "zod"
 import { db } from "../_lib/prisma"
 import { authOptions } from "../_lib/auth"
 import { bookableBarberWhere } from "../_lib/bookable-barbers"
+import { findClosureForDay } from "../_lib/barbershop-closures"
 import { overlaps } from "../_lib/booking-barbers"
 import {
   getBarbershopDay,
   getBookingRuleFailure,
+  getEffectiveDayHours,
   getBarbershopWeekday,
   isWithinBookingSchedule,
 } from "../_lib/booking-schedule"
@@ -96,25 +98,6 @@ export const createBooking = async (
         if (!service.active) return BOOKING_ERROR_CODES.SERVICE_UNAVAILABLE
         const ruleFailure = getBookingRuleFailure(date, service.barbershop)
         if (ruleFailure) return ruleFailure
-        const interval = service.barbershop.slotIntervalMinutes
-        const openingHour = await tx.barbershopOpeningHour.findUnique({
-          where: {
-            barbershopId_weekday: {
-              barbershopId: service.barbershopId,
-              weekday: getBarbershopWeekday(getBarbershopDay(date)),
-            },
-          },
-          select: { opensAt: true, closesAt: true },
-        })
-        const withinSchedule = isWithinBookingSchedule(date, {
-          opensAt: openingHour?.opensAt ?? null,
-          closesAt: openingHour?.closesAt ?? null,
-          intervalMinutes: interval,
-          durationMinutes: service.durationMinutes,
-        })
-        if (!withinSchedule) {
-          return BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE
-        }
         await tx.$queryRaw`SELECT 1 FROM "BarbershopMember" WHERE "userId" = ${barberId} AND "barbershopId" = ${service.barbershopId} FOR UPDATE`
         const eligible = await tx.barbershopMember.count({
           where: {
@@ -123,6 +106,33 @@ export const createBooking = async (
           },
         })
         if (eligible === 0) return BOOKING_ERROR_CODES.BARBER_UNAVAILABLE
+        const day = getBarbershopDay(date)
+        const [openingHour, closure] = await Promise.all([
+          tx.barbershopOpeningHour.findUnique({
+            where: {
+              barbershopId_weekday: {
+                barbershopId: service.barbershopId,
+                weekday: getBarbershopWeekday(day),
+              },
+            },
+            select: { opensAt: true, closesAt: true },
+          }),
+          findClosureForDay(tx, service.barbershopId, day),
+        ])
+        if (
+          closure &&
+          (closure.opensAt === null || closure.closesAt === null)
+        ) {
+          return BOOKING_ERROR_CODES.CLOSED_DAY
+        }
+        const withinSchedule = isWithinBookingSchedule(date, {
+          ...getEffectiveDayHours(openingHour, closure),
+          intervalMinutes: service.barbershop.slotIntervalMinutes,
+          durationMinutes: service.durationMinutes,
+        })
+        if (!withinSchedule) {
+          return BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE
+        }
         const startMs = date.getTime()
         const endMs = startMs + service.durationMinutes * MINUTE_MS
         const candidates = await tx.booking.findMany({

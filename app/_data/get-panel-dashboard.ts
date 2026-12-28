@@ -4,6 +4,7 @@ import { ptBR } from "date-fns/locale"
 import { requirePanelMember } from "./get-panel-access"
 import { getSession } from "./get-session"
 import { PANEL_ROLE_LABELS } from "../_constants/panel"
+import { findClosureForDay } from "../_lib/barbershop-closures"
 import {
   barbershopDayToLocalDate,
   getBarbershopDay,
@@ -15,6 +16,7 @@ import {
   getBarbershopWeekRange,
   getBarbershopWeekday,
   getBookingTimeList,
+  getEffectiveDayHours,
   formatTime,
   toMinutes,
 } from "../_lib/booking-schedule"
@@ -61,6 +63,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
     bookableBarbers,
     barbershop,
     barberServiceCount,
+    closure,
   ] = await Promise.all([
     db.barbershopOpeningHour.findUnique({
       where: { barbershopId_weekday: { barbershopId, weekday } },
@@ -143,11 +146,15 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
           },
         })
       : Promise.resolve(0),
+    findClosureForDay(db, barbershopId, today),
   ])
 
   const nowMinutes = toMinutes(nowTime)
-  const opensAt = openingHour?.opensAt ?? null
-  const closesAt = openingHour?.closesAt ?? null
+  const { opensAt, closesAt } = getEffectiveDayHours(openingHour, closure)
+  const closureTitle =
+    closure && (closure.opensAt === null || opensAt !== null)
+      ? closure.title
+      : null
   const isOpen =
     opensAt !== null &&
     closesAt !== null &&
@@ -276,6 +283,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       hoursLabel,
       nextFreeTime,
       nextFreeBarbersLabel,
+      closureTitle,
       noBarbers,
     },
     metrics: [

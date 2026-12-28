@@ -1,6 +1,6 @@
 # 0043 — Dias fechados por data
 
-- Status: aceita (parcial: etapas 1 e 2 de `booking-closed-days` concluídas; falta a aplicação na reserva e no painel, etapas 3 e 4)
+- Status: aceita (parcial: etapas 1 a 3 de `booking-closed-days` concluídas; falta a exibição na tela do cliente e no painel, etapa 4)
 - Data: 2026-12-29
 
 ## Contexto
@@ -31,6 +31,12 @@ Tabela e migration, `getEffectiveDayHours` e os helpers de `@db.Date`, `app/_lib
 - **Contorno do `Calendar` do shadcn:** os componentes internos dele são recriados a cada render do pai, e um re-render entre o mousedown e o click (o blur do Título com `mode: "onTouched"`) descartava o primeiro toque. O `PanelClosureDaysPicker` é um `memo` com props primitivas e callback estável, sem mexer em `ui/calendar.tsx` (que fica como o shadcn gera). A correção de fundo (subir os `components` para o módulo, o que exige exceção à regra de `ui/`, ou `memo` em cada uso) ficou na issue #23; o calendário de reserva do cliente tem o mesmo risco, latente e não observado.
 - **Foco do diálogo de remoção:** "Voltar", Esc ou falha devolvem o foco à lixeira de origem; sucesso ou `NOT_FOUND`, a "Adicionar". Sugestão do reviewer não aplicada: o diálogo altera o ref recebido da lista, e uma alternativa seria `onClose(removed: boolean)` com a lista escolhendo o alvo.
 
+### Entregue na etapa 3 (aplicação no servidor)
+
+- **`createBooking`:** a leitura do horário do dia e do fechamento (`findClosureForDay(tx, ...)`) foi para **depois** do `FOR UPDATE` do vínculo e da elegibilidade, para um fechamento criado em paralelo (que trava todos os vínculos) se serializar com a reserva. A ordem dos códigos muda: `BARBER_UNAVAILABLE` pode sair antes de `OUTSIDE_SCHEDULE`. Código novo `CLOSED_DAY` ("A barbearia está fechada neste dia.") para dia inteiro fechado; fora do horário especial continua `OUTSIDE_SCHEDULE`.
+- **`getBookings`, Agenda e Dashboard** usam `getEffectiveDayHours` (horário efetivo); `getBookings` devolve `closed: true` em dia inteiro fechado por data. **`getClosureEffect`** (`barbershop-closures.ts`) é a fonte única do efeito (`FULL`, `PARTIAL`, `NONE`), usada por `toPanelClosureItem` e pela Agenda. `getBarbershopClosedDays` entrega ao `ServiceItem` as datas dos dias inteiros fechados na janela (a tela ainda não as usa). Os DTOs ganham `PanelAgenda.closureLabel` e `PanelDashboard.status.closureTitle` (exibição na etapa 4).
+- **Sugestões do reviewer não aplicadas:** o Dashboard esconde o título quando a semana já fecha o dia e há fechamento parcial, enquanto a Agenda mostra "Fechada — <título>" (poderia usar `getClosureEffect(...).kind !== "NONE"`, caso raro); o `selectedClosure &&` da Agenda é redundante (só estreita o tipo); `closedDays` é opcional no `ServiceItem` e deve virar obrigatório quando for usado.
+
 ## Alternativas consideradas
 
 - `FOR UPDATE` na barbearia: descartado (deadlock com o `FOR KEY SHARE` do insert de `Booking`).
@@ -40,6 +46,6 @@ Tabela e migration, `getEffectiveDayHours` e os helpers de `@db.Date`, `app/_lib
 
 ## Consequências
 
-- Até as etapas 3 e 4, o fechamento criado pela aba Fechados não vale na reserva nem no painel.
+- Com a etapa 3, o fechamento vale no servidor (reserva, Agenda e Dashboard); a exibição (calendário, dica e rótulos) chega na etapa 4.
 - A leitura do horário do dia e do fechamento no `createBooking` vai para depois do lock do vínculo na etapa 3, e a ordem dos códigos de retorno muda lá.
-- Regras de negócio: RN-PA-111 (etapa 1) e RN-PA-112 a 115 (etapa 2); RN-DI-17 e as revisões de RN-DI-01, RN-DI-02, RN-DI-06 e RN-DI-14 entram com a aplicação na reserva (etapa 3).
+- Regras de negócio: RN-PA-111 (etapa 1), RN-PA-112 a 115 (etapa 2), RN-DI-17 e RN-PA-116 (etapa 3); RN-DI-17 e as revisões de RN-DI-01, RN-DI-02, RN-DI-06 e RN-DI-14 entram com a aplicação na reserva (etapa 3).

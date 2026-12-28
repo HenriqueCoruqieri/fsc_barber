@@ -78,6 +78,37 @@ export const findClosuresInRange = async (
 export const formatClosureDay = (day: string) =>
   `${day.slice(8, 10)}/${day.slice(5, 7)}`
 
+export const pickClosureForDay = (rows: BarbershopClosureRow[], day: string) =>
+  rows.find((row) => row.startDay <= day && row.endDay >= day) ?? null
+
+export interface ClosureEffect {
+  kind: "FULL" | "PARTIAL" | "NONE"
+  opensLater: boolean
+  closesEarlier: boolean
+}
+
+export const getClosureEffect = (
+  closure: DayHours,
+  weekly: DayHours | null,
+): ClosureEffect => {
+  if (closure.opensAt === null || closure.closesAt === null) {
+    return { kind: "FULL", opensLater: false, closesEarlier: false }
+  }
+  const effective = getEffectiveDayHours(weekly, closure)
+  if (effective.opensAt === null || effective.closesAt === null) {
+    return { kind: "FULL", opensLater: false, closesEarlier: false }
+  }
+  const opensLater =
+    weekly?.opensAt != null && effective.opensAt > weekly.opensAt
+  const closesEarlier =
+    weekly?.closesAt != null && effective.closesAt < weekly.closesAt
+  return {
+    kind: opensLater || closesEarlier ? "PARTIAL" : "NONE",
+    opensLater,
+    closesEarlier,
+  }
+}
+
 export const toPanelClosureItem = (
   row: BarbershopClosureRow,
   weekly: DayHours | null,
@@ -99,18 +130,13 @@ export const toPanelClosureItem = (
     return { ...base, detail, badge: "CLOSED" }
   }
 
-  const effective = getEffectiveDayHours(weekly, {
-    opensAt: row.opensAt,
-    closesAt: row.closesAt,
-  })
-  const opensLater =
-    weekly?.opensAt != null && effective.opensAt !== null
-      ? effective.opensAt > weekly.opensAt
-      : false
-  const closesEarlier =
-    weekly?.closesAt != null && effective.closesAt !== null
-      ? effective.closesAt < weekly.closesAt
-      : false
+  const { kind, opensLater, closesEarlier } = getClosureEffect(
+    { opensAt: row.opensAt, closesAt: row.closesAt },
+    weekly,
+  )
+  if (kind === "FULL") {
+    return { ...base, detail: "Fechada o dia todo", badge: "CLOSED" }
+  }
 
   let detail: string
   if (opensLater && !closesEarlier) {

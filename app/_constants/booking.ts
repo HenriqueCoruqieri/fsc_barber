@@ -27,6 +27,7 @@ export const BOOKING_ERROR_CODES = {
   INVALID_INPUT: "INVALID_INPUT",
   PAST_DATE: "PAST_DATE",
   OUTSIDE_SCHEDULE: "OUTSIDE_SCHEDULE",
+  CLOSED_DAY: "CLOSED_DAY",
   TOO_SOON: "TOO_SOON",
   OUTSIDE_BOOKING_WINDOW: "OUTSIDE_BOOKING_WINDOW",
   SLOT_TAKEN: "SLOT_TAKEN",
@@ -45,6 +46,7 @@ export const BOOKING_MESSAGES: Record<BookingErrorCode, string> = {
   INVALID_INPUT: "Dados da reserva inválidos.",
   PAST_DATE: "Não é possível reservar um horário que já passou.",
   OUTSIDE_SCHEDULE: "Horário fora do funcionamento da barbearia.",
+  CLOSED_DAY: "A barbearia está fechada neste dia.",
   TOO_SOON:
     "Este horário está muito próximo. A barbearia exige uma antecedência mínima para reservar. Escolha um horário mais tarde.",
   OUTSIDE_BOOKING_WINDOW: "Esta data ainda não está aberta para reservas.",
