@@ -90,6 +90,7 @@ const BarbershopPage = async ({ params }: BarbershopPageProps) => {
               key={service.id}
               emailVerificationRequired={emailVerificationRequired}
               openWeekdays={openWeekdays}
+              bookingWindowDays={barbershop.bookingWindowDays}
               barbershop={{ name: barbershop.name }}
               service={{
                 id: service.id,

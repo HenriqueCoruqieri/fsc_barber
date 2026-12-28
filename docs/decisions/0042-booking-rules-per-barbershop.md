@@ -1,6 +1,6 @@
 # 0042 — Regras de agendamento por barbearia
 
-- Status: aceita (parcial: etapas 1 e 2 de `booking-rules-closures` concluídas; falta a UI da etapa 3)
+- Status: aceita
 - Data: 2026-12-28
 
 ## Contexto
@@ -30,7 +30,12 @@ Colunas e migration, constantes, as funções da fonte única (ainda sem chamado
 - **`deleteBooking`:** lê a reserva e o prazo atual da barbearia; `canClientCancel` usa `getClientCancelCutoff` (`início > agora + prazo`, com a fórmula num lugar só). O `deleteMany` repete o critério no `where` com o mesmo `now` e, com `count` 0, uma releitura distingue `CANCEL_DEADLINE_PASSED` (a reserva ainda existe) de `NOT_FOUND`. Isso também faz o servidor recusar o cancelamento de reserva já iniciada (fecha a observação antiga de `cancellation.md`). `cancelPanelBooking` não muda.
 - **`ClientBooking`:** ganha `cancelDeadline` e `hasCancelDeadline` para a UI.
 
-Ainda **não implementado** (etapa 3, este ADR será completado): Selects da aba Regras, calendário com a janela e aviso de prazo no `/bookings`.
+### Entregue na etapa 3 (interface)
+
+- **Aba Regras:** três `Select` novos (antecedência, janela e prazo), com as opções das listas de `booking.ts` e ajudas que dizem que a antecedência não é lembrete, mostram a data do último dia da janela e avisam que o prazo vale também para as reservas já feitas e que o cancelamento pelo painel continua livre. O "primeiro erro leva à aba" cobre os quatro campos (`RULES_FIELDS`).
+- **Calendário da reserva:** a página passa `bookingWindowDays` ao `ServiceItem`, que limita o `Calendar` com `endMonth` e `{ after }` (sem dica de texto da data final). `TOO_SOON` e `OUTSIDE_BOOKING_WINDOW` entram em `RELOAD_TIMES_CODES` (a segunda também faz `router.refresh()`).
+- **`/bookings`:** nota `BookingCancelDeadlineNote` com o prazo em Brasília; o botão de cancelar some depois do prazo (a decisão continua do servidor) e, com prazo 0, não há nota.
+- **Sugestão do reviewer não aplicada:** `SPOKEN_DURATIONS` é `Record<number, string>`, então uma opção nova nas listas sairia como "undefined" sem erro de tipo; tipar a chave pela união das listas ou usar `formatDuration` como alternativa.
 
 ## Alternativas consideradas
 
@@ -42,4 +47,4 @@ Ainda **não implementado** (etapa 3, este ADR será completado): Selects da aba
 
 - Com o padrão de 1 h de antecedência, os horários de hoje nas próximas horas deixam de ser oferecidos (antes só os passados) quando a etapa 2 entrar.
 - Todas as barbearias recebem os padrões pela migration.
-- Regras de negócio: RN-DI-15, RN-DI-16 e RN-CA-09 (etapa 2) e RN-PA-110 (persistência); a revisão de RN-PA-79 e do calendário (RN-DI-02) entra com a UI da etapa 3.
+- Regras de negócio: RN-DI-15, RN-DI-16 e RN-CA-09 (etapa 2) e RN-PA-110 (persistência); a UI da etapa 3 revisou RN-PA-79 e RN-PA-110 (aba Regras), RN-DI-02 e RN-DI-16 (calendário) e RN-CA-01 e RN-CA-09 (prazo no `/bookings`).
