@@ -4,6 +4,7 @@ import { ptBR } from "date-fns/locale"
 import { requirePanelMember } from "./get-panel-access"
 import { getSession } from "./get-session"
 import { PANEL_ROLE_LABELS } from "../_constants/panel"
+import { findBlocksForDayRange, toBusySlot } from "../_lib/barber-time-blocks"
 import { findClosureForDay } from "../_lib/barbershop-closures"
 import {
   barbershopDayToLocalDate,
@@ -64,6 +65,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
     barbershop,
     barberServiceCount,
     closure,
+    todayBlocks,
   ] = await Promise.all([
     db.barbershopOpeningHour.findUnique({
       where: { barbershopId_weekday: { barbershopId, weekday } },
@@ -131,7 +133,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
             AND: [bookableBarberWhere(barbershopId), { userId: access.userId }],
           }
         : bookableBarberWhere(barbershopId),
-      select: { userId: true, user: { select: { name: true } } },
+      select: { id: true, userId: true, user: { select: { name: true } } },
     }),
     db.barbershop.findUniqueOrThrow({
       where: { id: barbershopId },
@@ -147,6 +149,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
         })
       : Promise.resolve(0),
     findClosureForDay(db, barbershopId, today),
+    findBlocksForDayRange(db, barbershopId, today, today),
   ])
 
   const nowMinutes = toMinutes(nowTime)
@@ -174,7 +177,10 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       : null
 
   const noBarbers = bookableBarbers.length === 0
-  const busySlots = todayBookings.flatMap((booking) => {
+  const userIdByMember = new Map(
+    bookableBarbers.map((barber) => [barber.id, barber.userId]),
+  )
+  const bookingSlots = todayBookings.flatMap((booking) => {
     if (!booking.barberId) return []
     const start = toMinutes(getBarbershopTime(booking.date))
     return [
@@ -185,6 +191,11 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
       },
     ]
   })
+  const blockSlots = todayBlocks.flatMap((block) => {
+    const barberId = userIdByMember.get(block.memberId)
+    return barberId ? [toBusySlot(block, barberId)] : []
+  })
+  const busySlots = [...bookingSlots, ...blockSlots]
   const hasFreeBarber = (time: string) => {
     const minute = toMinutes(time)
     return bookableBarbers.some(

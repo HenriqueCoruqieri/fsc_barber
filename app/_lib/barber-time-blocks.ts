@@ -1,11 +1,14 @@
 import type { Prisma } from "@prisma/client"
+import type { db } from "./prisma"
 import type { BusySlot } from "./booking-barbers"
 import {
   barbershopDayToDbDate,
   dbDateToBarbershopDay,
 } from "./booking-schedule"
 
-type TimeBlockClient = Pick<Prisma.TransactionClient, "barberTimeBlock">
+type TimeBlockClient =
+  | Pick<Prisma.TransactionClient, "barberTimeBlock">
+  | Pick<typeof db, "barberTimeBlock">
 
 export interface BarberTimeBlockRow {
   id: string

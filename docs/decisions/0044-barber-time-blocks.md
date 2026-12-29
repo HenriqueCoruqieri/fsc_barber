@@ -1,6 +1,6 @@
 # 0044 — Bloqueio de horário por barbeiro
 
-- Status: aceita (parcial: etapas 1 e 2 de 3 de `panel-time-blocks` concluídas; falta o efeito na reserva do cliente e no Dashboard, etapa 3)
+- Status: aceita (entrega completa: etapas 1 a 3 de `panel-time-blocks`)
 - Data: 2026-12-30
 
 ## Contexto
@@ -25,7 +25,19 @@ Tabela e migration, `app/_constants/time-blocks.ts`, zod (`panel-time-block-sche
 
 ### Entregue na etapa 2 (interface do OWNER)
 
-Sheet "Bloquear horário" (`PanelTimeBlockSheet`, com `PanelTimeBlockDayPicker` e o gatilho `PanelTimeBlockTrigger`), aberto por um cadeado no cabeçalho da Agenda e por um botão abaixo do card de status do Dashboard, só para o OWNER; cartões de bloqueio na lista do dia (`PanelAgendaBlockItem`, reserva primeiro no empate de horário) com o detalhe e a remoção (`PanelTimeBlockDetailSheet`, só `canRemove`; o BARBER só lê). Os códigos da action viram erro de campo (dia, barbeiro, início), o bloco de conflitos do fechamento (`PanelClosureConflicts` passou a aceitar `title` e `description`) ou toast. A linha "agora" passou a considerar também os bloqueios: o DTO `PanelAgenda` deixou de ter `nowIndex` e a posição é calculada pelo `PanelAgendaDayList` sobre a lista mista; o bloqueio não entra no resumo "N agendamentos". **Ainda sem efeito na reserva do cliente nem no "Próximo horário livre" do Dashboard** (etapa 3), embora o texto do Sheet já cite o cliente.
+Sheet "Bloquear horário" (`PanelTimeBlockSheet`, com `PanelTimeBlockDayPicker` e o gatilho `PanelTimeBlockTrigger`), aberto por um cadeado no cabeçalho da Agenda e por um botão abaixo do card de status do Dashboard, só para o OWNER; cartões de bloqueio na lista do dia (`PanelAgendaBlockItem`, reserva primeiro no empate de horário) com o detalhe e a remoção (`PanelTimeBlockDetailSheet`, só `canRemove`; o BARBER só lê). Os códigos da action viram erro de campo (dia, barbeiro, início), o bloco de conflitos do fechamento (`PanelClosureConflicts` passou a aceitar `title` e `description`) ou toast. A linha "agora" passou a considerar também os bloqueios: o DTO `PanelAgenda` deixou de ter `nowIndex` e a posição é calculada pelo `PanelAgendaDayList` sobre a lista mista; o bloqueio não entra no resumo "N agendamentos". Nesta etapa o bloqueio ainda não valia para o cliente nem para o Dashboard, embora o texto do Sheet já citasse o cliente (resolvido na etapa 3).
+
+### Entregue na etapa 3 (bloqueio como ocupação)
+
+- **`getBookings`:** lê os bloqueios do dia da barbearia (`findBlocksForDayRange`, em paralelo) e os soma ao `busy` como `{ barberId, start, end }` (`toBusySlot`), só para barbeiros da lista elegível do serviço; o motivo e o id nunca saem do servidor, e a tela não ganhou lógica (`isBarberFreeAt` e `getBarberTimeList`).
+- **`createBooking`:** a elegibilidade virou `findFirst` (mesmo `bookableBarberWhere`) para obter o id do vínculo; depois do horário efetivo e do `OUTSIDE_SCHEDULE` e antes das reservas, lê os bloqueios do vínculo no dia (`findBarberBlocksForDay`) e, com sobreposição (`overlaps`), devolve o código novo `BARBER_BLOCKED`, em `RELOAD_TIMES_CODES` na tela (recarga como `SLOT_TAKEN`). **Sem lock novo:** o `FOR UPDATE` do vínculo é o mesmo do `createPanelTimeBlock`, então reserva e bloqueio do mesmo barbeiro se serializam.
+- **Dashboard:** os bloqueios de hoje entram no `busySlots` do "Próximo horário livre" e do rótulo "com <Nome>", com o escopo por papel do ADR 0038 (o BARBER só tem o próprio).
+- **`TimeBlockClient`** passou a aceitar `Prisma.TransactionClient` ou `db` (o `db` estendido não é atribuível ao cliente de transação).
+
+### Sugestões do reviewer não aplicadas
+
+- **Leitura mais estreita dos bloqueios:** `findBlocksForDayRange(db, barbershopId, day, day)` no `getBookings` e no Dashboard lê os bloqueios de toda a barbearia, com `reason`, e filtra em memória; uma variante com `memberId: { in }` e `select` sem `reason` reduziria o tráfego e deixaria explícito que a action do cliente não lê o motivo. O ganho é pequeno; vale se a tabela crescer.
+- **`findBlocksForDayRange` e `toBusySlot`** (sugestão da etapa 1) agora têm uso, então estão resolvidas.
 
 ## Alternativas consideradas
 
@@ -35,5 +47,5 @@ Sheet "Bloquear horário" (`PanelTimeBlockSheet`, com `PanelTimeBlockDayPicker` 
 
 ## Consequências
 
-- Até a etapa 3, o bloqueio criado aparece só no painel e não vale para o cliente; a etapa 3 soma os bloqueios ao `busy` do `getBookings`, recusa no `createBooking` (código novo) e conta no Dashboard.
-- Regras de negócio: RN-PA-118 a 120 (etapa 1) e RN-PA-121 a 124 (etapa 2).
+- O bloqueio vale para o cliente (`busy` do `getBookings` e `BARBER_BLOCKED` no `createBooking`) e para o "Próximo horário livre" do Dashboard; o motivo só existe no painel.
+- Regras de negócio: RN-PA-118 a 120 (etapa 1), RN-PA-121 a 124 (etapa 2), RN-DI-18 e RN-PA-125 (etapa 3).
