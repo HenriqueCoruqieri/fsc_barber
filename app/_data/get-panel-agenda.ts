@@ -8,6 +8,7 @@ import {
   addBarbershopDays,
   barbershopDayToLocalDate,
   formatTime,
+  getEffectiveDayHours,
   getBarbershopDayRange,
   getBarbershopNow,
   getBarbershopTime,
@@ -20,21 +21,21 @@ import { NO_BARBER_LABEL } from "../_constants/booking"
 import getInitials from "../_helpers/get-initials"
 import capitalize from "../_helpers/capitalize"
 import formatDuration from "../_helpers/format-duration"
-import type {
-  PanelAgenda,
-  PanelAgendaBarberChip,
-  PanelAgendaBooking,
+import {
+  buildAgendaHref,
+  type PanelAgenda,
+  type PanelAgendaBarberChip,
+  type PanelAgendaBooking,
 } from "../_lib/panel-agenda"
+import {
+  findClosuresInRange,
+  getClosureEffect,
+  pickClosureForDay,
+} from "../_lib/barbershop-closures"
 import { PANEL_WEEK_DAYS, getPanelBookingStatus } from "../_lib/panel-dashboard"
 import { db } from "../_lib/prisma"
 
 const barberParamSchema = z.string().min(1).max(100)
-
-const buildAgendaHref = (day: string, barberId: string | null) => {
-  const params = new URLSearchParams({ day })
-  if (barberId) params.set("barber", barberId)
-  return `?${params.toString()}`
-}
 
 export const getPanelAgenda = cache(
   async (
@@ -53,38 +54,41 @@ export const getPanelAgenda = cache(
 
     const isOwner = access.role === "OWNER"
 
-    const [allDayBookings, openingHours, eligibleBarbers] = await Promise.all([
-      db.booking.findMany({
-        where: {
-          barbershopId,
-          date: { gte: dayRange.start, lt: dayRange.end },
-          ...(isOwner ? {} : { barberId: access.userId }),
-        },
-        orderBy: { date: "asc" },
-        select: {
-          id: true,
-          date: true,
-          priceAtBooking: true,
-          user: { select: { name: true } },
-          barberId: true,
-          barber: { select: { id: true, name: true, image: true } },
-          durationAtBooking: true,
-          service: { select: { name: true } },
-        },
-      }),
-      db.barbershopOpeningHour.findMany({
-        where: { barbershopId },
-        select: { weekday: true, opensAt: true, closesAt: true },
-      }),
-      isOwner
-        ? db.user.findMany({
-            where: {
-              barbershopMember: { is: bookableBarberWhere(barbershopId) },
-            },
-            select: { id: true, name: true, image: true },
-          })
-        : Promise.resolve([]),
-    ])
+    const weekDaysList = getBarbershopWeekDays(day)
+    const [allDayBookings, openingHours, eligibleBarbers, closures] =
+      await Promise.all([
+        db.booking.findMany({
+          where: {
+            barbershopId,
+            date: { gte: dayRange.start, lt: dayRange.end },
+            ...(isOwner ? {} : { barberId: access.userId }),
+          },
+          orderBy: { date: "asc" },
+          select: {
+            id: true,
+            date: true,
+            priceAtBooking: true,
+            user: { select: { name: true } },
+            barberId: true,
+            barber: { select: { id: true, name: true, image: true } },
+            durationAtBooking: true,
+            service: { select: { name: true } },
+          },
+        }),
+        db.barbershopOpeningHour.findMany({
+          where: { barbershopId },
+          select: { weekday: true, opensAt: true, closesAt: true },
+        }),
+        isOwner
+          ? db.user.findMany({
+              where: {
+                barbershopMember: { is: bookableBarberWhere(barbershopId) },
+              },
+              select: { id: true, name: true, image: true },
+            })
+          : Promise.resolve([]),
+        findClosuresInRange(db, barbershopId, weekDaysList[0], weekDaysList[6]),
+      ])
 
     const barberCandidates = new Map<
       string,
@@ -163,20 +167,39 @@ export const getPanelAgenda = cache(
     const hoursByWeekday = new Map(
       openingHours.map((hour) => [hour.weekday, hour]),
     )
-    const getHoursLabel = (weekday: number) => {
-      const hour = hoursByWeekday.get(weekday)
-      if (!hour || hour.opensAt === null || hour.closesAt === null) return null
-      return `${formatTime(hour.opensAt)} – ${formatTime(hour.closesAt)}`
+    const getEffectiveHours = (dayKey: string) =>
+      getEffectiveDayHours(
+        hoursByWeekday.get(getBarbershopWeekday(dayKey)) ?? null,
+        pickClosureForDay(closures, dayKey),
+      )
+    const getHoursLabel = (dayKey: string) => {
+      const hours = getEffectiveHours(dayKey)
+      if (hours.opensAt === null || hours.closesAt === null) return null
+      return `${formatTime(hours.opensAt)} – ${formatTime(hours.closesAt)}`
+    }
+    const selectedClosure = pickClosureForDay(closures, day)
+    const selectedHoursLabel = getHoursLabel(day)
+    const closureKind = selectedClosure
+      ? getClosureEffect(
+          selectedClosure,
+          hoursByWeekday.get(getBarbershopWeekday(day)) ?? null,
+        ).kind
+      : "NONE"
+    let closureLabel: string | null = null
+    if (selectedClosure && closureKind === "FULL") {
+      closureLabel = `Fechada — ${selectedClosure.title}`
+    } else if (selectedClosure && closureKind === "PARTIAL") {
+      closureLabel = `Horário especial — ${selectedClosure.title}`
     }
 
-    const weekDays = getBarbershopWeekDays(day).map((weekDay, index) => ({
+    const weekDays = weekDaysList.map((weekDay, index) => ({
       day: weekDay,
       weekdayLabel: PANEL_WEEK_DAYS[index].label,
       weekdayName: PANEL_WEEK_DAYS[index].day,
       dayNumber: String(Number(weekDay.slice(8, 10))),
       isSelected: weekDay === day,
       isToday: weekDay === today,
-      isClosed: getHoursLabel(getBarbershopWeekday(weekDay)) === null,
+      isClosed: getHoursLabel(weekDay) === null,
       href: buildAgendaHref(weekDay, selectedBarberId),
     }))
 
@@ -216,7 +239,8 @@ export const getPanelAgenda = cache(
       emptyLabel: selectedBarber
         ? `Nenhum agendamento de ${selectedBarber.name} neste dia.`
         : "Nenhum agendamento neste dia",
-      hoursLabel: getHoursLabel(getBarbershopWeekday(day)),
+      hoursLabel: selectedHoursLabel,
+      closureLabel,
       nowTime: showNow ? currentTime : null,
       nowIndex,
       bookings,

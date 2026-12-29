@@ -1,5 +1,10 @@
 import Link from "next/link"
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import {
+  CalendarOffIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ClockIcon,
+} from "lucide-react"
 import PanelAgendaBarberChips from "./panel-agenda-barber-chips"
 import { Button } from "./ui/button"
 import { cn } from "../_lib/utils"
@@ -78,7 +83,12 @@ const PanelAgendaHeader = ({ agenda }: PanelAgendaHeaderProps) => {
         />
       )}
 
-      <div className="mt-4 mb-3 flex items-center justify-between gap-2">
+      <div
+        className={cn(
+          "mt-4 flex items-center justify-between gap-2",
+          agenda.closureLabel ? "mb-1.5" : "mb-3",
+        )}
+      >
         <p
           aria-live="polite"
           className="text-muted-foreground min-w-0 truncate text-xs font-bold tracking-wider uppercase"
@@ -89,6 +99,31 @@ const PanelAgendaHeader = ({ agenda }: PanelAgendaHeaderProps) => {
           {agenda.hoursLabel ?? "Fechado"}
         </p>
       </div>
+      {agenda.closureLabel && (
+        <p className="mb-3 flex items-start gap-1.5 text-xs">
+          {agenda.hoursLabel === null ? (
+            <CalendarOffIcon
+              className="mt-0.5 size-3.5 shrink-0"
+              aria-hidden="true"
+            />
+          ) : (
+            <ClockIcon
+              className="mt-0.5 size-3.5 shrink-0"
+              aria-hidden="true"
+            />
+          )}
+          <span
+            className={cn(
+              "min-w-0 break-words",
+              agenda.hoursLabel === null
+                ? "text-foreground font-medium"
+                : "text-muted-foreground",
+            )}
+          >
+            {agenda.closureLabel}
+          </span>
+        </p>
+      )}
     </div>
   )
 }

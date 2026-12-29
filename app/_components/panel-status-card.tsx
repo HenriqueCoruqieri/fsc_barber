@@ -7,6 +7,11 @@ interface PanelStatusCardProps {
 }
 
 const PanelStatusCard = ({ status }: PanelStatusCardProps) => {
+  const isClosedByClosure =
+    status.closureTitle !== null && status.hoursLabel === null
+  const isSpecialHours =
+    status.closureTitle !== null && status.hoursLabel !== null
+
   return (
     <Card className="gap-3 p-4">
       <div className="flex items-center justify-between gap-3">
@@ -22,9 +27,11 @@ const PanelStatusCard = ({ status }: PanelStatusCardProps) => {
             {status.isOpen ? "Barbearia aberta" : "Barbearia fechada"}
           </span>
         </div>
-        <span className="text-muted-foreground shrink-0 text-[13px]">
-          {status.hoursLabel ?? "Fechada hoje"}
-        </span>
+        {!isClosedByClosure && (
+          <span className="text-muted-foreground shrink-0 text-[13px]">
+            {status.hoursLabel ?? "Fechada hoje"}
+          </span>
+        )}
       </div>
       {status.isOpen ? (
         <p className="text-muted-foreground text-[13px]">
@@ -48,6 +55,22 @@ const PanelStatusCard = ({ status }: PanelStatusCardProps) => {
           )}
         </p>
       ) : null}
+      {isClosedByClosure && (
+        <p className="text-muted-foreground text-[13px] break-words">
+          Fechada hoje —{" "}
+          <span className="text-foreground font-medium">
+            {status.closureTitle}
+          </span>
+        </p>
+      )}
+      {isSpecialHours && (
+        <p className="text-muted-foreground text-[13px] break-words">
+          Horário especial hoje —{" "}
+          <span className="text-foreground font-medium">
+            {status.closureTitle}
+          </span>
+        </p>
+      )}
     </Card>
   )
 }

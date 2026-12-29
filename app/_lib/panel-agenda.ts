@@ -1,3 +1,9 @@
+export const buildAgendaHref = (day: string, barberId: string | null) => {
+  const params = new URLSearchParams({ day })
+  if (barberId) params.set("barber", barberId)
+  return `?${params.toString()}`
+}
+
 export type PanelAgendaBookingStatus = "DONE" | "IN_PROGRESS" | "CONFIRMED"
 
 export interface PanelAgendaWeekDay {
@@ -50,6 +56,7 @@ export interface PanelAgenda {
   summaryLabel: string
   emptyLabel: string
   hoursLabel: string | null
+  closureLabel: string | null
   nowTime: string | null
   nowIndex: number | null
   bookings: PanelAgendaBooking[]

@@ -82,6 +82,7 @@ model Barbershop {
   bookings                    Booking[]
   members                     BarbershopMember[]
   openingHours                BarbershopOpeningHour[]
+  closures                    BarbershopClosure[]
 }
 
 model BarbershopOpeningHour {
@@ -93,6 +94,20 @@ model BarbershopOpeningHour {
   barbershop   Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
 
   @@unique([barbershopId, weekday])
+}
+
+model BarbershopClosure {
+  id           String     @id @default(uuid())
+  barbershopId String
+  startDay     DateTime   @db.Date
+  endDay       DateTime   @db.Date
+  opensAt      Int?
+  closesAt     Int?
+  title        String
+  createdAt    DateTime   @default(now())
+  barbershop   Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+
+  @@index([barbershopId, endDay])
 }
 
 enum BarbershopRole {
