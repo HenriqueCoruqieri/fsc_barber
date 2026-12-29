@@ -25,7 +25,7 @@ import {
   getPanelBookingStatus,
   type PanelDashboard,
 } from "../_lib/panel-dashboard"
-import { NO_BARBER_LABEL } from "../_constants/booking"
+import { DEFAULT_BARBER_NAME, NO_BARBER_LABEL } from "../_constants/booking"
 import { isBarberBusyAt } from "../_lib/booking-barbers"
 import getInitials from "../_helpers/get-initials"
 import capitalize from "../_helpers/capitalize"
@@ -150,6 +150,14 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
   ])
 
   const nowMinutes = toMinutes(nowTime)
+  const blockBarbers = isBarber
+    ? []
+    : bookableBarbers
+        .map((barber) => ({
+          id: barber.userId,
+          name: barber.user.name?.trim() || DEFAULT_BARBER_NAME,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
   const { opensAt, closesAt } = getEffectiveDayHours(openingHour, closure)
   const closureTitle =
     closure && (closure.opensAt === null || opensAt !== null)
@@ -200,7 +208,7 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
             (barber) =>
               !isBarberBusyAt(busySlots, barber.userId, nextFreeMinute),
           )
-          .map((barber) => barber.user.name?.trim() || "Barbeiro")
+          .map((barber) => barber.user.name?.trim() || DEFAULT_BARBER_NAME)
           .sort((a, b) => a.localeCompare(b, "pt-BR"))
       : []
   const nextFreeBarbersLabel =
@@ -273,6 +281,9 @@ export const getPanelDashboard = cache(async (): Promise<PanelDashboard> => {
   )
 
   return {
+    canBlock: !isBarber,
+    blockBarbers,
+    today,
     header: {
       firstName,
       roleLabel: PANEL_ROLE_LABELS[access.role],

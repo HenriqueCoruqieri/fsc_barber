@@ -1,3 +1,5 @@
+import type { PanelTimeBlockBarber } from "./panel-time-block"
+
 export const buildAgendaHref = (day: string, barberId: string | null) => {
   const params = new URLSearchParams({ day })
   if (barberId) params.set("barber", barberId)
@@ -41,6 +43,18 @@ export interface PanelAgendaBooking {
   canCancel: boolean
 }
 
+export interface PanelAgendaBlock {
+  id: string
+  time: string
+  endTime: string
+  durationLabel: string
+  reason: string
+  barberName: string
+  barberInitials: string
+  canRemove: boolean
+  dateLabel: string
+}
+
 export interface PanelAgenda {
   day: string
   dayLabel: string
@@ -60,6 +74,9 @@ export interface PanelAgenda {
   nowTime: string | null
   nowIndex: number | null
   bookings: PanelAgendaBooking[]
+  blocks: PanelAgendaBlock[]
+  blockBarbers: PanelTimeBlockBarber[]
+  canBlock: boolean
 }
 
 export const PANEL_AGENDA_BOOKING_STATUS = {

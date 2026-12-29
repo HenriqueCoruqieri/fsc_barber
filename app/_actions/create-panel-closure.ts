@@ -8,7 +8,6 @@ import {
   MAX_CLOSURE_DAYS_AHEAD,
   PANEL_CLOSURE_ERROR_CODES,
 } from "../_constants/closures"
-import { NO_BARBER_LABEL } from "../_constants/booking"
 import {
   addBarbershopDays,
   barbershopDayToDbDate,
@@ -18,19 +17,13 @@ import {
   getBarbershopWeekday,
   toMinutes,
 } from "../_lib/booking-schedule"
-import { formatClosureDay } from "../_lib/barbershop-closures"
+import { toPanelClosureConflict } from "../_lib/barbershop-closures"
 import { lockAllBarbershopMembersForUpdate } from "../_lib/lock-barbershop-members"
 import {
   panelClosureSchema,
   toPanelClosureData,
 } from "../_lib/panel-closure-schemas"
-import { buildAgendaHref } from "../_lib/panel-agenda"
-import type {
-  PanelClosureActionResult,
-  PanelClosureConflict,
-} from "../_lib/panel-closure"
-
-const DEFAULT_CLIENT_NAME = "Cliente"
+import type { PanelClosureActionResult } from "../_lib/panel-closure"
 
 export const createPanelClosure = async (
   input: unknown,
@@ -138,17 +131,7 @@ export const createPanelClosure = async (
           bookingsCount: conflicts.length,
           bookings: conflicts
             .slice(0, MAX_CLOSURE_CONFLICTS_LISTED)
-            .map((booking): PanelClosureConflict => {
-              const bookingDay = getBarbershopDay(booking.date)
-              return {
-                id: booking.id,
-                dateLabel: formatClosureDay(bookingDay),
-                time: getBarbershopTime(booking.date),
-                clientName: booking.user.name?.trim() || DEFAULT_CLIENT_NAME,
-                barberName: booking.barber?.name?.trim() || NO_BARBER_LABEL,
-                agendaHref: `/panel/agenda${buildAgendaHref(bookingDay, null)}`,
-              }
-            }),
+            .map(toPanelClosureConflict),
         }
       }
 

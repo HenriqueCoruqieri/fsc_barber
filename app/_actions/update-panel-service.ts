@@ -1,5 +1,6 @@
 "use server"
 
+import { DEFAULT_BARBER_NAME } from "../_constants/booking"
 import { Prisma } from "@prisma/client"
 import { z } from "zod"
 import { db } from "../_lib/prisma"
@@ -112,7 +113,7 @@ export const updatePanelService = async (
         )
         const blocked = removedMembers
           .map((member) => ({
-            name: member.user.name?.trim() || "Barbeiro",
+            name: member.user.name?.trim() || DEFAULT_BARBER_NAME,
             count: countByBarber.get(member.user.id) ?? 0,
           }))
           .filter((member) => member.count > 0)

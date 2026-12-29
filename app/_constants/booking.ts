@@ -20,6 +20,7 @@ export const CANCELLATION_DEADLINE_OPTIONS_MINUTES = [
 export const BARBERSHOP_TIMEZONE = "America/Sao_Paulo"
 
 export const NO_BARBER_LABEL = "Sem barbeiro"
+export const DEFAULT_BARBER_NAME = "Barbeiro"
 
 export const BOOKING_ERROR_CODES = {
   UNAUTHENTICATED: "UNAUTHENTICATED",

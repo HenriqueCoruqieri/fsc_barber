@@ -83,6 +83,7 @@ model Barbershop {
   members                     BarbershopMember[]
   openingHours                BarbershopOpeningHour[]
   closures                    BarbershopClosure[]
+  timeBlocks                  BarberTimeBlock[]
 }
 
 model BarbershopOpeningHour {
@@ -116,19 +117,36 @@ enum BarbershopRole {
 }
 
 model BarbershopMember {
-  id             String          @id @default(uuid())
-  userId         String          @unique
+  id             String            @id @default(uuid())
+  userId         String            @unique
   barbershopId   String
   role           BarbershopRole
   phone          String?
-  takesBookings  Boolean         @default(true)
-  createdAt      DateTime        @default(now())
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  barbershop     Barbershop      @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  takesBookings  Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  barbershop     Barbershop        @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
   barberServices BarberService[]
+  timeBlocks     BarberTimeBlock[]
 
   @@unique([id, barbershopId])
   @@index([barbershopId])
+}
+
+model BarberTimeBlock {
+  id           String           @id @default(uuid())
+  barbershopId String
+  memberId     String
+  day          DateTime         @db.Date
+  startMinute  Int
+  endMinute    Int
+  reason       String?
+  createdAt    DateTime         @default(now())
+  barbershop   Barbershop       @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  member       BarbershopMember @relation(fields: [memberId, barbershopId], references: [id, barbershopId], onDelete: Cascade)
+
+  @@index([memberId, day])
+  @@index([barbershopId, day])
 }
 
 model BarberService {

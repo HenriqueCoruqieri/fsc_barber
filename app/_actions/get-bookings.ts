@@ -17,6 +17,7 @@ import {
   toMinutes,
 } from "../_lib/booking-schedule"
 import { findClosureForDay } from "../_lib/barbershop-closures"
+import { DEFAULT_BARBER_NAME } from "../_constants/booking"
 import getInitials from "../_helpers/get-initials"
 import { db } from "../_lib/prisma"
 
@@ -29,8 +30,6 @@ interface GetBookingsProps {
   serviceId: string
   day: string
 }
-
-const DEFAULT_BARBER_NAME = "Barbeiro"
 
 export const getBookings = async (
   input: GetBookingsProps,
