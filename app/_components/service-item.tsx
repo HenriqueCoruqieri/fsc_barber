@@ -68,7 +68,7 @@ interface ServiceItemProps {
   barbershop: Pick<Barbershop, "name">
   emailVerificationRequired: boolean
   openWeekdays: number[]
-  closedDays?: string[]
+  closedDays: string[]
   bookingWindowDays: number
 }
 
@@ -78,6 +78,7 @@ const RELOAD_TIMES_CODES: BookingErrorCode[] = [
   BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE,
   BOOKING_ERROR_CODES.TOO_SOON,
   BOOKING_ERROR_CODES.OUTSIDE_BOOKING_WINDOW,
+  BOOKING_ERROR_CODES.CLOSED_DAY,
 ]
 
 const WEEKDAY_NAMES = [
@@ -111,6 +112,7 @@ const ServiceItem = ({
   barbershop,
   emailVerificationRequired,
   openWeekdays,
+  closedDays,
   bookingWindowDays,
 }: ServiceItemProps) => {
   const router = useRouter()
@@ -337,7 +339,10 @@ const ServiceItem = ({
           return
         }
         if (!RELOAD_TIMES_CODES.includes(result.code)) return
-        if (result.code === BOOKING_ERROR_CODES.OUTSIDE_BOOKING_WINDOW) {
+        if (
+          result.code === BOOKING_ERROR_CODES.OUTSIDE_BOOKING_WINDOW ||
+          result.code === BOOKING_ERROR_CODES.CLOSED_DAY
+        ) {
           router.refresh()
         }
         if (!isSelectedDay(daySnapshot)) return
@@ -398,6 +403,7 @@ const ServiceItem = ({
   )
   const allWeekdaysClosed = closedWeekdays.length === WEEKDAY_NAMES.length
   const closedDaysHint = formatClosedDaysHint(closedWeekdays)
+  const closedDates = closedDays.map(barbershopDayToLocalDate)
   const lastBookingDay = getBookingWindowLastDay(
     getBarbershopNow().day,
     bookingWindowDays,
@@ -475,19 +481,19 @@ const ServiceItem = ({
                           ...(closedWeekdays.length > 0
                             ? [{ dayOfWeek: closedWeekdays }]
                             : []),
+                          ...closedDates,
                         ]}
                       />
-                      <div className="text-muted-foreground flex flex-col gap-0.5 px-2 pb-3 text-xs">
-                        {closedDaysHint && (
-                          <p
-                            className={cn(
-                              allWeekdaysClosed && "text-foreground",
-                            )}
-                          >
-                            {closedDaysHint}
-                          </p>
-                        )}
-                      </div>
+                      {closedDaysHint && (
+                        <p
+                          className={cn(
+                            "text-muted-foreground px-2 pb-3 text-xs",
+                            allWeekdaysClosed && "text-foreground",
+                          )}
+                        >
+                          {closedDaysHint}
+                        </p>
+                      )}
                     </div>
 
                     {selectedDay && (

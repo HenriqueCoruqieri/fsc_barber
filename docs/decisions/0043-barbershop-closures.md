@@ -1,6 +1,6 @@
 # 0043 — Dias fechados por data
 
-- Status: aceita (parcial: etapas 1 a 3 de `booking-closed-days` concluídas; falta a exibição na tela do cliente e no painel, etapa 4)
+- Status: aceita
 - Data: 2026-12-29
 
 ## Contexto
@@ -37,6 +37,12 @@ Tabela e migration, `getEffectiveDayHours` e os helpers de `@db.Date`, `app/_lib
 - **`getBookings`, Agenda e Dashboard** usam `getEffectiveDayHours` (horário efetivo); `getBookings` devolve `closed: true` em dia inteiro fechado por data. **`getClosureEffect`** (`barbershop-closures.ts`) é a fonte única do efeito (`FULL`, `PARTIAL`, `NONE`), usada por `toPanelClosureItem` e pela Agenda. `getBarbershopClosedDays` entrega ao `ServiceItem` as datas dos dias inteiros fechados na janela (a tela ainda não as usa). Os DTOs ganham `PanelAgenda.closureLabel` e `PanelDashboard.status.closureTitle` (exibição na etapa 4).
 - **Sugestões do reviewer não aplicadas:** o Dashboard esconde o título quando a semana já fecha o dia e há fechamento parcial, enquanto a Agenda mostra "Fechada — <título>" (poderia usar `getClosureEffect(...).kind !== "NONE"`, caso raro); o `selectedClosure &&` da Agenda é redundante (só estreita o tipo); `closedDays` é opcional no `ServiceItem` e deve virar obrigatório quando for usado.
 
+### Entregue na etapa 4 (exibição)
+
+- **Calendário do cliente:** `closedDays` passa a ser obrigatório no `ServiceItem`; os dias inteiros fechados por data entram no `disabled` do `Calendar`, sem dica de texto (decisão do usuário: o sheet não avisa que a barbearia está fechada nesses dias). O horário especial não desabilita o dia. `CLOSED_DAY` entra em `RELOAD_TIMES_CODES` com `router.refresh()`.
+- **Painel:** a Agenda mostra o `closureLabel` abaixo do horário do dia e o Dashboard mostra "Fechada hoje — <título>" ou "Horário especial hoje — <título>" no card de status.
+- **Sugestões do reviewer não aplicadas:** `closedDates` cria `Date`s novos a cada render (custo desprezível; `useMemo` só se o problema de remontagem do `Calendar`, issue #23, for tratado na raiz); depois do `router.refresh()` por `CLOSED_DAY` o dia escolhido continua selecionado, mas desabilitado, o que é o esperado.
+
 ## Alternativas consideradas
 
 - `FOR UPDATE` na barbearia: descartado (deadlock com o `FOR KEY SHARE` do insert de `Booking`).
@@ -46,6 +52,6 @@ Tabela e migration, `getEffectiveDayHours` e os helpers de `@db.Date`, `app/_lib
 
 ## Consequências
 
-- Com a etapa 3, o fechamento vale no servidor (reserva, Agenda e Dashboard); a exibição (calendário, dica e rótulos) chega na etapa 4.
+- O fechamento vale no servidor (etapa 3) e aparece no calendário do cliente, na Agenda e no Dashboard (etapa 4); a entrega 7b está completa.
 - A leitura do horário do dia e do fechamento no `createBooking` vai para depois do lock do vínculo na etapa 3, e a ordem dos códigos de retorno muda lá.
-- Regras de negócio: RN-PA-111 (etapa 1), RN-PA-112 a 115 (etapa 2), RN-DI-17 e RN-PA-116 (etapa 3); RN-DI-17 e as revisões de RN-DI-01, RN-DI-02, RN-DI-06 e RN-DI-14 entram com a aplicação na reserva (etapa 3).
+- Regras de negócio: RN-PA-111 (etapa 1), RN-PA-112 a 115 (etapa 2), RN-DI-17 e RN-PA-116 (etapa 3), RN-PA-117 e as revisões de RN-DI-02, RN-DI-14 e RN-AG-18 (etapa 4); RN-DI-17 e as revisões de RN-DI-01, RN-DI-02, RN-DI-06 e RN-DI-14 entram com a aplicação na reserva (etapa 3).
