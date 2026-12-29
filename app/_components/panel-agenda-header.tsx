@@ -6,7 +6,9 @@ import {
   ClockIcon,
 } from "lucide-react"
 import PanelAgendaBarberChips from "./panel-agenda-barber-chips"
+import PanelTimeBlockTrigger from "./panel-time-block-trigger"
 import { Button } from "./ui/button"
+import { getBarbershopNow } from "../_lib/booking-schedule"
 import { cn } from "../_lib/utils"
 import type { PanelAgenda } from "../_lib/panel-agenda"
 
@@ -15,9 +17,30 @@ interface PanelAgendaHeaderProps {
 }
 
 const PanelAgendaHeader = ({ agenda }: PanelAgendaHeaderProps) => {
+  const today = getBarbershopNow().day
+  const { blockBarbers, selectedBarberId } = agenda
+  const defaultBarberId = blockBarbers.some(
+    (barber) => barber.id === selectedBarberId,
+  )
+    ? selectedBarberId
+    : blockBarbers.length === 1
+      ? blockBarbers[0].id
+      : null
+
   return (
     <div className="shrink-0 px-4 pt-5">
-      <h1 className="text-xl font-bold">{agenda.title}</h1>
+      <div className="flex min-h-10 items-center justify-between gap-3">
+        <h1 className="min-w-0 truncate text-xl font-bold">{agenda.title}</h1>
+        {agenda.canBlock && (
+          <PanelTimeBlockTrigger
+            variant="icon"
+            barbers={blockBarbers}
+            defaultBarberId={defaultBarberId}
+            defaultDay={agenda.day < today ? today : agenda.day}
+            today={today}
+          />
+        )}
+      </div>
 
       <div className="mt-5 flex items-center justify-between">
         <Button asChild variant="ghost" size="icon" className="size-10">

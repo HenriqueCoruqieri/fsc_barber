@@ -1,6 +1,6 @@
 # 0044 — Bloqueio de horário por barbeiro
 
-- Status: aceita (parcial: etapa 1 de 3 de `panel-time-blocks` concluída; falta a interface do Sheet e dos cartões, etapa 2, e o efeito na reserva do cliente e no Dashboard, etapa 3)
+- Status: aceita (parcial: etapas 1 e 2 de 3 de `panel-time-blocks` concluídas; falta o efeito na reserva do cliente e no Dashboard, etapa 3)
 - Data: 2026-12-30
 
 ## Contexto
@@ -21,7 +21,11 @@ A entrega 7c do roadmap `barber-schedule` permite ao OWNER bloquear um intervalo
 
 ### Entregue na etapa 1 (tabela, actions e DTOs)
 
-Tabela e migration, `app/_constants/time-blocks.ts`, zod (`panel-time-block-schemas.ts`), `panel-time-block.ts` (tipos), `barber-time-blocks.ts` (`findBarberBlocksForDay`, `findBlocksForDayRange` e `toBusySlot`; os dois últimos ainda sem uso, para a etapa 3), as actions `createPanelTimeBlock` e `removePanelTimeBlock`, e os DTOs: `PanelAgenda` ganha `blocks`, `blockBarbers` e `canBlock`, e `PanelDashboard` ganha `canBlock`, `blockBarbers` e `today`. O `qa:session --reset` apaga os bloqueios da Barbearia QA. **Ainda sem efeito nem interface:** nenhum componente importa as actions, o cliente não vê o bloqueio na reserva e o Dashboard não o conta no "Próximo horário livre" (etapas 2 e 3).
+Tabela e migration, `app/_constants/time-blocks.ts`, zod (`panel-time-block-schemas.ts`), `panel-time-block.ts` (tipos), `barber-time-blocks.ts` (`findBarberBlocksForDay`, `findBlocksForDayRange` e `toBusySlot`; os dois últimos ainda sem uso, para a etapa 3), as actions `createPanelTimeBlock` e `removePanelTimeBlock`, e os DTOs: `PanelAgenda` ganha `blocks`, `blockBarbers` e `canBlock`, e `PanelDashboard` ganha `canBlock`, `blockBarbers` e `today`. O `qa:session --reset` apaga os bloqueios da Barbearia QA. Nesta etapa não havia interface nem efeito.
+
+### Entregue na etapa 2 (interface do OWNER)
+
+Sheet "Bloquear horário" (`PanelTimeBlockSheet`, com `PanelTimeBlockDayPicker` e o gatilho `PanelTimeBlockTrigger`), aberto por um cadeado no cabeçalho da Agenda e por um botão abaixo do card de status do Dashboard, só para o OWNER; cartões de bloqueio na lista do dia (`PanelAgendaBlockItem`, reserva primeiro no empate de horário) com o detalhe e a remoção (`PanelTimeBlockDetailSheet`, só `canRemove`; o BARBER só lê). Os códigos da action viram erro de campo (dia, barbeiro, início), o bloco de conflitos do fechamento (`PanelClosureConflicts` passou a aceitar `title` e `description`) ou toast. A linha "agora" passou a considerar também os bloqueios: o DTO `PanelAgenda` deixou de ter `nowIndex` e a posição é calculada pelo `PanelAgendaDayList` sobre a lista mista; o bloqueio não entra no resumo "N agendamentos". **Ainda sem efeito na reserva do cliente nem no "Próximo horário livre" do Dashboard** (etapa 3), embora o texto do Sheet já cite o cliente.
 
 ## Alternativas consideradas
 
@@ -31,5 +35,5 @@ Tabela e migration, `app/_constants/time-blocks.ts`, zod (`panel-time-block-sche
 
 ## Consequências
 
-- Até a etapa 3, o bloqueio criado não vale para o cliente; a etapa 3 soma os bloqueios ao `busy` do `getBookings`, recusa no `createBooking` (código novo) e conta no Dashboard.
-- Regras de negócio: RN-PA-118 a 120 (etapa 1).
+- Até a etapa 3, o bloqueio criado aparece só no painel e não vale para o cliente; a etapa 3 soma os bloqueios ao `busy` do `getBookings`, recusa no `createBooking` (código novo) e conta no Dashboard.
+- Regras de negócio: RN-PA-118 a 120 (etapa 1) e RN-PA-121 a 124 (etapa 2).

@@ -273,15 +273,7 @@ export const getPanelAgenda = cache(
 
     const count = bookings.length
     const summaryDay = format(selectedDate, "EEE, dd/MM", { locale: ptBR })
-    const firstFutureIndex = dayBookings.findIndex(
-      (booking) => booking.date.getTime() > nowMs,
-    )
-    const showNow = isToday && count > 0
-    const nowIndex = showNow
-      ? firstFutureIndex === -1
-        ? count
-        : firstFutureIndex
-      : null
+    const showNow = isToday && (count > 0 || blocks.length > 0)
 
     return {
       day,
@@ -310,7 +302,6 @@ export const getPanelAgenda = cache(
       hoursLabel: selectedHoursLabel,
       closureLabel,
       nowTime: showNow ? currentTime : null,
-      nowIndex,
       bookings,
       blocks,
       blockBarbers,

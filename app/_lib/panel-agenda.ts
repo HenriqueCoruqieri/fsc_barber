@@ -72,7 +72,6 @@ export interface PanelAgenda {
   hoursLabel: string | null
   closureLabel: string | null
   nowTime: string | null
-  nowIndex: number | null
   bookings: PanelAgendaBooking[]
   blocks: PanelAgendaBlock[]
   blockBarbers: PanelTimeBlockBarber[]
