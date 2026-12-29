@@ -16,7 +16,9 @@ import {
   isValidBarbershopDay,
   toMinutes,
 } from "../_lib/booking-schedule"
+import { findBlocksForDayRange, toBusySlot } from "../_lib/barber-time-blocks"
 import { findClosureForDay } from "../_lib/barbershop-closures"
+import { DEFAULT_BARBER_NAME } from "../_constants/booking"
 import getInitials from "../_helpers/get-initials"
 import { db } from "../_lib/prisma"
 
@@ -29,8 +31,6 @@ interface GetBookingsProps {
   serviceId: string
   day: string
 }
-
-const DEFAULT_BARBER_NAME = "Barbeiro"
 
 export const getBookings = async (
   input: GetBookingsProps,
@@ -95,10 +95,13 @@ export const getBookings = async (
     }
   }
 
-  const [members, bookings] = await Promise.all([
+  const [members, bookings, blocks] = await Promise.all([
     db.barbershopMember.findMany({
       where: bookableBarberWhere(service.barbershopId, serviceId),
-      select: { user: { select: { id: true, name: true, image: true } } },
+      select: {
+        id: true,
+        user: { select: { id: true, name: true, image: true } },
+      },
     }),
     db.booking.findMany({
       where: {
@@ -112,6 +115,7 @@ export const getBookings = async (
         durationAtBooking: true,
       },
     }),
+    findBlocksForDayRange(db, service.barbershopId, day, day),
   ])
 
   const barbers = members
@@ -126,7 +130,15 @@ export const getBookings = async (
     })
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
 
-  const busy = bookings.flatMap((booking) => {
+  const userIdByMember = new Map(
+    members.map((member) => [member.id, member.user.id]),
+  )
+  const blockSlots = blocks.flatMap((block) => {
+    const barberId = userIdByMember.get(block.memberId)
+    return barberId ? [toBusySlot(block, barberId)] : []
+  })
+
+  const bookingSlots = bookings.flatMap((booking) => {
     if (!booking.barberId) return []
     const startMinute = toMinutes(getBarbershopTime(booking.date))
     return [
@@ -137,6 +149,7 @@ export const getBookings = async (
       },
     ]
   })
+  const busy = [...bookingSlots, ...blockSlots]
 
   return {
     barbers,

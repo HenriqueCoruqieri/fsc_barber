@@ -6,6 +6,7 @@ import { requirePanelMember } from "./get-panel-access"
 import { bookableBarberWhere } from "../_lib/bookable-barbers"
 import {
   addBarbershopDays,
+  barbershopDayToDbDate,
   barbershopDayToLocalDate,
   formatTime,
   getEffectiveDayHours,
@@ -17,12 +18,14 @@ import {
   isValidBarbershopDay,
   toMinutes,
 } from "../_lib/booking-schedule"
-import { NO_BARBER_LABEL } from "../_constants/booking"
+import { DEFAULT_BARBER_NAME, NO_BARBER_LABEL } from "../_constants/booking"
 import getInitials from "../_helpers/get-initials"
 import capitalize from "../_helpers/capitalize"
 import formatDuration from "../_helpers/format-duration"
+import { DEFAULT_BLOCK_LABEL } from "../_constants/time-blocks"
 import {
   buildAgendaHref,
+  type PanelAgendaBlock,
   type PanelAgenda,
   type PanelAgendaBarberChip,
   type PanelAgendaBooking,
@@ -55,40 +58,62 @@ export const getPanelAgenda = cache(
     const isOwner = access.role === "OWNER"
 
     const weekDaysList = getBarbershopWeekDays(day)
-    const [allDayBookings, openingHours, eligibleBarbers, closures] =
-      await Promise.all([
-        db.booking.findMany({
-          where: {
-            barbershopId,
-            date: { gte: dayRange.start, lt: dayRange.end },
-            ...(isOwner ? {} : { barberId: access.userId }),
+    const [
+      allDayBookings,
+      openingHours,
+      eligibleBarbers,
+      closures,
+      dayBlockRows,
+    ] = await Promise.all([
+      db.booking.findMany({
+        where: {
+          barbershopId,
+          date: { gte: dayRange.start, lt: dayRange.end },
+          ...(isOwner ? {} : { barberId: access.userId }),
+        },
+        orderBy: { date: "asc" },
+        select: {
+          id: true,
+          date: true,
+          priceAtBooking: true,
+          user: { select: { name: true } },
+          barberId: true,
+          barber: { select: { id: true, name: true, image: true } },
+          durationAtBooking: true,
+          service: { select: { name: true } },
+        },
+      }),
+      db.barbershopOpeningHour.findMany({
+        where: { barbershopId },
+        select: { weekday: true, opensAt: true, closesAt: true },
+      }),
+      isOwner
+        ? db.user.findMany({
+            where: {
+              barbershopMember: { is: bookableBarberWhere(barbershopId) },
+            },
+            select: { id: true, name: true, image: true },
+          })
+        : Promise.resolve([]),
+      findClosuresInRange(db, barbershopId, weekDaysList[0], weekDaysList[6]),
+      db.barberTimeBlock.findMany({
+        where: {
+          barbershopId,
+          day: barbershopDayToDbDate(day),
+          ...(isOwner ? {} : { memberId: access.memberId }),
+        },
+        orderBy: { startMinute: "asc" },
+        select: {
+          id: true,
+          startMinute: true,
+          endMinute: true,
+          reason: true,
+          member: {
+            select: { user: { select: { id: true, name: true, image: true } } },
           },
-          orderBy: { date: "asc" },
-          select: {
-            id: true,
-            date: true,
-            priceAtBooking: true,
-            user: { select: { name: true } },
-            barberId: true,
-            barber: { select: { id: true, name: true, image: true } },
-            durationAtBooking: true,
-            service: { select: { name: true } },
-          },
-        }),
-        db.barbershopOpeningHour.findMany({
-          where: { barbershopId },
-          select: { weekday: true, opensAt: true, closesAt: true },
-        }),
-        isOwner
-          ? db.user.findMany({
-              where: {
-                barbershopMember: { is: bookableBarberWhere(barbershopId) },
-              },
-              select: { id: true, name: true, image: true },
-            })
-          : Promise.resolve([]),
-        findClosuresInRange(db, barbershopId, weekDaysList[0], weekDaysList[6]),
-      ])
+        },
+      }),
+    ])
 
     const barberCandidates = new Map<
       string,
@@ -97,7 +122,7 @@ export const getPanelAgenda = cache(
     for (const barber of eligibleBarbers) {
       barberCandidates.set(barber.id, {
         id: barber.id,
-        name: barber.name?.trim() || "Barbeiro",
+        name: barber.name?.trim() || DEFAULT_BARBER_NAME,
         image: barber.image,
       })
     }
@@ -105,8 +130,18 @@ export const getPanelAgenda = cache(
       if (booking.barber && !barberCandidates.has(booking.barber.id)) {
         barberCandidates.set(booking.barber.id, {
           id: booking.barber.id,
-          name: booking.barber.name?.trim() || "Barbeiro",
+          name: booking.barber.name?.trim() || DEFAULT_BARBER_NAME,
           image: booking.barber.image,
+        })
+      }
+    }
+    for (const block of dayBlockRows) {
+      const user = block.member.user
+      if (!barberCandidates.has(user.id)) {
+        barberCandidates.set(user.id, {
+          id: user.id,
+          name: user.name?.trim() || DEFAULT_BARBER_NAME,
+          image: user.image,
         })
       }
     }
@@ -192,6 +227,39 @@ export const getPanelAgenda = cache(
       closureLabel = `Horário especial — ${selectedClosure.title}`
     }
 
+    const nowMinutes = toMinutes(currentTime)
+    const visibleBlockRows =
+      selectedHoursLabel === null
+        ? []
+        : dayBlockRows.filter(
+            (block) =>
+              !selectedBarberId || block.member.user.id === selectedBarberId,
+          )
+    const blocks: PanelAgendaBlock[] = visibleBlockRows.map((block) => {
+      const barberName = block.member.user.name?.trim() || DEFAULT_BARBER_NAME
+      const duration = block.endMinute - block.startMinute
+      return {
+        id: block.id,
+        time: formatTime(block.startMinute),
+        endTime: formatTime(block.endMinute),
+        durationLabel: formatDuration(duration),
+        reason: block.reason ?? DEFAULT_BLOCK_LABEL,
+        barberName,
+        barberInitials: getInitials(barberName),
+        canRemove:
+          isOwner && (day > today || (isToday && block.endMinute > nowMinutes)),
+        dateLabel,
+      }
+    })
+    const blockBarbers = isOwner
+      ? eligibleBarbers
+          .map((barber) => ({
+            id: barber.id,
+            name: barber.name?.trim() || DEFAULT_BARBER_NAME,
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+      : []
+
     const weekDays = weekDaysList.map((weekDay, index) => ({
       day: weekDay,
       weekdayLabel: PANEL_WEEK_DAYS[index].label,
@@ -205,15 +273,7 @@ export const getPanelAgenda = cache(
 
     const count = bookings.length
     const summaryDay = format(selectedDate, "EEE, dd/MM", { locale: ptBR })
-    const firstFutureIndex = dayBookings.findIndex(
-      (booking) => booking.date.getTime() > nowMs,
-    )
-    const showNow = isToday && count > 0
-    const nowIndex = showNow
-      ? firstFutureIndex === -1
-        ? count
-        : firstFutureIndex
-      : null
+    const showNow = isToday && (count > 0 || blocks.length > 0)
 
     return {
       day,
@@ -242,8 +302,10 @@ export const getPanelAgenda = cache(
       hoursLabel: selectedHoursLabel,
       closureLabel,
       nowTime: showNow ? currentTime : null,
-      nowIndex,
       bookings,
+      blocks,
+      blockBarbers,
+      canBlock: isOwner,
     }
   },
 )

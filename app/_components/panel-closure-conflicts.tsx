@@ -8,6 +8,8 @@ interface PanelClosureConflictsProps {
   bookings: PanelClosureConflict[]
   bookingsCount: number
   isSpecialHours: boolean
+  title?: string
+  description?: string
 }
 
 const getDescription = (count: number, isSpecialHours: boolean) => {
@@ -25,6 +27,8 @@ const PanelClosureConflicts = ({
   bookings,
   bookingsCount,
   isSpecialHours,
+  title = "Não é possível fechar",
+  description,
 }: PanelClosureConflictsProps) => {
   return (
     <Alert
@@ -35,9 +39,9 @@ const PanelClosureConflicts = ({
       className="flex-col"
     >
       <TriangleAlertIcon aria-hidden="true" />
-      <AlertTitle>Não é possível fechar</AlertTitle>
+      <AlertTitle>{title}</AlertTitle>
       <AlertDescription>
-        {getDescription(bookingsCount, isSpecialHours)}
+        {description ?? getDescription(bookingsCount, isSpecialHours)}
         <ul className="mt-2 flex flex-col divide-y">
           {bookings.map((booking) => (
             <li

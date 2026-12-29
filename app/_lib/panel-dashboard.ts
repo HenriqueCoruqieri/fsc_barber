@@ -1,3 +1,5 @@
+import type { PanelTimeBlockBarber } from "./panel-time-block"
+
 export interface PanelMetric {
   id: string
   label: string
@@ -8,6 +10,9 @@ export interface PanelMetric {
 export type PanelBookingStatus = "IN_PROGRESS" | "CONFIRMED"
 
 export interface PanelDashboard {
+  canBlock: boolean
+  blockBarbers: PanelTimeBlockBarber[]
+  today: string
   header: {
     firstName: string | null
     roleLabel: string

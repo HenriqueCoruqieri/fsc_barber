@@ -1,12 +1,16 @@
 import type { Prisma } from "@prisma/client"
 import {
   formatTime,
+  getBarbershopDay,
+  getBarbershopTime,
   barbershopDayToDbDate,
   dbDateToBarbershopDay,
   getEffectiveDayHours,
   type DayHours,
 } from "./booking-schedule"
-import type { PanelClosureItem } from "./panel-closure"
+import { NO_BARBER_LABEL } from "../_constants/booking"
+import { buildAgendaHref } from "./panel-agenda"
+import type { PanelClosureConflict, PanelClosureItem } from "./panel-closure"
 
 type ClosureClient = Pick<Prisma.TransactionClient, "barbershopClosure">
 
@@ -147,4 +151,25 @@ export const toPanelClosureItem = (
     detail = `Aberta das ${formatTime(row.opensAt)} às ${formatTime(row.closesAt)}`
   }
   return { ...base, detail, badge: "PARTIAL" }
+}
+
+interface ConflictBookingRow {
+  id: string
+  date: Date
+  user: { name: string | null }
+  barber: { name: string | null } | null
+}
+
+export const toPanelClosureConflict = (
+  booking: ConflictBookingRow,
+): PanelClosureConflict => {
+  const day = getBarbershopDay(booking.date)
+  return {
+    id: booking.id,
+    dateLabel: formatClosureDay(day),
+    time: getBarbershopTime(booking.date),
+    clientName: booking.user.name?.trim() || "Cliente",
+    barberName: booking.barber?.name?.trim() || NO_BARBER_LABEL,
+    agendaHref: `/panel/agenda${buildAgendaHref(day, null)}`,
+  }
 }

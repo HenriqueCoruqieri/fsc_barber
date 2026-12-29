@@ -6,10 +6,13 @@ import { z } from "zod"
 import { db } from "../_lib/prisma"
 import { authOptions } from "../_lib/auth"
 import { bookableBarberWhere } from "../_lib/bookable-barbers"
+import { findBarberBlocksForDay } from "../_lib/barber-time-blocks"
 import { findClosureForDay } from "../_lib/barbershop-closures"
 import { overlaps } from "../_lib/booking-barbers"
 import {
   getBarbershopDay,
+  getBarbershopTime,
+  toMinutes,
   getBookingRuleFailure,
   getEffectiveDayHours,
   getBarbershopWeekday,
@@ -99,13 +102,14 @@ export const createBooking = async (
         const ruleFailure = getBookingRuleFailure(date, service.barbershop)
         if (ruleFailure) return ruleFailure
         await tx.$queryRaw`SELECT 1 FROM "BarbershopMember" WHERE "userId" = ${barberId} AND "barbershopId" = ${service.barbershopId} FOR UPDATE`
-        const eligible = await tx.barbershopMember.count({
+        const eligibleMember = await tx.barbershopMember.findFirst({
           where: {
             userId: barberId,
             ...bookableBarberWhere(service.barbershopId, serviceId),
           },
+          select: { id: true },
         })
-        if (eligible === 0) return BOOKING_ERROR_CODES.BARBER_UNAVAILABLE
+        if (!eligibleMember) return BOOKING_ERROR_CODES.BARBER_UNAVAILABLE
         const day = getBarbershopDay(date)
         const [openingHour, closure] = await Promise.all([
           tx.barbershopOpeningHour.findUnique({
@@ -133,6 +137,13 @@ export const createBooking = async (
         if (!withinSchedule) {
           return BOOKING_ERROR_CODES.OUTSIDE_SCHEDULE
         }
+        const startMinute = toMinutes(getBarbershopTime(date))
+        const endMinute = startMinute + service.durationMinutes
+        const blocks = await findBarberBlocksForDay(tx, eligibleMember.id, day)
+        const blocked = blocks.some((block) =>
+          overlaps(startMinute, endMinute, block.startMinute, block.endMinute),
+        )
+        if (blocked) return BOOKING_ERROR_CODES.BARBER_BLOCKED
         const startMs = date.getTime()
         const endMs = startMs + service.durationMinutes * MINUTE_MS
         const candidates = await tx.booking.findMany({

@@ -230,6 +230,12 @@ async function ensureQaBarbershop(prisma: PrismaClient, reset: boolean) {
 
   const hours = getQaOpeningHours();
   if (reset) {
+    const { count: removedBlocks } = await prisma.barberTimeBlock.deleteMany({
+      where: { barbershopId: QA_BARBERSHOP_ID },
+    });
+    console.error(
+      `Bloqueios de horário da Barbearia QA removidos: ${removedBlocks}`,
+    );
     const { count: removedClosures } =
       await prisma.barbershopClosure.deleteMany({
         where: { barbershopId: QA_BARBERSHOP_ID },

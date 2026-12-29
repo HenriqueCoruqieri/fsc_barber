@@ -20,6 +20,7 @@ export const CANCELLATION_DEADLINE_OPTIONS_MINUTES = [
 export const BARBERSHOP_TIMEZONE = "America/Sao_Paulo"
 
 export const NO_BARBER_LABEL = "Sem barbeiro"
+export const DEFAULT_BARBER_NAME = "Barbeiro"
 
 export const BOOKING_ERROR_CODES = {
   UNAUTHENTICATED: "UNAUTHENTICATED",
@@ -28,6 +29,7 @@ export const BOOKING_ERROR_CODES = {
   PAST_DATE: "PAST_DATE",
   OUTSIDE_SCHEDULE: "OUTSIDE_SCHEDULE",
   CLOSED_DAY: "CLOSED_DAY",
+  BARBER_BLOCKED: "BARBER_BLOCKED",
   TOO_SOON: "TOO_SOON",
   OUTSIDE_BOOKING_WINDOW: "OUTSIDE_BOOKING_WINDOW",
   SLOT_TAKEN: "SLOT_TAKEN",
@@ -47,6 +49,8 @@ export const BOOKING_MESSAGES: Record<BookingErrorCode, string> = {
   PAST_DATE: "Não é possível reservar um horário que já passou.",
   OUTSIDE_SCHEDULE: "Horário fora do funcionamento da barbearia.",
   CLOSED_DAY: "A barbearia está fechada neste dia.",
+  BARBER_BLOCKED:
+    "Este horário não está mais disponível com esse barbeiro. Escolha outro horário ou barbeiro.",
   TOO_SOON:
     "Este horário está muito próximo. A barbearia exige uma antecedência mínima para reservar. Escolha um horário mais tarde.",
   OUTSIDE_BOOKING_WINDOW: "Esta data ainda não está aberta para reservas.",
